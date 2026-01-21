@@ -1,0 +1,59 @@
+.company-logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    overflow: hidden;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+.layout-topbar {
+    margin-bottom: 0.25rem;
+    height: 5.4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    border-bottom: 1px solid var(--gray-200);}
+
+.username {
+    display: flex;
+    -ms-flex-item-align: center;
+    align-self: center;
+    padding: 0 0.55rem 0 0;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: #6c7293;
+}
+.user-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    background-color: var(--gray-500);
+    color: white;
+    font-weight: bold;
+    border-radius: 50%;
+    font-size: 1rem;
+  }
+:host ::ng-deep .p-icon-wrapper {
+    display: none;
+}
+
+:host ::ng-deep .p-dropdown .p-dropdown-trigger {
+    width: 0rem;
+}
+
+:host ::ng-deep .p-dropdown {
+    border: none;
+}
+
+:host ::ng-deep .p-dropdown :not(.p-disabled).p-focus {
+    box-shadow: none;
+    border-color: none;
+}
+

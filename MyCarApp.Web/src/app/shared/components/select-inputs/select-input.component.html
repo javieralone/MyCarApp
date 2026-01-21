@@ -1,0 +1,88 @@
+<div class="flex flex-column gap-2">
+    @if (label && label !== "") {
+        <label for="description" class="ml-1">{{ label }}</label>
+    }
+
+    <!-- Dropdown -->
+    @if (selectionType === selectionTemplate.SingleSelect) {
+        <p-dropdown
+            [options]="selectOptions"
+            [placeholder]="placeholder"
+            optionLabel="label"
+            [formControl]="control"
+            [ngClass]="{
+                'ng-invalid ng-dirty':
+                    canShowError && control.touched && control.errors,
+            }"
+            [virtualScroll]="true"
+            [showClear]="true"
+            [virtualScrollItemSize]="virtualScrollItemSize"
+            [scrollHeight]="scrollHeight"
+            [style]="{ width: width }"
+            [appendTo]="'body'"
+        >
+        </p-dropdown>
+    }
+    @if (selectionType === selectionTemplate.SingleSelectSimpleValue) {
+        <p-dropdown
+            [options]="selectOptions"
+            [placeholder]="placeholder"
+            optionLabel="label"
+            optionValue="value"
+            [formControl]="control"
+            [ngClass]="{
+                'ng-invalid ng-dirty':
+                    canShowError && control.touched && control.errors,
+            }"
+        >
+        </p-dropdown>
+    }
+    @if (selectionType === selectionTemplate.MultiSelect) {
+        <p-multiSelect
+            [options]="selectOptions"
+            optionLabel="label"
+            optionValue="value"
+            [formControl]="control"
+            [style]="cssStyle"
+            [placeholder]="placeholder"
+            [display]="'chip'"
+            [ngClass]="{
+                'ng-invalid ng-dirty':
+                    canShowError && control.touched && control.errors,
+            }"
+        >
+            @if (tagOptions) {
+                <ng-template let-option pTemplate="item">
+                    <p-tag
+                        [value]="tagValues[option.value]"
+                        [severity]="tagOptions[option.value]"
+                    ></p-tag>
+                </ng-template>
+            }
+        </p-multiSelect>
+    }
+
+    @if (selectionType === selectionTemplate.MultiSelectSimpleValue) {
+        <p-multiSelect
+            [options]="selectOptions"
+            [placeholder]="placeholder"
+            [formControl]="control"
+            [ngClass]="{
+                'ng-invalid ng-dirty':
+                    canShowError && control.touched && control.errors,
+            }"
+        >
+        </p-multiSelect>
+    }
+
+    @if (
+        canShowErrorMessage &&
+        canShowError &&
+        control.touched &&
+        control.errors?.["required"]
+    ) {
+        <small class="text-danger"
+            >The {{ label | lowercase }} cannot be empty.</small
+        >
+    }
+</div>

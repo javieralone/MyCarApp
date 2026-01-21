@@ -1,0 +1,65 @@
+<div class="ml-3 mr-3">
+    <div class="mb-2">
+        <rework-menu
+            [layoutAlign]="'end'"
+            [items]="menuItemsStart"
+        ></rework-menu>
+    </div>
+    <rework-table
+        [columns]="tableColumns"
+        [dataService]="stepService"
+        [filterable]="true"
+        [filterTableKey]="tableFilterKeyType"
+        [menuItems]="rowItems"
+        [scrollHeight]="'800px'"
+        [showCustomAdvancedFilter]="true"
+        [styleClass]="'p-datatable-gridlines'"
+        [selectionMode]="'multiple'"
+        [(selection)]="selection"
+        [tableSelectable]="!currentCampaign?.isLocked ? true : false"
+        (clearFilter)="clearFilters()"
+    >
+        <ng-container t-toolbar>
+            @if (!currentCampaign?.isLocked) {
+                <rework-menu
+                    class="mt-2"
+                    [items]="copyMultipleMenuItems"
+                ></rework-menu>
+            }
+        </ng-container>
+        <ng-container t-custom-advanced-filter>
+            <form [formGroup]="form">
+                <div class="grid formgrid">
+                    <div class="col-12 md:col-6 lg:col-4">
+                        <rework-autocomplete-input
+                            formControlName="stepCategory"
+                            [label]="defaultTranslation.step.category"
+                            i18n-label="@@step.category"
+                            [field]="'label'"
+                            [staticData]="stepCategoryOptions"
+                        >
+                        </rework-autocomplete-input>
+                    </div>
+                    <div class="col-12 md:col-6 lg:col-4">
+                        <rework-autocomplete-input
+                            formControlName="status"
+                            [label]="defaultTranslation.step.status"
+                            i18n-label="@@step.status"
+                            [field]="'label'"
+                            [staticData]="stepStatusOptions"
+                        >
+                        </rework-autocomplete-input>
+                    </div>
+                    <div class="col-12 md:col-6 lg:col-4 mt-4">
+                        <div class="ui-button">
+                            <rework-menu
+                                [layoutAlign]="'start'"
+                                [items]="menuItemsEnd"
+                            ></rework-menu>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </ng-container>
+    </rework-table>
+</div>

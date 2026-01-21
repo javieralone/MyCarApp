@@ -1,0 +1,66 @@
+<div class="layout-topbar">
+    <div class="topbar-start">
+        <button
+            #menubutton
+            type="button"
+            class="topbar-menubutton p-link p-trigger"
+            (click)="onMenuButtonClick()"
+        >
+            <i class="pi pi-bars"></i>
+        </button>
+        <!--Breadcrumb-->
+        <rework-breadcrumb class="topbar-breadcrumb"></rework-breadcrumb>
+    </div>
+    @if (currentUser$ | async; as currentUser) {
+        <div class="topbar-end" style="margin-right: 10px">
+            <ul class="topbar-menu">
+                <li class="topbar-profile">
+                    <p-tag
+                        class="flex align-items-center justify-content-center ml-2 mr-3"
+                        [severity]="environmentNameColor[environmentName]"
+                        [rounded]="true"
+                        [value]="environmentName"
+                    ></p-tag>
+                </li>
+                <li>
+                    <p-dropdown
+                        class="p-dropdown"
+                        [(ngModel)]="language"
+                        [options]="countries"
+                        (onChange)="onChange($event)"
+                    >
+                        <ng-template pTemplate="selectedItem">
+                            @if (language) {
+                                <img
+                                    [src]="flagPlaceholder"
+                                    [class]="
+                                        'flag flag-' + countriesFlag[language]
+                                    "
+                                    style="width: 18px"
+                                />
+                            }
+                        </ng-template>
+                        <ng-template let-country pTemplate="item">
+                            <div class="flex align-items-center gap-2">
+                                <img
+                                    [src]="flagPlaceholder"
+                                    [class]="
+                                        'flag flag-' +
+                                        countriesFlag[country.value]
+                                    "
+                                    style="width: 18px"
+                                />
+                            </div>
+                        </ng-template>
+                    </p-dropdown>
+                </li>
+
+                <!--Profile-->
+                <li class="topbar-profile">
+                    <span class="username">{{ currentUser.email }}</span>
+                    <img [src]="defaultProfilePic" alt="Profile" />
+                </li>
+            </ul>
+        </div>
+    }
+</div>

@@ -1,0 +1,95 @@
+@if ((!item.routerLink || item.items) && item.visible !== false) {
+    <a
+        [attr.href]="item.url"
+        (click)="itemClick($event)"
+        (mouseenter)="onMouseEnter()"
+        [ngClass]="item.class"
+        [ngStyle]="{ 'pointer-events': item.disabled ? 'none' : '' }"
+        [attr.target]="item.target"
+        tabindex="0"
+        pRipple
+        [pTooltip]="item.label"
+        [tooltipDisabled]="!(isSlim && root && !active)"
+    >
+        <i
+            [ngClass]="getIcon(item.icon)"
+            class="text-2xl layout-menuitem-icon"
+            style="color: white"
+        ></i>
+        <span style="color: #a2a3b7" class="layout-menuitem-text">
+            {{ item.label }}
+        </span>
+        @if (item.items) {
+            <i
+                class="pi pi-fw pi-angle-down layout-submenu-toggler"
+                style="color: white"
+            ></i>
+        }
+    </a>
+}
+@if (item.routerLink && !item.items && item.visible !== false) {
+    <a
+        (click)="itemClick($event)"
+        (mouseenter)="onMouseEnter()"
+        [ngClass]="item.class"
+        [routerLink]="item.routerLink"
+        routerLinkActive="active-route"
+        [ngStyle]="{ 'pointer-events': item.disabled ? 'none' : '' }"
+        [routerLinkActiveOptions]="
+            item.routerLinkActiveOptions || {
+                paths: 'exact',
+                queryParams: 'ignored',
+                matrixParams: 'ignored',
+                fragment: 'ignored',
+            }
+        "
+        [fragment]="item.fragment"
+        [queryParamsHandling]="item.queryParamsHandling"
+        [preserveFragment]="item.preserveFragment"
+        [skipLocationChange]="item.skipLocationChange"
+        [replaceUrl]="item.replaceUrl"
+        [state]="item.state"
+        [queryParams]="item.queryParams"
+        [attr.target]="item.target"
+        tabindex="0"
+        pRipple
+        [pTooltip]="item.label"
+        [tooltipDisabled]="!(isSlim && root)"
+        [class.layout-menu-hover]="isCurrentRoute"
+    >
+        <i
+            [ngClass]="getIcon(item.icon)"
+            class="text-2xl layout-menuitem-icon"
+            style="color: white"
+        ></i>
+        <span
+            style="color: white; margin: 5px 5px 0px 5px"
+            class="layout-menuitem-text"
+            [ngStyle]="{
+                'font-weight': isCurrentRoute ? 1000 : null,
+            }"
+        >
+            {{ item.label }}</span
+        >
+        @if (item.items) {
+            <i
+                style="background: white"
+                class="pi pi-fw pi-angle-down layout-submenu-toggler"
+            ></i>
+        }
+    </a>
+}
+
+@if (item.items) {
+    <ul #submenu [@children]="submenuAnimation">
+        @for (child of item.items; let i = $index; track i) {
+            <li
+                rework-navigationItem
+                [item]="child"
+                [index]="i"
+                [parentKey]="key"
+                [class]="child.badgeClass"
+            ></li>
+        }
+    </ul>
+}

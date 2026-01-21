@@ -1,0 +1,48 @@
+/* You can add global styles to this file, and also import other style files */
+$gutter: 1rem; //for primeflex grid system
+
+/* Layout */
+@import "assets/layout/styles/layout/layout.scss";
+@import "assets/layout/styles/layout/flags/flags.css";
+
+/* PrimeNG */
+@import "../node_modules/primeng/resources/primeng.min.css";
+@import "../node_modules/primeflex/primeflex.scss";
+@import "../node_modules/primeicons/primeicons.css";
+
+/* Quill Text Editor for p-editor */
+@import "../node_modules/quill/dist/quill.core.css";
+@import "../node_modules/quill/dist/quill.snow.css";
+
+
+// TODO: Temporary solution to increase real view estate for details dialog
+.p-divider.p-divider-horizontal {
+    margin-right: 0px;
+    margin-left: 0px;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0.25rem !important;
+    margin-bottom: 0.25rem !important;
+}
+
+
+// TODO: Temporary solution border-right-radius 0 for autocomplete
+.p-autocomplete .p-autocomplete-input,
+.p-autocomplete .p-autocomplete-multiple-container,
+.p-autocomplete-dd .p-autocomplete-input,
+.p-autocomplete-dd .p-autocomplete-multiple-container {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+.p-autocomplete-dd .p-autocomplete-dropdown {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+rework-text-input.monospace {
+
+        input {
+            font-family:  monospace !important;
+        }
+}

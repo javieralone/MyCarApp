@@ -1,0 +1,32 @@
+<div class="col-12 p-0 flex surface-border">
+    <a
+        *ngFor="let item of items; trackBy: trackByTabIndex"
+        [tabindex]="item.tabIndex"
+        (click)="
+            useRouting
+                ? navigateToRoute(item.routerLink!)
+                : setActiveIndex(item.tabIndex ?? 0)
+        "
+        [ngClass]="{
+            'bg-primary': useRouting
+                ? isActiveRoute(item.routerLink!)
+                : activeIndex === item.tabIndex,
+            'hover:surface-hover p-button-outlined': useRouting
+                ? !isActiveRoute(item.routerLink!)
+                : activeIndex !== item.tabIndex,
+            'text-primary': !item.disabled,
+        }"
+        [ngStyle]="{
+            'pointer-events': item.disabled ? 'none' : '',
+            color: item.disabled ? '#14b8a666' : '',
+        }"
+        class="cursor-pointer py-4 flex flex-column md:flex-row text-center justify-content-center align-items-center transition-duration-150 w-full"
+        style="border-bottom-left-radius: 6px"
+    >
+        <i [class]="item.icon" class="mr-2 mb-2 md:mb-1"></i>
+        {{ item.label }}
+    </a>
+</div>
+<div class="tab-content">
+    <ng-content></ng-content>
+</div>

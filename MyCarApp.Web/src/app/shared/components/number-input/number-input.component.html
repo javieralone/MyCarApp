@@ -1,0 +1,29 @@
+<div class="flex flex-column gap-2">
+    @if (showLabel && label && label !== "") {
+        <label for="description" class="text-900">{{ label }}</label>
+    }
+
+    <!-- INPUT -->
+    <p-inputNumber
+        [placeholder]="placeholder"
+        [formControl]="control"
+        [min]="min"
+        [max]="max"
+        [ngClass]="{
+            'ng-invalid ng-dirty':
+                canShowError && control.touched && control.errors,
+        }"
+        [style]="{ width: width }"
+    ></p-inputNumber>
+
+    @if (
+        canShowErrorMessage &&
+        canShowError &&
+        control.touched &&
+        control.errors?.["required"]
+    ) {
+        <small class="text-danger"
+            >The {{ label | lowercase }} cannot be empty.</small
+        >
+    }
+</div>

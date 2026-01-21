@@ -1,0 +1,98 @@
+<rework-content-wrapper
+    [header]="defaultTranslation.brand.createBrand"
+    i18n-header="@@brand.createBrand"
+>
+    <div class="p-4">
+        <!-- Brand Section -->
+        <div class="surface-card border-round-lg p-4 mb-4 shadow-2">
+            <div class="flex align-items-center gap-3 mb-4">
+                <div
+                    class="flex align-items-center justify-content-center w-3rem h-3rem border-round bg-primary-50"
+                >
+                    <i class="pi pi-tag text-primary text-xl"></i>
+                </div>
+                <div>
+                    <h4
+                        class="text-900 font-semibold m-0 mb-1"
+                        i18n="@@brand.brand"
+                    >
+                        {{ defaultTranslation.brand.brand }}
+                    </h4>
+                    <p
+                        class="text-600 text-sm m-0"
+                        i18n="@@brand.createAndManageBrandInformation"
+                    >
+                        {{
+                            defaultTranslation.brand
+                                .createAndManageBrandInformation
+                        }}
+                    </p>
+                </div>
+            </div>
+            <div class="flex align-items-end gap-3">
+                <div class="field flex-1">
+                    <rework-text-input
+                        [formControl]="brandNameFc"
+                        [label]="defaultTranslation.brand.nameInput"
+                        i18n-label="@@step.titleInput"
+                        [canShowError]="false"
+                    >
+                    </rework-text-input>
+                </div>
+                <rework-menu
+                    class="mb-3"
+                    [items]="brandMenuItems"
+                ></rework-menu>
+            </div>
+        </div>
+
+        <!-- Models Section -->
+        <div class="surface-card border-round-lg p-4 shadow-2">
+            <div class="flex align-items-center gap-3 mb-4">
+                <div
+                    class="flex align-items-center justify-content-center w-3rem h-3rem border-round bg-primary-50"
+                >
+                    <i class="pi pi-list text-primary text-xl"></i>
+                </div>
+                <div>
+                    <h4
+                        class="text-900 font-semibold m-0 mb-1"
+                        i18n="@@model.models"
+                    >
+                        {{ defaultTranslation.model.models }}
+                    </h4>
+                    <p
+                        class="text-600 text-sm m-0"
+                        i18n="@@model.addAndManageModelsForThisBrand"
+                    >
+                        {{
+                            defaultTranslation.model
+                                .addAndManageModelsForThisBrand
+                        }}
+                    </p>
+                </div>
+            </div>
+            <div class="flex align-items-end gap-3 mb-4">
+                <div class="field flex-1">
+                    <rework-text-input
+                        [formControl]="modelNameFc"
+                        [label]="defaultTranslation.model.nameInput"
+                        i18n-label="@@model.nameInput"
+                        [canShowError]="false"
+                    >
+                    </rework-text-input>
+                </div>
+                <rework-menu
+                    class="mb-3"
+                    [items]="modelMenuItems"
+                ></rework-menu>
+            </div>
+            <div class="border-top-1 surface-border pt-4">
+                <rework-model-collection
+                    [brandId]="brandId"
+                    [refreshTableTrigger]="refreshModelsTable"
+                ></rework-model-collection>
+            </div>
+        </div>
+    </div>
+</rework-content-wrapper>

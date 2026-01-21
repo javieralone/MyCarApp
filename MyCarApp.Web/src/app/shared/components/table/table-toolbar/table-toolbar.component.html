@@ -1,0 +1,41 @@
+<div class="flex align-items-center justify-content-between">
+    <div class="flex align-items-center justify-content-between">
+        @if (filterable && showGlobalFilter) {
+            <span class="p-input-icon-left ml-auto mt-3">
+                <i class="pi pi-search"></i>
+                <input
+                    #filter
+                    pInputText
+                    type="text"
+                    [formControl]="globalFilterFC"
+                    placeholder="Search keyword"
+                />
+            </span>
+        }
+        @if (filterable && showAdvancedFilter) {
+            <rework-advanced-table-filter
+                [filterTableKey]="filterTableKey"
+                [columns]="columns"
+                [showAdvancedFilter]="true"
+                (executeSearch)="executeSearch.emit()"
+            >
+            </rework-advanced-table-filter>
+        }
+        @if (filterable && showCustomAdvancedFilter) {
+            <ng-content select="[t-custom-advanced-filter]"> </ng-content>
+        }
+        <ng-content select="[t-toolbar-left]"></ng-content>
+    </div>
+
+    <div class="flex justify-content-start flex-wrap ui-button mt-3">
+        <ng-content select="[t-toolbar]"></ng-content>
+
+        @if (showRefreshButton) {
+            <rework-menu
+                class="mt-2"
+                [layoutAlign]="'end'"
+                [items]="menuItems"
+            ></rework-menu>
+        }
+    </div>
+</div>

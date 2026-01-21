@@ -1,0 +1,36 @@
+@if (campaign) {
+    <rework-tab-view [items]="itemsFiltered" [useRouting]="true">
+        <!-- Content will be rendered based on current route -->
+        @if (currentRoute === campaignRoutes.generalInformation) {
+            <rework-campaign-general-information
+                [campaignId]="campaignId"
+                (campaignSaved)="getCampaign()"
+            ></rework-campaign-general-information>
+        }
+
+        @if (currentRoute === campaignRoutes.files) {
+            <rework-campaign-files
+                [campaignId]="campaignId"
+            ></rework-campaign-files>
+        }
+
+        @if (
+            currentRoute === campaignRoutes.steps &&
+            campaign.type !== campaignType.Individual
+        ) {
+            <rework-campaign-rework-steps
+                [campaignId]="campaignId"
+            ></rework-campaign-rework-steps>
+        }
+
+        @if (
+            currentRoute === campaignRoutes.stepsSummary &&
+            campaign.type !== campaignType.Individual
+        ) {
+            <rework-campaign-steps-summary></rework-campaign-steps-summary>
+        }
+    </rework-tab-view>
+
+    <!-- Router outlet for nested routes (like step editor) -->
+    <router-outlet></router-outlet>
+}

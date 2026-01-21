@@ -1,0 +1,14 @@
+<div class="flex-row border-1 surface-border border-round mb-4">
+    @if (data) {
+        <rework-table
+            [values]="data"
+            [tableSelectable]="false"
+            [columns]="tableColumns"
+            [styleClass]="'p-datatable-gridlines'"
+            [scrollHeight]="'800px'"
+            [showCaption]="false"
+            [hidePaginator]="true"
+        >
+        </rework-table>
+    }
+</div>

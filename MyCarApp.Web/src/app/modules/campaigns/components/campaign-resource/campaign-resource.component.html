@@ -1,0 +1,146 @@
+<div class="flex-row menu-border surface-border border-round">
+    <div class="flex flex-wrap">
+        <div class="col-6 mt-3">
+            <label i18n="@@campaign.status" class="text-900 mr-3">{{
+                defaultTranslation.campaign.status
+            }}</label>
+            <p-tag
+                [value]="campaignStatusTagValues[f['status'].value]"
+                [severity]="campaignStatusTags[f['status'].value]"
+            >
+            </p-tag>
+        </div>
+        @if (campaign) {
+            <div class="col-6">
+                <div class="flex justify-content-end">
+                    <div class="flex">
+                        <rework-menu
+                            class="mr-2"
+                            [layoutAlign]="'end'"
+                            [items]="actionsItems"
+                        ></rework-menu>
+                        @if (!isStatusClosed) {
+                            <!--TODO: refactor to shared menu-->
+                            <p-menu #menu [model]="items" [popup]="true" />
+                            <p-button
+                                class="mt-1"
+                                (onClick)="menu.toggle($event)"
+                                icon="pi pi-ellipsis-v"
+                                styleClass="p-button-outlined p-button-secondary"
+                            />
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<form [formGroup]="form">
+    <div class="formgrid grid mt-4">
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="profitCenter"
+                [label]="defaultTranslation.project.profitCenter"
+                i18n-label="@@project.profitCenter"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="workplace"
+                [label]="defaultTranslation.project.workplace"
+                i18n-label="@@project.workplace"
+            >
+            </rework-text-input>
+        </div>
+
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="customer"
+                [label]="defaultTranslation.project.customerName"
+                i18n-label="@@project.customerName"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="projectNumber"
+                [label]="defaultTranslation.project.projectNumber"
+                i18n-label="@@project.projectNumber"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="projectTitle"
+                [label]="defaultTranslation.project.projectTitle"
+                i18n-label="@@project.projectTitle"
+            >
+            </rework-text-input>
+        </div>
+
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="numberCustomer"
+                [label]="defaultTranslation.campaign.numberCustomer"
+                i18n-label="@@campaign.numberCustomer"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="title"
+                [label]="defaultTranslation.campaign.titleInput"
+                i18n-label="@@campaign.titleInput"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-4">
+            <rework-select-input
+                formControlName="type"
+                [label]="defaultTranslation.campaign.typeInput"
+                i18n-label="@@campaign.typeInput"
+                [selectOptions]="campaignTypeOptions"
+            >
+            </rework-select-input>
+        </div>
+
+        <rework-campaign-resource-vin-code
+            formControlName="vinShorting"
+            [isCampaignLocked]="campaign?.isLocked ?? false"
+            class="col-12"
+        ></rework-campaign-resource-vin-code>
+        <div class="field col-12">
+            <rework-text-input
+                formControlName="remarks"
+                [template]="textInputTemplates.Description"
+                [noOfRows]="2"
+                [label]="defaultTranslation.campaign.remarks"
+                i18n-label="@@campaign.remarks"
+            >
+            </rework-text-input>
+        </div>
+    </div>
+
+    <div class="mb-2">
+        <rework-menu [layoutAlign]="'end'" [items]="menuItems"></rework-menu>
+    </div>
+</form>
+<p-toast position="top-right" key="confirm" [baseZIndex]="5000">
+    <ng-template let-message pTemplate="message">
+        <div class="flex flex-column align-items-start" style="flex: 1">
+            <div class="flex align-items-center gap-2">
+                <span class="font-bold text-900"> {{defaultTranslation.campaign.confirm}} </span>
+            </div>
+            <div class="font-medium text-lg my-3 text-900">
+                {{ message.summary }}
+            </div>
+            <p-button
+                size="small"
+                label="Navigate"
+                (click)="navigateToNewCampaignVersionCreated()"
+            />
+        </div>
+    </ng-template>
+</p-toast>

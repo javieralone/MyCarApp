@@ -1,0 +1,67 @@
+<rework-dialog-wrapper
+    [title]="
+        !part
+            ? defaultTranslation.stepPart.createStepPart
+            : defaultTranslation.stepPart.updateStepPart
+    "
+    [menuItems]="menuActions"
+    [showFooter]="true"
+>
+    <form [formGroup]="form" d-body>
+        <div class="formgrid grid">
+            <!-- Name -->
+            <div class="field col-6">
+                <rework-text-input
+                    formControlName="name"
+                    [label]="defaultTranslation.stepPart.nameInput"
+                    i18n-label="@@stepPart.nameInput"
+                >
+                </rework-text-input>
+            </div>
+
+            <!-- Number -->
+            <div class="field col-5">
+                <rework-text-input
+                    formControlName="number"
+                    [label]="defaultTranslation.stepPart.number"
+                    i18n-label="@@stepPart.number"
+                >
+                </rework-text-input>
+            </div>
+            <!-- Comment -->
+            <div class="field col-6">
+                <rework-text-input
+                    formControlName="comment"
+                    [noOfRows]="3"
+                    [label]="defaultTranslation.stepPart.comment"
+                    i18n-label="@@stepPart.comment"
+                >
+                </rework-text-input>
+            </div>
+            <!-- Is Replacement -->
+            <div class="field col-2">
+                <div class="grid">
+                    <label
+                        class="text-900 mt-3 col-12"
+                        i18n="@@stepPart.isReplacement"
+                        >{{ defaultTranslation.stepPart.isReplacement }}</label
+                    >
+                    <p-inputSwitch
+                        ariaLabelledBy="switch2"
+                        formControlName="isReplacement"
+                        class="mt-3 col-12"
+                    ></p-inputSwitch>
+                </div>
+            </div>
+            <!-- Count -->
+            <div class="field col-3">
+                <rework-number-input
+                    formControlName="count"
+                    [label]="defaultTranslation.stepPart.count"
+                    i18n-label="@@stepPart.count"
+                >
+                </rework-number-input>
+            </div>
+        </div>
+    </form>
+</rework-dialog-wrapper>

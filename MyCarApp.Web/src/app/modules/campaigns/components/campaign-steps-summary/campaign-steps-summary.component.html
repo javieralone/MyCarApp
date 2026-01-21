@@ -1,0 +1,98 @@
+<div class="flex flex-column gap-2">
+    <!-- Step connectors summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[campaignStepsSummaryCategory.Connectors]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-connectors-summary
+                [data]="campaignStepsSummary?.connectors?.results || []"
+            ></rework-step-connectors-summary>
+        </ng-container>
+    </rework-panel>
+
+    <!-- Step tools summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[campaignStepsSummaryCategory.Tools]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-tools-summary
+                [data]="campaignStepsSummary?.tools?.results || []"
+            ></rework-step-tools-summary>
+        </ng-container>
+    </rework-panel>
+
+    <!-- Step parts summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[campaignStepsSummaryCategory.Parts]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-parts-summary
+                [data]="campaignStepsSummary?.spareParts?.results || []"
+            ></rework-step-parts-summary>
+        </ng-container>
+    </rework-panel>
+
+    <!-- Step risk analysis health and safety summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[
+                campaignStepsSummaryCategory.RiskAnalysisHS
+            ]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-risk-analysis-health-and-safety-summary
+                [data]="campaignStepsSummary?.riskAnalysisHS?.results || []"
+            ></rework-step-risk-analysis-health-and-safety-summary>
+        </ng-container>
+    </rework-panel>
+
+    <!-- Step risk analysis quality summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[
+                campaignStepsSummaryCategory.RiskAnalysisQuality
+            ]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-risk-analysis-quality-summary
+                [data]="
+                    campaignStepsSummary?.riskAnalysisQualities?.results || []
+                "
+            ></rework-step-risk-analysis-quality-summary>
+        </ng-container>
+    </rework-panel>
+
+    <!-- Step PPE summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[campaignStepsSummaryCategory.PPE]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-ppe-summary
+                [data]="campaignStepsSummary?.ppes?.results || []"
+            ></rework-step-ppe-summary>
+        </ng-container>
+    </rework-panel>
+
+    <!-- Step HazMat summary  -->
+    <rework-panel
+        [panelMenuItem]="
+            campaignStepsSummaryOptions[campaignStepsSummaryCategory.HazMat]
+        "
+    >
+        <ng-container d-body>
+            <rework-step-hazmat-summary
+                [data]="campaignStepsSummary?.hazMats?.results || []"
+            ></rework-step-hazmat-summary>
+        </ng-container>
+    </rework-panel>
+</div>

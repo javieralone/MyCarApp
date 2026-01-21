@@ -1,0 +1,56 @@
+<rework-dialog-wrapper
+    [title]="
+        !tool
+            ? defaultTranslation.stepTool.createStepTool
+            : defaultTranslation.stepTool.updateStepTool
+    "
+    [menuItems]="menuActions"
+    [showFooter]="true"
+>
+    <form [formGroup]="form" d-body>
+        <div class="formgrid grid">
+            <!-- Before Evaluation -->
+            <div class="field col-4">
+                <rework-select-input
+                    formControlName="tool"
+                    [label]="defaultTranslation.stepTool.toolInput"
+                    i18n-label="@@stepTool.tool"
+                    [selectOptions]="toolOptions"
+                    [scrollHeight]="'300px'"
+                    [virtualScrollItemSize]="31"
+                ></rework-select-input>
+            </div>
+
+            <!-- Before Evaluation -->
+            <div class="field col-3">
+                <rework-number-input
+                    formControlName="value"
+                    type="number"
+                    [label]="defaultTranslation.stepTool.value"
+                    i18n-label="@@stepTool.value"
+                >
+                </rework-number-input>
+            </div>
+            <!-- Before Evaluation -->
+            <div class="field col-4">
+                <rework-select-input
+                    formControlName="unit"
+                    [label]="defaultTranslation.stepTool.unit"
+                    i18n-label="@@stepTool.unit"
+                    [selectOptions]="unitOptions"
+                    [scrollHeight]="'300px'"
+                    [virtualScrollItemSize]="31"
+                ></rework-select-input>
+            </div>
+            <div class="field col-4">
+                <!-- Before Evaluation -->
+                <rework-text-input
+                    formControlName="customTool"
+                    [label]="defaultTranslation.stepTool.customTool"
+                    i18n-label="@@stepTool.customTool"
+                >
+                </rework-text-input>
+            </div>
+        </div>
+    </form>
+</rework-dialog-wrapper>

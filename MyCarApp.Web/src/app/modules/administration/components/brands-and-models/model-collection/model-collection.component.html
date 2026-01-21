@@ -1,0 +1,21 @@
+<rework-content-wrapper
+    [header]="defaultTranslation.model.modelsAndModels"
+    i18n-header="@@model.modelsAndModels"
+>
+    <div class="ml-3 mr-3">
+        <rework-table
+            [columns]="tableColumns"
+            [menuItems]="rowItems"
+            [dataService]="brandId ? modelService : undefined"
+            [filterTableKey]="tableFilterKeyType"
+            [scrollHeight]="'800px'"
+            [showCustomAdvancedFilter]="true"
+            [styleClass]="'p-datatable-gridlines'"
+            [selectionMode]="'multiple'"
+            [showRefreshButton]="brandId ? true : false"
+            [filterable]="brandId ? true : false"
+            [showAdvancedFilter]="brandId ? true : false"
+        >
+        </rework-table>
+    </div>
+</rework-content-wrapper>

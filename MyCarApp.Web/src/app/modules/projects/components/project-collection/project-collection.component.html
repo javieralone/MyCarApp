@@ -1,0 +1,88 @@
+@if (currentUser$ | async; as currentUser) {
+    <rework-content-wrapper
+        [header]="defaultTranslation.project.projects"
+        i18n-header="@@project.projects"
+    >
+        <rework-table
+            [dataService]="projectService"
+            [sortMode]="'multiple'"
+            [filterTableKey]="tableFilterKeyType"
+            [tableSelectable]="false"
+            [columns]="tableColumns"
+            [styleClass]="'p-datatable-gridlines'"
+            [scrollHeight]="'800px'"
+            [filterable]="true"
+            [showCustomAdvancedFilter]="true"
+            [menuItems]="rowItems"
+            (clearFilter)="clearFilters()"
+        >
+            <ng-container t-custom-advanced-filter>
+                <form [formGroup]="form">
+                    <div class="grid formgrid">
+                        <div class="col-12 md:col-4 lg:col-2">
+                            <rework-autocomplete-input
+                                formControlName="profitCenter"
+                                [label]="
+                                    defaultTranslation.project.profitCenter
+                                "
+                                i18n-label="@@project.profitCenter"
+                                [dataService]="profitCenterService"
+                            >
+                            </rework-autocomplete-input>
+                        </div>
+                        <div class="col-12 md:col-4 lg:col-2">
+                            <rework-autocomplete-input
+                                formControlName="workplace"
+                                [label]="defaultTranslation.project.workplace"
+                                i18n-label="@@project.workplace"
+                                [suggestions$]="workplaces$"
+                                [field]="'name'"
+                                (completeMethod)="getWorkplaces($event)"
+                            >
+                            </rework-autocomplete-input>
+                        </div>
+                        <div class="col-12 md:col-4 lg:col-2">
+                            <rework-autocomplete-input
+                                formControlName="customer"
+                                [label]="defaultTranslation.project.customer"
+                                i18n-label="@@project.customer"
+                                [dataService]="customersService"
+                            >
+                            </rework-autocomplete-input>
+                        </div>
+                        <div class="col-12 md:col-4 lg:col-2">
+                            <rework-text-input
+                                [type]="'number'"
+                                formControlName="projectNumber"
+                                [label]="
+                                    defaultTranslation.project.projectNumber
+                                "
+                                i18n-label="@@project.projectNumber"
+                            >
+                            </rework-text-input>
+                        </div>
+                        <div class="col-12 md:col-4 lg:col-2">
+                            <rework-text-input
+                                formControlName="projectTitle"
+                                [label]="
+                                    defaultTranslation.project.projectTitle
+                                "
+                                i18n-label="@@priceList.projectTitle"
+                            >
+                            </rework-text-input>
+                        </div>
+
+                        <div class="col-12 md:col-4 lg:col-2 mt-4">
+                            <div class="ui-button">
+                                <rework-menu
+                                    [layoutAlign]="'start'"
+                                    [items]="menuItems"
+                                ></rework-menu>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </ng-container>
+        </rework-table>
+    </rework-content-wrapper>
+}

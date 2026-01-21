@@ -1,0 +1,65 @@
+<rework-tab-menu
+    [items]="items"
+    [useRouting]="true"
+    [subTitle]="defaultTranslation.step.step"
+    [title]="step ? step.title : ''"
+    [navigationItems]="navigationItems"
+>
+    <!-- Content will be rendered based on current route -->
+    @if (step) {
+        @if (currentRoute === stepRoutes.generalInformation) {
+            <rework-step-general-information
+                [resource]="step"
+                (stepSaved)="isUpdated = $event"
+                (resourceTitleChanged)="step.title = $event"
+            ></rework-step-general-information>
+        }
+
+        @if (currentRoute === stepRoutes.substeps) {
+            <rework-step-substep-collection
+                [step]="step"
+            ></rework-step-substep-collection>
+        }
+
+        @if (currentRoute === stepRoutes.connections) {
+            <rework-step-connection-collection
+                [step]="step"
+            ></rework-step-connection-collection>
+        }
+
+        @if (currentRoute === stepRoutes.tools) {
+            <rework-step-tool-collection
+                [step]="step"
+            ></rework-step-tool-collection>
+        }
+
+        @if (currentRoute === stepRoutes.parts) {
+            <rework-step-part-collection
+                [step]="step"
+            ></rework-step-part-collection>
+        }
+
+        @if (currentRoute === stepRoutes.riskAnalysisHs) {
+            <rework-step-risk-analysis-hs
+                [step]="step"
+            ></rework-step-risk-analysis-hs>
+        }
+
+        @if (currentRoute === stepRoutes.riskAnalysisQuality) {
+            <rework-step-risk-analysis-quality
+                [step]="step"
+            ></rework-step-risk-analysis-quality>
+        }
+
+        @if (currentRoute === stepRoutes.media) {
+            <rework-step-media
+                [stepId]="stepId"
+                [step]="step"
+            ></rework-step-media>
+        }
+
+        @if (currentRoute === stepRoutes.notes) {
+            <rework-step-notes [step]="step"></rework-step-notes>
+        }
+    }
+</rework-tab-menu>

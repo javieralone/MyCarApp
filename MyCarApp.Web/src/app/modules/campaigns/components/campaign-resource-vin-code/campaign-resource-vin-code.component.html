@@ -1,0 +1,91 @@
+@if (syncForm) {
+    <form [formGroup]="syncForm">
+        <div class="formgrid grid">
+            <div class="field col-4">
+                <rework-text-input
+                    [ngClass]="{ monospace: vinLength }"
+                    formControlName="vinExample"
+                    [label]="defaultTranslation.campaign.vinExample"
+                    i18n-label="@@campaign.vinExample"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-2">
+                <rework-text-input
+                    formControlName="vinLength"
+                    [type]="'number'"
+                    [label]="defaultTranslation.campaign.vinLength"
+                    i18n-label="@@campaign.vinExample"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-2">
+                <div class="flex flex-column gap-2">
+                    <label for="upperFunction" class="text-900">{{
+                        defaultTranslation.campaign.upperFunction
+                    }}</label>
+                    <p-checkbox
+                        formControlName="upperFunction"
+                        [binary]="true"
+                    />
+                </div>
+            </div>
+            <div class="field col-4"></div>
+            <div class="field col-4">
+                <rework-text-input
+                    [ngClass]="{ monospace: scanExample }"
+                    formControlName="scanExample"
+                    [label]="defaultTranslation.campaign.scanExample"
+                    i18n-label="@@campaign.vinExample"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-2">
+                <rework-text-input
+                    formControlName="scanStart"
+                    [type]="'number'"
+                    [label]="defaultTranslation.campaign.scanStart"
+                    i18n-label="@@campaign.scanStart"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-2">
+                <rework-text-input
+                    formControlName="scanLength"
+                    [type]="'number'"
+                    [label]="defaultTranslation.campaign.scanLength"
+                    i18n-label="@@campaign.scanLength"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-4"></div>
+            <div class="field col-4">
+                <rework-text-input
+                    [ngClass]="{ monospace: displayExample }"
+                    formControlName="displayExample"
+                    [label]="defaultTranslation.campaign.displayExample"
+                    i18n-label="@@campaign.displayExample"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-2">
+                <rework-text-input
+                    formControlName="displayStart"
+                    [type]="'number'"
+                    [label]="defaultTranslation.campaign.displayStart"
+                    i18n-label="@@campaign.displayStart"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-2">
+                <rework-text-input
+                    formControlName="displayLength"
+                    [type]="'number'"
+                    [label]="defaultTranslation.campaign.displayLength"
+                    i18n-label="@@campaign.displayLength"
+                >
+                </rework-text-input>
+            </div>
+        </div>
+    </form>
+}

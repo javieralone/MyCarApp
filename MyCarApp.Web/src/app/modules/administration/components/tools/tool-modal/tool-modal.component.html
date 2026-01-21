@@ -1,0 +1,89 @@
+<rework-dialog-wrapper
+    [title]="tool ? defaultTranslation.tool.editTool : defaultTranslation.tool.createTool"
+    [menuItems]="menuItems"
+    (dialogClose)="onClose()"
+>
+    <form [formGroup]="form" d-body>
+        <div class="formgrid grid">
+            <div class="field col-4">
+                <rework-autocomplete-input
+                    formControlName="profitCenter"
+                    [label]="defaultTranslation.tool.profitCenterInput"
+                    i18n-label="@@tool.profitCenterInput"
+                    [dataService]="profitCenterService"
+                >
+                </rework-autocomplete-input>
+            </div>
+            <div class="field col-4">
+                <rework-autocomplete-input
+                    formControlName="workplace"
+                    [label]="defaultTranslation.tool.workplaceInput"
+                    i18n-label="@@tool.workplaceInput"
+                    [suggestions$]="workplaces$"
+                    [field]="'name'"
+                    (completeMethod)="getWorkplaces($event)"
+                >
+                </rework-autocomplete-input>
+            </div>
+
+            <div class="field col-4">
+                <rework-text-input
+                    formControlName="serialNumber"
+                    [label]="defaultTranslation.tool.serialNumberInput"
+                    i18n-label="@@tool.serialNumberInput"
+                ></rework-text-input>
+            </div>
+            @if (tool) {
+                <div class="field col-4">
+                    <rework-text-input
+                        formControlName="internalIdentifier"
+                        [label]="
+                            defaultTranslation.tool.internalIdentifierInput
+                        "
+                        i18n-label="@@tool.internalIdentifierInput"
+                    ></rework-text-input>
+                </div>
+            }
+
+            <div class="field col-4">
+                <rework-select-input
+                    formControlName="name"
+                    [label]="defaultTranslation.tool.toolNameInput"
+                    i18n-label="@@tool.toolNameInput"
+                    [selectOptions]="toolNameOptions"
+                    [scrollHeight]="'300px'"
+                    [virtualScrollItemSize]="31"
+                ></rework-select-input>
+            </div>
+
+            <div class="field col-4">
+                <rework-text-input
+                    formControlName="customTool"
+                    [label]="defaultTranslation.tool.customToolInput"
+                    i18n-label="@@tool.customToolInput"
+                ></rework-text-input>
+            </div>
+
+            <div class="field col-4">
+                <rework-select-input
+                    formControlName="status"
+                    [label]="defaultTranslation.tool.statusInput"
+                    i18n-label="@@tool.statusInput"
+                    [selectOptions]="toolStatusOptions"
+                    [scrollHeight]="'80px'"
+                    [virtualScrollItemSize]="10"
+                ></rework-select-input>
+            </div>
+            <div class="field col-12">
+                <rework-text-input
+                    formControlName="remarks"
+                    [showTextarea]="true"
+                    [noOfRows]="5"
+                    [label]="defaultTranslation.tool.remarksInput"
+                    i18n-label="@@tool.remarksInput"
+                >
+                </rework-text-input>
+            </div>
+        </div>
+    </form>
+</rework-dialog-wrapper>

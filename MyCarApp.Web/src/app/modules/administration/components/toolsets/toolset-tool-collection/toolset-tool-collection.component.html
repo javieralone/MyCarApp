@@ -1,0 +1,25 @@
+<div>
+    <div class="flex align-items-end gap-3 mb-4">
+        <div class="field flex-1">
+            <rework-autocomplete-input
+                [formControl]="toolFC"
+                [label]="defaultTranslation.toolset.toolInput"
+                i18n-label="@@toolset.toolInput"
+                [suggestions$]="tools$"
+                [field]="'name'"
+                (completeMethod)="getTools($event)"
+            >
+            </rework-autocomplete-input>
+        </div>
+        <rework-menu class="mb-2" [items]="menuItems"></rework-menu>
+    </div>
+</div>
+<div class="border-top-1 surface-border pt-4">
+    <rework-table
+        [columns]="columns"
+        [data]="syncForm?.value"
+        [showCaption]="false"
+        [hidePaginator]="true"
+        [menuItems]="tableMenuActions"
+    ></rework-table>
+</div>

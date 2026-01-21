@@ -1,0 +1,20 @@
+<rework-dialog-wrapper
+    [title]="
+        !substep
+            ? defaultTranslation.substep.createSubStep
+            : defaultTranslation.substep.updateSubStep
+    "
+    [menuItems]="menuActions"
+    [showFooter]="true"
+>
+    <form [formGroup]="form" d-body>
+        <div class="col-12">
+            <rework-text-input
+                formControlName="description"
+                [label]="defaultTranslation.substep.descriptionInput"
+                i18n-label="@@substep.descriptionInput"
+            >
+            </rework-text-input>
+        </div>
+    </form>
+</rework-dialog-wrapper>

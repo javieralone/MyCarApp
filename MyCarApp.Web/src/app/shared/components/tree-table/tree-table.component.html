@@ -1,0 +1,92 @@
+<div [class.disabled]="disabled">
+    <p-treeTable
+        #dataTable
+        [value]="_data"
+        [columns]="columns"
+        [rowsPerPageOptions]="primeNgTableHelper.rowsPerPageOptions"
+        [rows]="pageLinks"
+        [tableStyle]="tableStyle || { 'min-width': '50rem' }"
+        [lazy]="isLazyMode"
+        [loading]="isLoading"
+        [scrollable]="scrollable"
+        (onLazyLoad)="loadData($event)"
+        [scrollHeight]="'800px'"
+        [styleClass]="'p-treetable-gridlines'"
+    >
+        <ng-template pTemplate="header" let-columns>
+            <tr>
+                @for (col of columns; track col) {
+                    <th [style.width]="col.width" [style]="col.headerStyle">
+                        {{ col.label }}
+                    </th>
+                }
+                @if (menuItems) {
+                    <th
+                        class="eApps-menu"
+                        i18n="@@actions.actions"
+                        style="width: 80px"
+                    >
+                        {{ "Actions" }}
+                    </th>
+                }
+            </tr>
+        </ng-template>
+        <ng-template
+            pTemplate="body"
+            let-rowNode
+            let-rowData="rowData"
+            let-columns="columns"
+        >
+            <tr [ttRow]="rowNode">
+                @for (col of columns; track col; let i = $index) {
+                    <td
+                        [style.width]="col.width"
+                        [style]="col.bodyStyle"
+                        [class]="
+                            rowNode.level > 0 && isChildChanged
+                                ? 'child-row'
+                                : 'parent-row'
+                        "
+                    >
+                        @if (i === 0) {
+                            <p-treeTableToggler [rowNode]="rowNode">
+                            </p-treeTableToggler>
+                        }
+
+                        <rework-table-cell [row]="rowData" [column]="col" />
+                    </td>
+                }
+                <!--ACTIONS MENU-->
+                @if (menuItems) {
+                    <td
+                        class="eApps-menu"
+                        style="width: 80px"
+                        [class]="
+                            rowNode.level > 0 && isChildChanged
+                                ? 'child-row'
+                                : 'parent-row'
+                        "
+                    >
+                        <rework-menu
+                            [items]="menuItems"
+                            [layoutAlign]="'end'"
+                            [context]="rowData"
+                        ></rework-menu>
+                    </td>
+                }
+            </tr>
+        </ng-template>
+    </p-treeTable>
+    <!--PAGINATOR-->
+    <p-paginator
+        #paginator
+        [rows]="primeNgTableHelper.recordsCountPerPage"
+        [hidden]="primeNgTableHelper.hidePaginator"
+        (onPageChange)="onPageChangeLoadData($event)"
+        [totalRecords]="primeNgTableHelper.totalRecords"
+        [rowsPerPageOptions]="primeNgTableHelper.rowsPerPageOptions"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Total : {totalRecords}"
+    >
+    </p-paginator>
+</div>

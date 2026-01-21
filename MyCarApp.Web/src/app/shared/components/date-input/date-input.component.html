@@ -1,0 +1,19 @@
+<div class="flex flex-column gap-2">
+    @if (showLabel && label && label !== "") {
+        <label for="description" [class]="labelClass">{{ label }}</label>
+    }
+
+    <p-calendar
+        [classList]="fieldClass"
+        [showButtonBar]="true"
+        [placeholder]="placeholder"
+        [showTime]="showTime"
+        [showSeconds]="showSeconds"
+        [formControl]="control"
+        [showIcon]="showDatepickerIcon"
+        [minDate]="minDate"
+        [maxDate]="maxDate"
+        [dateFormat]="format"
+    >
+    </p-calendar>
+</div>

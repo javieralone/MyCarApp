@@ -1,0 +1,16 @@
+<ul class="layout-menu">
+    @for (item of model; let i = $index; track i) {
+        @if (!item.separator) {
+            <li
+            rework-navigationItem
+                [item]="item"
+                [index]="i"
+                [root]="true"
+            ></li>
+        }
+
+        @if (item.separator) {
+            <li class="menu-separator"></li>
+        }
+    }
+</ul>

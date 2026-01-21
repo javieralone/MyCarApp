@@ -1,0 +1,20 @@
+<rework-dialog-wrapper
+    [title]="options.title ?? ''"
+    [showFooter]="true"
+    [menuItems]="menuItems"
+    (dialogClose)="close()"
+>
+    <ng-container d-body>
+        <div class="col-12">
+            @if (options.type === confirmType.Warn && options.icon) {
+                <span
+                    class="flex align-items-center justify-content-center message-icon"
+                    ><i class="text-8xl" [class]="options.icon"></i>
+                </span>
+            }
+            <p class="mt-2 text-bluegray-600 new-line">
+                {{ options.message }}
+            </p>
+        </div>
+    </ng-container>
+</rework-dialog-wrapper>

@@ -1,0 +1,66 @@
+<form [formGroup]="form">
+    <div class="formgrid grid mt-4">
+        <div class="field col-3">
+            <rework-text-input
+                formControlName="title"
+                [label]="defaultTranslation.step.titleInput"
+                i18n-label="@@step.titleInput"
+            >
+            </rework-text-input>
+        </div>
+
+        <div class="field col-3">
+            <rework-autocomplete-input
+                formControlName="stepType"
+                [label]="defaultTranslation.step.typeInput"
+                i18n-label="@@step.typeInput"
+                [dataService]="stepService"
+            >
+            </rework-autocomplete-input>
+        </div>
+        <div class="field col-3">
+            <rework-text-input
+                formControlName="seconds"
+                [label]="defaultTranslation.step.secondsInput"
+                i18n-label="@@step.secondsInput"
+                [type]="'number'"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-2">
+            <div class="grid">
+                <label
+                    class="text-900 mt-3 col-12"
+                    i18n="@@step.isActiveInput"
+                    >{{ defaultTranslation.step.isActiveInput }}</label
+                >
+                <p-inputSwitch
+                    ariaLabelledBy="switch2"
+                    formControlName="isActive"
+                    class="mt-3 col-12"
+                ></p-inputSwitch>
+            </div>
+        </div>
+
+        <div class="field col-10">
+            <rework-text-input
+                formControlName="comments"
+                [showTextarea]="true"
+                [noOfRows]="12"
+                [label]="defaultTranslation.step.commentsInput"
+                i18n-label="@@step.commentsInput"
+            >
+            </rework-text-input>
+        </div>
+        <div class="field col-10">
+            <rework-text-input
+                formControlName="cautionsRemarks"
+                [showTextarea]="true"
+                [noOfRows]="12"
+                [label]="defaultTranslation.step.cautionsRemarksInput"
+                i18n-label="@@step.cautionRemarksInput"
+            >
+            </rework-text-input>
+        </div>
+    </div>
+</form>

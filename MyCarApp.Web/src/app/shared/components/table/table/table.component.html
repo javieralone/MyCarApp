@@ -1,0 +1,133 @@
+<!--Table-->
+<div [class.disabled]="disabled">
+    <p-table
+        #dataTable
+        [columns]="columns"
+        [rowsPerPageOptions]="primeNgTableHelper.rowsPerPageOptions"
+        [lazy]="isLazyMode"
+        [loading]="isLoading"
+        [value]="tableData"
+        [rows]="pageLinks"
+        [styleClass]="styleClass"
+        [tableStyle]="tableStyle"
+        [tableStyleClass]="tableStyleClass"
+        [scrollable]="scrollable"
+        [scrollDirection]="scrollDirection"
+        [scrollHeight]="scrollHeight"
+        [sortMode]="sortMode"
+        [selectionMode]="selectionMode"
+        [reorderableColumns]="reorderableColumns"
+        [resizableColumns]="resizableColumns"
+        dataKey="id"
+        [rowSelectable]="isRowSelectable"
+        [selection]="selection"
+        (onLazyLoad)="isLazyMode ? loadData($event) : undefined"
+        [globalFilterFields]="globalFilterFields"
+        [multiSortMeta]="multiSortMeta"
+        [(selection)]="selection"
+        [rowGroupMode]="grouped ? rowGroupMode : undefined"
+        [groupRowsBy]="grouped ? groupRowsBy : undefined"
+        [scrollHeight]="grouped ? '650px' : ''"
+    >
+        <!--CAPTION & SEARCH -->
+        @if (showCaption) {
+            <ng-template pTemplate="caption">
+                <rework-table-toolbar
+                    [filterTableKey]="filterTableKey"
+                    [columns]="columns"
+                    [filterable]="filterable"
+                    [label]="label"
+                    [showRefreshButton]="showRefreshButton"
+                    [showGlobalFilter]="showGlobalFilter"
+                    [showAdvancedFilter]="showAdvancedFilter"
+                    [showCustomAdvancedFilter]="showCustomAdvancedFilter"
+                    [selectionCommitable]="selectionCommitable"
+                    (refreshData)="refreshData()"
+                    (executeSearch)="executeSearch()"
+                    (clearFilter)="clearFilter.emit()"
+                >
+                    <ng-content t-custom-advanced-filter> </ng-content>
+                    <ng-container t-toolbar-left> </ng-container>
+
+                    <ng-container t-toolbar>
+                        <ng-content select="[t-toolbar]"></ng-content>
+                    </ng-container>
+                </rework-table-toolbar>
+            </ng-template>
+        }
+
+        <!--HEADER-->
+        <ng-template pTemplate="header" let-columns>
+            <tr>
+                @if (tableSelectable) {
+                    <th class="select-control-column">
+                        <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
+                    </th>
+                }
+                @for (col of columns; track col) {
+                    @if (col.sortable) {
+                        <th [pSortableColumn]="col.name">
+                            {{ col.label }}
+                            <p-sortIcon [field]="col.name"></p-sortIcon>
+                        </th>
+                    } @else {
+                        <th [style.width]="col.width" [style]="col.headerStyle">
+                            {{ col.label }}
+                        </th>
+                    }
+                }
+                @if (menuItems) {
+                    <th class="eApps-menu" i18n="@@actions.actions">
+                        {{ "Actions" }}
+                    </th>
+                }
+            </tr>
+        </ng-template>
+
+        <!--BODY-->
+        <ng-template pTemplate="body" let-rowData let-columns="columns">
+            <tr>
+                @if (tableSelectable) {
+                    <td class="select-control-column">
+                        <p-tableCheckbox [value]="rowData"></p-tableCheckbox>
+                    </td>
+                }
+                @for (col of columns; track col) {
+                    <td [style]="col.contentStyle">
+                        <rework-table-cell [row]="rowData" [column]="col" />
+                    </td>
+                }
+
+                <!--ACTIONS MENU-->
+                @if (menuItems) {
+                    <td class="eApps-menu">
+                        <rework-menu
+                            [items]="menuItems"
+                            [layoutAlign]="'end'"
+                            [context]="rowData"
+                        ></rework-menu>
+                    </td>
+                }
+            </tr>
+        </ng-template>
+        <!-- EMPTY MESSAGE -->
+        <ng-template pTemplate="emptymessage">
+            <tr>
+                <td colspan="7">{{ noRecordsMessage }}</td>
+            </tr>
+        </ng-template>
+    </p-table>
+
+    <!--PAGINATOR-->
+    <p-paginator
+        #paginator
+        [rows]="primeNgTableHelper.recordsCountPerPage"
+        [hidden]="primeNgTableHelper.hidePaginator"
+        (onPageChange)="onPageChangeLoadData($event)"
+        [totalRecords]="primeNgTableHelper.totalRecords"
+        [rowsPerPageOptions]="primeNgTableHelper.rowsPerPageOptions"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Total : {totalRecords}"
+    >
+    </p-paginator>
+</div>

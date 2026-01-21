@@ -1,0 +1,25 @@
+<div
+    class="layout-sidebar"
+    (mouseenter)="onMouseEnter()"
+    (mouseleave)="onMouseLeave()"
+>
+    <div class="sidebar-header">
+        <div class="logo">
+            <span class="logo-icon">
+                <a [routerLink]="['/']">
+                    <img
+                        width="60px"
+                        src="assets/layout/images/Formel-D_Logo.svg"
+                    />
+                </a>
+            </span>
+            <div class="logo">
+                <span class="logo-text">Rework</span>
+            </div>
+        </div>
+    </div>
+
+    <div #menuContainer class="layout-menu-container" style="margin-top: 15px">
+        <rework-navigation></rework-navigation>
+    </div>
+</div>

@@ -1,0 +1,76 @@
+<rework-content-wrapper
+    [header]="defaultTranslation.toolset.toolsets"
+    i18n-label="@@navigation.toolsets"
+    [menuItems]="menuItemsStart"
+>
+    <rework-table
+        [dataService]="toolsetService"
+        [sortMode]="'multiple'"
+        [filterTableKey]="tableFilterKeyType"
+        [tableSelectable]="false"
+        [columns]="tableColumns"
+        [styleClass]="'p-datatable-gridlines'"
+        [scrollHeight]="'800px'"
+        [filterable]="true"
+        [showCustomAdvancedFilter]="true"
+        [menuItems]="rowItems"
+        (clearFilter)="clearFilters()"
+    >
+        <ng-container t-custom-advanced-filter>
+            <form [formGroup]="form">
+                <div class="grid formgrid">
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-autocomplete-input
+                            formControlName="profitCenter"
+                            [label]="defaultTranslation.toolset.profitCenter"
+                            i18n-label="@@toolset.profitCenter"
+                            [dataService]="profitCenterService"
+                        >
+                        </rework-autocomplete-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-autocomplete-input
+                            formControlName="workplace"
+                            [label]="defaultTranslation.toolset.workplace"
+                            i18n-label="@@toolset.workplace"
+                            [suggestions$]="workplaces$"
+                            [field]="'name'"
+                            (completeMethod)="getWorkplaces($event)"
+                        >
+                        </rework-autocomplete-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-text-input
+                            formControlName="name"
+                            [label]="defaultTranslation.toolset.toolsetName"
+                            i18n-label="@@toolset.toolsetName"
+                        ></rework-text-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-text-input
+                            formControlName="serialNumber"
+                            [label]="defaultTranslation.toolset.serialNumber"
+                            i18n-label="@@toolset.serialNumber"
+                        ></rework-text-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-select-input
+                            formControlName="status"
+                            [label]="defaultTranslation.toolset.status"
+                            i18n-label="@@toolset.status"
+                            [selectOptions]="toolsetStatusOptions"
+                        ></rework-select-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2 mt-4">
+                        <div class="ui-button">
+                            <rework-menu
+                                [layoutAlign]="'start'"
+                                [items]="searchMenuItems"
+                            ></rework-menu>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </ng-container>
+    </rework-table>
+</rework-content-wrapper>

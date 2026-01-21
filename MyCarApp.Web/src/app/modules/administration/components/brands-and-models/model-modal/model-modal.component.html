@@ -1,0 +1,16 @@
+<rework-dialog-wrapper
+    [title]="defaultTranslation.model.updateModel"
+    [menuItems]="menuActions"
+    [showFooter]="true"
+>
+    <div class="flex align-items-end gap-3 mb-4" d-body>
+        <div class="field flex-1">
+            <rework-text-input
+                [formControl]="modelNameFc"
+                [label]="defaultTranslation.model.nameInput"
+                i18n-label="@@model.nameInput"
+            >
+            </rework-text-input>
+        </div>
+    </div>
+</rework-dialog-wrapper>

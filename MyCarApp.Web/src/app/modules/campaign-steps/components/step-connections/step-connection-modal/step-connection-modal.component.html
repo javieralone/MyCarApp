@@ -1,0 +1,15 @@
+<rework-dialog-wrapper
+    [title]="
+        !connection
+            ? defaultTranslation.connection.createConnection
+            : defaultTranslation.connection.editConnection
+    "
+    [showFooter]="true"
+    [addedPadding]="true"
+    [menuItems]="menuActions"
+>
+    <form [formGroup]="form" d-body>
+        <rework-step-connection-resource
+            [formGroup]="form"
+        ></rework-step-connection-resource></form
+></rework-dialog-wrapper>

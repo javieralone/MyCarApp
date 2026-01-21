@@ -1,0 +1,125 @@
+{
+    "root": true,
+    "ignorePatterns": ["projects/**/*"],
+    "overrides": [
+        {
+            "files": ["*.ts"],
+            "extends": [
+                "eslint:recommended",
+                "plugin:@typescript-eslint/recommended",
+                "plugin:@angular-eslint/recommended",
+                "plugin:@angular-eslint/template/process-inline-templates"
+            ],
+            "rules": {
+                "@angular-eslint/component-selector": [
+                    "error",
+                    {
+                        "type": "element",
+                        "prefix": "rework",
+                        "style": "kebab-case"
+                    }
+                ],
+                "@angular-eslint/directive-selector": [
+                    "error",
+                    {
+                        "type": "attribute",
+                        "prefix": "rework",
+                        "style": "camelCase"
+                    }
+                ],
+
+                // https://eslint.org/docs/rules/no-underscore-dangle
+                // We use _underscore syntax for getter/setter approaches => rule must be turned off.
+                "no-underscore-dangle": "off",
+                // some URLs may require long rows => ignore URLs
+                "max-len": [
+                    "off",
+                    // "error",
+                    {
+                        "code": 120,
+                        "comments": 120,
+                        "ignoreUrls": true,
+                        "ignoreRegExpLiterals": true,
+                        "ignoreTrailingComments": true
+                    }
+                ],
+                // https://eslint.org/docs/rules/quotes
+                // single quotes preffered but avoid escapes to be consistent with prettier
+                "@typescript-eslint/quotes": [
+                    "error",
+                    "single",
+                    { "avoidEscape": true, "allowTemplateLiterals": true }
+                ],
+                // we want to allow input/output renaming => disable rule
+                "@angular-eslint/no-input-rename": "off",
+                "@angular-eslint/no-output-rename": "off",
+                // note you must disable the base rule as it can report incorrect errors
+                "no-shadow": "off",
+                "@typescript-eslint/no-shadow": ["error"],
+                // enforce the codebase follows ESLint's camelcase conventions
+                "camelcase": "off",
+                "@typescript-eslint/naming-convention": [
+                    "error",
+                    {
+                        "selector": "default",
+                        "format": ["camelCase"],
+                        "leadingUnderscore": "allow",
+                        "trailingUnderscore": "allow"
+                    },
+
+                    {
+                        "selector": "variable",
+                        "format": ["camelCase", "UPPER_CASE"],
+                        "leadingUnderscore": "allow",
+                        "trailingUnderscore": "allow"
+                    },
+                    {
+                        "selector": "parameter",
+                        "format": ["camelCase"],
+                        "leadingUnderscore": "allow"
+                    },
+                    {
+                        "selector": "property",
+                        "format": ["camelCase","PascalCase"],
+                        "leadingUnderscore": "allow"
+                    },
+                    {
+                        "selector": "property",
+                        "modifiers": ["readonly"],
+                        "format": ["camelCase"],
+                        "leadingUnderscore": "allow"
+                    },
+                    {
+                        "selector": "memberLike",
+                        "modifiers": ["private"],
+                        "format": ["camelCase"],
+                        // leading underscore is not suggested: https://angular.io/guide/styleguide#style-03-04, but may be used for getter/setter private vars
+                        "leadingUnderscore": "allow"
+                    },
+                    {
+                        "selector": "enumMember",
+                        "format": ["PascalCase"]
+                    },
+                    {
+                        "selector": "typeLike",
+                        "format": ["PascalCase", "UPPER_CASE"]
+                    }
+                ],
+                "@typescript-eslint/no-explicit-any": "off",
+                // Custom rule to disallow relative imports for parent directories
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": ["..*"]
+                    }
+                ]
+            }
+        },
+
+        {
+            "files": ["*.html"],
+            "extends": ["plugin:@angular-eslint/template/recommended"],
+            "rules": {}
+        }
+    ]
+}

@@ -1,0 +1,84 @@
+/* PrimeNG Override default style */
+::ng-deep .p-dialog .p-dialog-content:last-of-type {
+    border-top-right-radius: 6px;
+    border-top-left-radius: 6px;
+}
+
+::ng-deep.p-dialog .p-dialog-header {
+    padding: 0;
+}
+
+::ng-deep .p-dialog .p-dialog-content {
+    background: var(--surface-e);
+    color: var(--surface-900);
+    padding: 0rem;
+}
+
+::ng-deep .p-dialog .p-dialog-header .p-dialog-header-icon {
+    color: white;
+}
+
+::ng-deep.p-dialog .p-dialog-header .p-dialog-header-icon:enabled:hover {
+    color: white;
+    border-color: var(--primary-color);;
+    background: var(--primary-color);;
+}
+
+.p-dialog {
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    max-height: 100%;
+    transform: scale(1);
+    box-shadow: none;
+    position: relative;
+}
+
+.p-dialog-content {
+    overflow-y: auto;
+    flex-grow: 1;
+    overflow-y: auto;
+}
+
+.p-dialog-header {
+    border-bottom: 0 none;
+    background: var(--primary-color);
+    color: var(--surface-e);
+    border-top-right-radius: 6px;
+    border-top-left-radius: 6px;
+    border-color: none;
+}
+
+
+.p-dialog-footer {
+    flex-shrink: 0;
+    padding-top: 1.25rem;
+    border-top:1px solid var(--surface-200);
+}
+
+.p-dialog .p-dialog-header-icons {
+    display: flex;
+    align-items: center;
+}
+
+.p-dialog .p-dialog-header-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Fluid */
+.p-fluid .p-dialog-footer .p-button {
+    width: auto;
+}
+
+::ng-deep .p-dialog .p-dialog-content:last-of-type {
+    border-top-right-radius: 6px;
+    border-top-left-radius: 6px;
+}
+
+::ng-deep.p-dialog .p-dialog-header {
+    padding: 0;
+}

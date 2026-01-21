@@ -1,0 +1,65 @@
+<div class="flex flex-column gap-2">
+    @if (showLabel && label && label !== "") {
+        <label for="description" class="text-900">{{ label }}</label>
+    }
+
+    <!-- INPUT -->
+    @if (!showTextarea) {
+        <input
+            [type]="type"
+            pInputText
+            [maxlength]="maxLength"
+            [formControl]="control"
+            [ngClass]="{
+                'ng-invalid ng-dirty':
+                    canShowError && control.touched && control.errors,
+            }"
+            [placeholder]="placeholder"
+        />
+    }
+
+    <!-- TEXT AREA -->
+    @if (showTextarea) {
+        <textarea
+            type="text"
+            pInputTextarea
+            [maxlength]="maxLength"
+            [rows]="noOfRows"
+            [formControl]="control"
+            [placeholder]="placeholder"
+            [ngClass]="{
+                'ng-invalid ng-dirty':
+                    canShowError &&
+                    control.touched &&
+                    control.errors?.['required'],
+            }"
+            [autoResize]="true"
+        ></textarea>
+    }
+    @if (
+        canShowErrorMessage &&
+        canShowError &&
+        control.touched &&
+        control.errors?.["required"]
+    ) {
+        <small class="text-danger"
+            >The {{ label | lowercase }} cannot be empty.</small
+        >
+    }
+
+    @if (
+        canShowErrorMessage &&
+        canShowError &&
+        control.touched &&
+        control.errors?.["minlength"]
+    ) {
+        <small>The {{ label | lowercase }} is too short.</small>
+    }
+    @if (canShowErrorMessage && canShowError && control.errors?.["maxlength"]) {
+        <small>The {{ label | lowercase }} is too long.</small>
+    }
+
+    @if (canShowErrorMessage && canShowError && control.errors?.["email"]) {
+        <small> The {{ label | lowercase }} is not Valid Email </small>
+    }
+</div>

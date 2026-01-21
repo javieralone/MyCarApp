@@ -1,0 +1,169 @@
+<rework-content-wrapper
+    [header]="defaultTranslation.toolset.createTool"
+    i18n-header="@@toolset.createTool"
+>
+    <div class="p-4" t-body>
+        <form [formGroup]="form">
+            <!-- Toolset Section -->
+            <div class="surface-card border-round-lg p-4 mb-4 shadow-2">
+                <div class="flex align-items-center gap-3 mb-4">
+                    <div
+                        class="flex align-items-center justify-content-center w-3rem h-3rem border-round bg-primary-50"
+                    >
+                        <i class="pi pi-tag text-primary text-xl"></i>
+                    </div>
+                    <div>
+                        <h4
+                            class="text-900 font-semibold m-0 mb-1"
+                            i18n="@@toolset.tool"
+                        >
+                            {{ defaultTranslation.toolset.toolset }}
+                        </h4>
+                        <p
+                            class="text-600 text-sm m-0"
+                            i18n="@@toolset.createAndManageToolInformation"
+                        >
+                            {{
+                                defaultTranslation.toolset
+                                    .createAndManageToolset
+                            }}
+                        </p>
+                    </div>
+                </div>
+                <div>
+                    <rework-menu
+                        [layoutAlign]="'end'"
+                        class="mb-3"
+                        [items]="toolsetMenuItems"
+                    ></rework-menu>
+                </div>
+                <div class="flex align-items-end gap-3">
+                    <div class="field flex-1">
+                        <div class="formgrid grid">
+                            <div class="field col-4">
+                                <rework-autocomplete-input
+                                    formControlName="profitCenter"
+                                    [label]="
+                                        defaultTranslation.toolset
+                                            .profitCenterInput
+                                    "
+                                    i18n-label="@@toolset.profitCenterInput"
+                                    [dataService]="profitCenterService"
+                                >
+                                </rework-autocomplete-input>
+                            </div>
+                            <div class="field col-4">
+                                <rework-autocomplete-input
+                                    formControlName="workplace"
+                                    [label]="
+                                        defaultTranslation.toolset
+                                            .workplaceInput
+                                    "
+                                    i18n-label="@@toolset.workplaceInput"
+                                    [suggestions$]="workplaces$"
+                                    [field]="'name'"
+                                    (completeMethod)="getWorkplaces($event)"
+                                >
+                                </rework-autocomplete-input>
+                            </div>
+                            @if (toolset) {
+                                <div class="field col-4">
+                                    <rework-text-input
+                                        formControlName="internalIdentifier"
+                                        [label]="
+                                            defaultTranslation.toolset
+                                                .internalIdentifierInput
+                                        "
+                                        i18n-label="
+                                            @@toolset.internalIdentifierInput"
+                                    ></rework-text-input>
+                                </div>
+                            }
+                        </div>
+                        <div class="formgrid grid">
+                            <div class="field col-4">
+                                <rework-text-input
+                                    formControlName="serialNumber"
+                                    [label]="
+                                        defaultTranslation.toolset
+                                            .serialNumberInput
+                                    "
+                                    i18n-label="@@tool.serialNumberInput"
+                                ></rework-text-input>
+                            </div>
+                            <div class="field col-4">
+                                <rework-text-input
+                                    formControlName="name"
+                                    [label]="
+                                        defaultTranslation.toolset
+                                            .toolsetNameInput
+                                    "
+                                    i18n-label="@@tool.toolsetNameInput"
+                                ></rework-text-input>
+                            </div>
+
+                            <div class="field col-4">
+                                <rework-select-input
+                                    formControlName="status"
+                                    [label]="
+                                        defaultTranslation.tool.statusInput
+                                    "
+                                    i18n-label="@@tool.statusInput"
+                                    [selectOptions]="toolStatusOptions"
+                                    [scrollHeight]="'80px'"
+                                    [virtualScrollItemSize]="10"
+                                ></rework-select-input>
+                            </div>
+                            <div class="field col-12">
+                                <rework-text-input
+                                    formControlName="remarks"
+                                    [showTextarea]="true"
+                                    [noOfRows]="5"
+                                    [label]="
+                                        defaultTranslation.tool.remarksInput
+                                    "
+                                    i18n-label="@@tool.remarksInput"
+                                >
+                                </rework-text-input>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- tools Section -->
+            <div class="surface-card border-round-lg p-4 shadow-2">
+                <div class="flex align-items-center gap-3 mb-4">
+                    <div
+                        class="flex align-items-center justify-content-center w-3rem h-3rem border-round bg-primary-50"
+                    >
+                        <i class="pi pi-list text-primary text-xl"></i>
+                    </div>
+                    <div>
+                        <h4
+                            class="text-900 font-semibold m-0 mb-1"
+                            i18n="@@toolset.tools"
+                        >
+                            {{ defaultTranslation.toolset.tools }}
+                        </h4>
+                        <p
+                            class="text-600 text-sm m-0"
+                            i18n="@@toolset.addAndManageToolsForThisBrand"
+                        >
+                            {{
+                                defaultTranslation.toolset
+                                    .addAndManageToolsForThisToolset
+                            }}
+                        </p>
+                    </div>
+                </div>
+                <rework-toolset-tool-collection
+                    formControlName="tools"
+                    [profitCenterId]="form.value.profitCenter?.id"
+                    [workplaceId]="form.value.workplace?.id"
+                    [toolsetId]="toolsetId"
+                ></rework-toolset-tool-collection>
+            </div>
+        </form>
+    </div>
+</rework-content-wrapper>

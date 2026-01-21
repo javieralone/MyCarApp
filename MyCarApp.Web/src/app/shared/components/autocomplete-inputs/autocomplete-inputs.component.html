@@ -1,0 +1,22 @@
+<div class="flex flex-column gap-2">
+    <label *ngIf="label" class="text-900">{{ label }}</label>
+
+    <p-autoComplete
+        [suggestions]="(suggestions$ | async) ?? []"
+        [formControl]="control"
+        [dropdown]="dropdown"
+        [minLength]="minLength"
+        [forceSelection]="forceSelection"
+        [showClear]="showClear"
+        [field]="field"
+        [placeholder]="placeholder"
+        (completeMethod)="onCompleteMethod($event)"
+        (onSelect)="onItemSelect($event)"
+        (onUnselect)="onItemUnselect($event)"
+        (onClear)="onClearItem()"
+        [style]="{ width: width }"
+        [appendTo]="'body'"
+    >
+        <ng-content select="item-label"></ng-content>
+    </p-autoComplete>
+</div>

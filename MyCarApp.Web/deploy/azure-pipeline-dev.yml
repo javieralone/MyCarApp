@@ -1,0 +1,122 @@
+trigger:
+ branches:
+  include:
+    - development
+ paths:
+    include:
+      - eApps.Rework.Web
+pool:
+  vmImage: windows-latest
+
+variables:
+- group: 'Rework-DEV'
+- name: 'ApiName'
+  value: $(app_web_name)
+- name: 'ResourceGroupName'
+  value: $(resource_group_name)
+- name: 'AzureSubscription'
+  value: Rework-Dev
+- name: 'buildConfiguration'
+  value: 'production'
+
+stages:
+- stage: Build
+  displayName: Build stage
+  jobs:
+  - job: Build
+    pool:
+      vmImage: 'windows-latest'
+    steps:
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '20.x'
+        displayName: 'Install Node.js 20.x'
+
+      - script: |
+          cd eApps.Rework.Web/
+          npm install -g @angular/cli
+        displayName: 'npm install cli'
+
+      - script: |
+          cd eApps.Rework.Web/
+          npm install
+        displayName: 'npm install'
+
+      - script: |
+          cd eApps.Rework.Web/
+          ng build --configuration=$(buildConfiguration)
+        displayName: 'ng build'
+
+      - script: |
+          cd eApps.Rework.Web/
+          ng lint
+        displayName: 'ng lint'
+
+      - task: ArchiveFiles@2
+        displayName: 'Archive files'
+        inputs:
+          rootFolderOrFile: '$(System.DefaultWorkingDirectory)/eApps.Rework.Web/dist/rework-frontend/'
+          includeRootFolder: false
+          archiveType: zip
+          archiveFile: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+          replaceExistingArchive: true
+
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+          ArtifactName: 'drop'
+          publishLocation: 'Container'
+
+- stage: Development
+  displayName: 'Deploy to Development'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - deployment: DeploymentDevelopment
+    pool:
+      vmImage: 'ubuntu-latest'
+    environment: Development
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            # Replace Tokens;
+              - task: ExtractFiles@1
+                inputs:
+                  archiveFilePatterns: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                  destinationFolder: '$(System.DefaultWorkingDirectory)/development'
+                  cleanDestinationFolder: true
+                  overwriteExistingFiles: false
+
+              - task: replacetokens@5
+                inputs:
+                  targetFiles: '$(System.DefaultWorkingDirectory)/development/main*.js'
+                  encoding: 'auto'
+                  tokenPattern: 'default'
+                  writeBOM: true
+                  actionOnMissing: 'warn'
+                  keepToken: false
+                  actionOnNoFiles: 'continue'
+                  enableTransforms: false
+                  enableRecursion: false
+                  useLegacyPattern: false
+                  enableTelemetry: true
+
+              - task: ArchiveFiles@2
+                inputs:
+                  rootFolderOrFile: '$(System.DefaultWorkingDirectory)/development'
+                  includeRootFolder: false
+                  archiveType: 'zip'
+                  archiveFile: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                  replaceExistingArchive: true
+
+              - task: AzureWebApp@1
+                displayName: 'Deploy App Service'
+                inputs:
+                  azureSubscription: $(AzureSubscription)
+                  appType: webApp
+                  appName: '$(ApiName)'
+                  package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                  runtimeStack: 'NODE|20-lts'
+
+

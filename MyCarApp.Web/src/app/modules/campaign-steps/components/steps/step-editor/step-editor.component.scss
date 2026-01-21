@@ -1,0 +1,13 @@
+:host {
+    background-color: white;
+    display: block;
+    min-height: 100vh;
+}
+
+rework-tab-menu {
+    background-color: white;
+}
+
+::ng-deep .menuitem-fixed-width {
+    min-width: 60px;
+}

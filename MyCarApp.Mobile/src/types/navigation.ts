@@ -1,0 +1,49 @@
+import { StackNavigationProp } from '@react-navigation/stack';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { CompositeNavigationProp } from '@react-navigation/native';
+import { Car, RepairHistory, FindWorkshopFormData, WorkshopSearchResult } from './index';
+
+// Auth Stack
+export type AuthStackParamList = {
+  Login: undefined;
+};
+
+// Main App Stack
+export type MainStackParamList = {
+  Dashboard: undefined;
+  Profile: undefined;
+  AddCar: undefined;
+  CarDetail: { car: Car };
+  Transfer: undefined;
+  Reminders: { car: Car };
+  EditInfo: { car: Car };
+  AdditionalInfo: { car: Car };
+  RepairDetail: { repair: RepairHistory };
+  FindWorkshop: undefined;
+  WorkshopResults: { formData: FindWorkshopFormData };
+  WorkshopDetail: { workshop: WorkshopSearchResult };
+};
+
+// Root Stack
+export type RootStackParamList = {
+  Auth: undefined;
+  Main: undefined;
+};
+
+// Navigation Props
+export type AuthStackNavigationProp = StackNavigationProp<AuthStackParamList>;
+export type MainStackNavigationProp = StackNavigationProp<MainStackParamList>;
+export type RootStackNavigationProp = StackNavigationProp<RootStackParamList>;
+
+// Route Props
+export type AuthStackRouteProp<T extends keyof AuthStackParamList> = {
+  route: {
+    params: AuthStackParamList[T];
+  };
+};
+
+export type MainStackRouteProp<T extends keyof MainStackParamList> = {
+  route: {
+    params: MainStackParamList[T];
+  };
+}; 

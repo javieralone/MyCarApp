@@ -1,0 +1,16 @@
+@if (currentUser$ | async; as currentUser) {
+    <rework-content-wrapper
+        [header]="defaultTranslation.project.projectCampaigns"
+        i18n-header="@@project.projectCampaigns"
+    >
+        <div class="flex flex-column">
+            <!--Project information-->
+            <rework-project-information></rework-project-information>
+
+            <!--Campaign collection-->
+            <rework-campaign-collection
+                class="mt-5"
+            ></rework-campaign-collection>
+        </div>
+    </rework-content-wrapper>
+}

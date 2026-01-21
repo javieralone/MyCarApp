@@ -1,0 +1,50 @@
+:host ::ng-deep {
+    .p-fileupload-row {
+        display: none;
+    }
+
+    .p-progressbar {
+        display: none;
+    }
+
+    .p-fileupload {
+        padding: 0;
+    }
+
+    .p-fileupload-buttonbar {
+        display: none;
+    }
+    .p-fileupload-content {
+        padding:  0px;
+    }
+}
+
+h3,
+h4,
+p {
+    font-family: Roboto, Arial, sans-serif;
+}
+
+.textLink {
+    background-color: #00a099;
+    color: #fff;
+    padding: 10px;
+    border-radius: 5px;
+    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+}
+
+.text-wrapper {
+    display: table-cell;
+    vertical-align: middle;
+}
+
+.centered {
+    font-family: sans-serif;
+    font-size: 1.3em;
+    text-align: center;
+}
+
+.drop-area-warning {
+    color: rgb(114, 109, 109);
+    margin: 10px;
+}

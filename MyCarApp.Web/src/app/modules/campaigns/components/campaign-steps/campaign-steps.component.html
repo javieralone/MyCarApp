@@ -1,0 +1,16 @@
+<div class="flex-row border-1 surface-border border-round">
+    <div class="flex m-4">
+        <i
+            class="pi pi-info-circle text-700 mr-2 mt-1"
+            style="font-size: 1.5rem"
+        ></i>
+        <p class="mt-0 p-0 text-700 text-xl" i18n="@@step.steps">
+            {{ defaultTranslation.step.steps }}
+        </p>
+    </div>
+    <div class="flex flex-column m-5 ml-4 mr-5">
+        <rework-step-collection
+            [campaignId]="campaignId"
+        ></rework-step-collection>
+    </div>
+</div>

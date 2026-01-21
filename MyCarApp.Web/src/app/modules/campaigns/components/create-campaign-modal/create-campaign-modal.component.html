@@ -1,0 +1,14 @@
+<rework-dialog-wrapper
+    [title]="
+        !campaign?.id
+            ? defaultTranslation.campaign.createCampaign
+            : defaultTranslation.campaign.editCampaign
+    "
+    [showFooter]="false"
+>
+    <ng-container d-body>
+        <rework-campaign-resource
+            (campaignSaved)="onClose(true)"
+        ></rework-campaign-resource>
+    </ng-container>
+</rework-dialog-wrapper>

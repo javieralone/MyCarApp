@@ -1,0 +1,99 @@
+<!-- DATETIME COLUMN -->
+@if (column?.type === columnType.DateTime) {
+    {{ value | date: dateFormat }}
+}
+<!-- Currency COLUMN -->
+@if (!column?.type || column?.type === columnType.Currency) {
+    {{ value | currency: currency : "symbol" : digitSymbol }}
+}
+<!-- NUMBER COLUMN -->
+@if (column?.type === columnType.Number) {
+    {{ parseToNumber(value) | localNumberFormat }}
+}
+<!-- CIRCLE NUMBER COLUMN -->
+@if (column?.type === columnType.CircleNumber) {
+    @if (value) {
+        <span class="circle-number">{{ value }}</span>
+    }
+}
+<!-- SELECTION COLUMN -->
+@if (column?.type === columnType.Select) {
+    {{ value }}
+}
+<!-- TAG COLUMN -->
+@if (column?.type === columnType.Tagged) {
+    <p-tag
+        [value]="column?.tagOptionValues[value] | split"
+        [severity]="column?.tagOptions[value]"
+    ></p-tag>
+}
+<!-- Enum COLUMN -->
+@if (column?.type === columnType.Enum) {
+    <span>{{ value | split }}</span>
+}
+<!--TAGGED ENUM COLUMN -->
+@if (column?.type === columnType.TaggedEnum) {
+    <span>{{ column?.tagOptionValues[value] }}</span>
+}
+<!-- FULL RESOURCE COLUMN -->
+@if (column?.type === columnType.Resource) {
+    {{ value }}
+}
+<!--BOOLEAN-->
+@if (column?.type === columnType.Boolean) {
+    <p-tag
+        [value]="value | yesNo"
+        [severity]="booleanTagOptions[value]"
+    ></p-tag>
+}
+<!--IMAGE-->
+@if (column?.type === columnType.Image) {
+    <img [src]="value" alt="Image" />
+}
+<!--IMAGE COLLECTION-->
+@if (column?.type === columnType.ImageCollection) {
+    <div class="image-collection">
+        @for (item of value; track item) {
+            <img [src]="item" alt="Image" class="mr-2" />
+        }
+    </div>
+}
+<!-- LINK COLUMN -->
+@if (column?.type === columnType.Link) {
+    <a
+        [routerLink]="value?.link"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mr-2"
+    >
+        @if (value?.order) {
+            <span class="circle-link">{{ value?.order }}</span>
+        }
+    </a>
+}
+<!-- LINK COLLECTION -->
+@if (column?.type === columnType.LinkCollection) {
+    <div class="link-collection">
+        @for (item of value; track item) {
+            <a
+                [routerLink]="item?.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mr-2"
+            >
+                @if (item?.order) {
+                    <span class="circle-link">{{ item?.order }}</span>
+                }
+            </a>
+        }
+    </div>
+}
+<!-- TEXT Description COLUMN -->
+@if (column?.type === columnType.Description) {
+    <span [pTooltip]="value">{{ value | truncate: 100 }}</span>
+}
+
+<!-- DEFAULT COLUMN -->
+@if (!column?.type || column?.type === columnType.Text) {
+    <span>{{ value }}</span>
+}

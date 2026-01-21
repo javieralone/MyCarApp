@@ -1,0 +1,25 @@
+@if (loading) {
+    <div class="layout-preloader-container">
+        <div class="layout-preloader"></div>
+    </div>
+} @else {
+    <div class="layout-container" [ngClass]="containerClass">
+        <!--SIDE BAR-->
+        <rework-sidebar></rework-sidebar>
+        <!--END SIDE BAR-->
+        <div class="layout-content-wrapper">
+            <!--HEADER-->
+            <rework-header></rework-header>
+            <!--END HEADER-->
+            <!--LAYOUT CONTENT-->
+            <div class="layout-content" style="padding: 1.25rem">
+                <router-outlet></router-outlet>
+            </div>
+            <!--END LAYOUT CONTENT-->
+        </div>
+        <!--USER SETTINGS MENU-->
+        <rework-profile-menu></rework-profile-menu>
+        <!--END USER SETTINGS MENU-->
+        <div class="layout-mask"></div>
+    </div>
+}

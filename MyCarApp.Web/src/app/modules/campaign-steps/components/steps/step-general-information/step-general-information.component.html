@@ -1,0 +1,17 @@
+<div class="flex border-bottom-1 surface-border">
+    <i
+        class="pi pi-info-circle text-700 mr-2 mt-1 mb-2"
+        style="font-size: 1.5rem"
+    ></i>
+    <p class="mt-0 p-0 mb-2 text-700 text-xl" i18n="@@step.generalInformation">
+        {{ defaultTranslation.step.generalInformation }}
+    </p>
+</div>
+<form [formGroup]="form">
+    <rework-step-resource [formGroup]="form"></rework-step-resource>
+</form>
+<div class="mb-2 border-top-1 surface-border">
+    <div class="mt-3">
+        <rework-menu [layoutAlign]="'end'" [items]="menuItems"></rework-menu>
+    </div>
+</div>

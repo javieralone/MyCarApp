@@ -1,0 +1,50 @@
+<div class="tab-editor-editor">
+    <div class="editor-header">
+        <div class="editor-info">
+            <span class="editor-label">{{ subTitle }}</span>
+            <span class="editor-number">{{ title }}</span>
+            <rework-menu
+                [items]="navigationItems"
+                [layoutAlign]="'start'"
+            ></rework-menu>
+        </div>
+        <div class="header-actions">
+            <div class="action-buttons">
+                <div class="col-12 p-0 flex surface-border">
+                    <a
+                        *ngFor="let item of items; trackBy: trackByTabIndex"
+                        [tabindex]="item.tabIndex"
+                        (click)="
+                            useRouting
+                                ? navigateToRoute(item.routerLink!)
+                                : setActiveIndex(item.tabIndex ?? 0)
+                        "
+                        [ngClass]="{
+                            'bg-primary': useRouting
+                                ? isActiveRoute(item.routerLink!)
+                                : activeIndex === item.tabIndex,
+                            'text-primary': !item.disabled,
+                        }"
+                        [ngStyle]="{
+                            'pointer-events': item.disabled ? 'none' : '',
+                            color: item.disabled ? '#14b8a666' : '',
+                        }"
+                        class="cursor-pointer flex flex-column md:flex-row text-center justify-content-center align-items-center transition-duration-150 px-3 py-2 mx-1"
+                        style="border-bottom-left-radius: 6px"
+                    >
+                        <i
+                            [class]="item.icon"
+                            style="font-size: 1.25rem"
+                            class="mr-2 mb-2 md:mb-1"
+                        ></i>
+                        {{ item.label }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content">
+        <ng-content></ng-content>
+    </div>
+</div>

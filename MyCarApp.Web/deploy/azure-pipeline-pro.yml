@@ -1,0 +1,195 @@
+trigger:
+ branches:
+  include:
+    - main
+    - hotfix/*
+ paths:
+    include:
+      - eApps.Rework.Web
+pool:
+  vmImage: windows-latest
+
+variables:
+- name: 'buildConfiguration'
+  value: 'production'
+
+stages:
+- stage: Build
+  displayName: 'Build stage'
+  jobs:
+  - job: Build
+    displayName: 'Build job'
+    steps:
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '20.x'
+        displayName: 'Install Node.js 20.x'
+
+      - script: |
+          cd eApps.Rework.Web/
+          npm install -g @angular/cli
+        displayName: 'npm install cli'
+
+      - script: |
+          cd eApps.Rework.Web/
+          npm install
+        displayName: 'npm install'
+
+      - script: |
+          cd eApps.Rework.Web/
+          ng build --configuration=$(buildConfiguration)
+        displayName: 'ng build'
+
+      - task: ArchiveFiles@2
+        displayName: 'Archive files'
+        inputs:
+          rootFolderOrFile: '$(System.DefaultWorkingDirectory)/eApps.Rework.Web/dist/rework-frontend/'
+          includeRootFolder: false
+          archiveType: zip
+          archiveFile: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+          replaceExistingArchive: true
+
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+          ArtifactName: 'drop'
+          publishLocation: 'Container'
+
+- stage: DeployTest
+  variables:
+  - group: 'Rework-TEST'
+  - name: 'ApiName'
+    value: $(app_web_name)
+  - name: 'ResourceGroupName'
+    value: $(resource_group_name)
+  displayName: 'Deploy to Test environment'
+  dependsOn: Build
+  jobs:
+    - deployment:
+      displayName: Test deploy
+      environment: Test
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+
+              # Replace Tokens;
+              - task: ExtractFiles@1
+                inputs:
+                  archiveFilePatterns: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                  destinationFolder: '$(System.DefaultWorkingDirectory)/test'
+                  cleanDestinationFolder: true
+                  overwriteExistingFiles: false
+
+              - task: replacetokens@5
+                inputs:
+                  targetFiles: '$(System.DefaultWorkingDirectory)/test/main*.js'
+                  encoding: 'auto'
+                  tokenPattern: 'default'
+                  writeBOM: true
+                  actionOnMissing: 'warn'
+                  keepToken: false
+                  actionOnNoFiles: 'continue'
+                  enableTransforms: false
+                  enableRecursion: false
+                  useLegacyPattern: false
+                  enableTelemetry: true
+
+              - task: ArchiveFiles@2
+                inputs:
+                  rootFolderOrFile: '$(System.DefaultWorkingDirectory)/test'
+                  includeRootFolder: false
+                  archiveType: 'zip'
+                  archiveFile: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                  replaceExistingArchive: true
+                # //Replace Tokens;
+
+              - task: AzureWebApp@1
+                displayName: 'Deploy App Service'
+                inputs:
+                  azureSubscription: Rework-Test
+                  appType: 'webApp'
+                  appName: '$(ApiName)'
+                  package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                  runtimeStack: 'NODE|20-lts'
+
+- stage: DeployProduction
+  dependsOn: DeployTest
+  displayName: 'Deploy to Production environment'
+  variables:
+  - group: 'Rework-PRO'
+  - name: 'ApiName'
+    value: $(app_web_name)
+  - name: 'ResourceGroupName'
+    value: $(resource_group_name)
+  jobs:
+    - job: ApprovalPRO
+      displayName: 'Approval job'
+      pool: server
+      steps:
+      - task: ManualValidation@0
+        inputs:
+          notifyUsers: 'fabian.casarella@formeld.com'
+          instructions: 'Hi, please validate'
+          onTimeout: 'reject'
+
+    - deployment:
+      dependsOn: ApprovalPRO
+      displayName: Production deploy
+      environment: Production
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+                - checkout: self
+                  persistCredentials: true
+                - task: Bash@3
+                  displayName: "Create git tag"
+                  inputs:
+                    targetType: "inline"
+                    script: |
+                      tag=$(date +'%Y%m%d%H%M%S')
+                      git config --global user.name "BuildService"
+                      git config --global user.email "buildservice@pipeline.com"
+                      git tag -a $(tagPrefix)$tag -m "Production Release"
+                      git push --tags
+
+                # Replace Tokens;
+                - task: ExtractFiles@1
+                  inputs:
+                    archiveFilePatterns: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                    destinationFolder: '$(System.DefaultWorkingDirectory)/production'
+                    cleanDestinationFolder: true
+                    overwriteExistingFiles: false
+
+                - task: replacetokens@5
+                  inputs:
+                    targetFiles: '$(System.DefaultWorkingDirectory)/production/main*.js'
+                    encoding: 'auto'
+                    tokenPattern: 'default'
+                    writeBOM: true
+                    actionOnMissing: 'warn'
+                    keepToken: false
+                    actionOnNoFiles: 'continue'
+                    enableTransforms: false
+                    enableRecursion: false
+                    useLegacyPattern: false
+                    enableTelemetry: true
+
+                - task: ArchiveFiles@2
+                  inputs:
+                    rootFolderOrFile: '$(System.DefaultWorkingDirectory)/production'
+                    includeRootFolder: false
+                    archiveType: 'zip'
+                    archiveFile: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                    replaceExistingArchive: true
+                  # //Replace Tokens;
+
+                - task: AzureWebApp@1
+                  displayName: 'Deploy App Service'
+                  inputs:
+                    azureSubscription: Rework-Pro
+                    appType: 'webApp'
+                    appName: '$(ApiName)'
+                    package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                    runtimeStack: 'NODE|20-lts'

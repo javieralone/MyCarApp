@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  padding: 1rem;
+
+  .grid {
+    margin: 0;
+  }
+
+  .formgrid {
+    row-gap: 1rem;
+  }
+}

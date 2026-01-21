@@ -1,0 +1,113 @@
+<form [formGroup]="form">
+    <div class="grid">
+        <div class="col-6">
+            <rework-text-input
+                formControlName="element"
+                [label]="defaultTranslation.connection.elementInput"
+                i18n-label="@@connection.elementInput"
+            ></rework-text-input>
+        </div>
+        <div class="field col-6 grid">
+            <label
+                class="text-900 col-12"
+                i18n="@@connection.isReplacementInput"
+            >
+                {{ defaultTranslation.connection.isReplacementInput }}
+            </label>
+            <p-inputSwitch
+                ariaLabelledBy="switch2"
+                formControlName="isReplacement"
+                class="mt-3 col-12"
+            ></p-inputSwitch>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="col-2">
+            <rework-text-input
+                formControlName="count"
+                [label]="defaultTranslation.connection.countInput"
+                i18n-label="@@connection.countInput"
+                [type]="'number'"
+            ></rework-text-input>
+        </div>
+        <div class="col-3">
+            <rework-select-input
+                formControlName="type"
+                [label]="defaultTranslation.connection.typeInput"
+                i18n-label="@@connection.typeInput"
+                [selectOptions]="stepConnectionTypeOptions"
+                [scrollHeight]="'200px'"
+            ></rework-select-input>
+        </div>
+        <div class="col-2 ml-4">
+            <rework-text-input
+                formControlName="torqueValue"
+                type="number"
+                [label]="defaultTranslation.connection.torqueInput"
+                i18n-label="@@connection.torqueInput"
+            ></rework-text-input>
+        </div>
+        <div class="col-2">
+            <rework-select-input
+                formControlName="torqueUnit"
+                [label]="defaultTranslation.connection.unitInput"
+                i18n-label="@@connection.valueInput"
+                [selectOptions]="connectionTorqueUnitOptions"
+                [scrollHeight]="'200px'"
+            ></rework-select-input>
+        </div>
+        <div class="col-2">
+            <rework-text-input
+                formControlName="torqueAngle"
+                type="number"
+                [label]="defaultTranslation.connection.angleInput"
+                i18n-label="@@connection.angleInput"
+            ></rework-text-input>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="col-2">
+            <rework-text-input
+                formControlName="value"
+                [label]="defaultTranslation.connection.valueInput"
+                i18n-label="@@connection.valueInput"
+                [type]="'number'"
+            ></rework-text-input>
+        </div>
+
+        <div class="col-3">
+            <rework-select-input
+                formControlName="unit"
+                [label]="defaultTranslation.connection.unitInput"
+                i18n-label="@@connection.unitInput"
+                [selectOptions]="stepConnectionUnitOptions"
+                [scrollHeight]="'200px'"
+            ></rework-select-input>
+        </div>
+        <div class="col-2 ml-4">
+            <rework-text-input
+                formControlName="dimensionValue"
+                [label]="defaultTranslation.connection.dimensionInput"
+                i18n-label="@@connection.dimensionInput"
+            ></rework-text-input>
+        </div>
+        <div class="col-2">
+            <rework-text-input
+                formControlName="dimensionMultiplier"
+                type="number"
+                [label]="defaultTranslation.connection.valueInput"
+                i18n-label="@@connection.valueInput"
+            ></rework-text-input>
+        </div>
+        <div class="col-2">
+            <rework-select-input
+                formControlName="dimensionUnit"
+                [label]="defaultTranslation.connection.unitInput"
+                i18n-label="@@connection.unitInput"
+                [selectOptions]="connectionDimensionUnitOptions"
+            ></rework-select-input>
+        </div>
+    </div>
+</form>

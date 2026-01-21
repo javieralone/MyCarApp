@@ -1,0 +1,44 @@
+<div class="flex border-bottom-1 surface-border">
+    <i
+        class="pi pi-heart text-700 mr-2 mt-1 mb-2"
+        style="font-size: 1.5rem"
+    ></i>
+    <p class="mt-0 p-0 mb-2 text-700 text-xl" i18n="@@substep.subSteps">
+        {{ defaultTranslation.step.riskAnalysisHealthAndSafety }}
+    </p>
+</div>
+
+<form [formGroup]="form">
+    <div class="col-10">
+        <!--basic fields-->
+        <rework-step-risk-analysis
+            [formGroup]="form"
+            [riskCategory]="risk ? risk.category : undefined"
+        >
+            <ng-container d-risk-be>
+                <!-- HazMat fields -->
+                <rework-step-risk-analysis-health-and-safety-hazardous-material
+                    formControlName="hazardousMaterials"
+                    [step]="step"
+                ></rework-step-risk-analysis-health-and-safety-hazardous-material>
+            </ng-container>
+            <ng-container d-risk-af>
+                <!-- PPE fields -->
+                <rework-step-risk-analysis-health-and-safety-personal-protective-equipment
+                    formControlName="personalProtectiveEquipment"
+                    [step]="step"
+                ></rework-step-risk-analysis-health-and-safety-personal-protective-equipment>
+            </ng-container>
+        </rework-step-risk-analysis>
+    </div>
+
+    <!-- Existing menu -->
+    <div class="mt-3 border-top-1 surface-border">
+        <div class="mt-3">
+            <rework-menu
+                [layoutAlign]="'end'"
+                [items]="menuItems"
+            ></rework-menu>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,636 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  Image,
+  TouchableOpacity,
+  Alert,
+  Modal,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { MainStackNavigationProp } from '../types/navigation';
+import { RouteProp } from '@react-navigation/native';
+import { Car, RepairHistory } from '../types';
+import HeaderBar from '../components/HeaderBar';
+import CarMenu from '../components/CarMenu';
+import CarService from '../services/CarService';
+
+interface CarDetailScreenProps {
+  navigation: MainStackNavigationProp;
+  route: RouteProp<{ CarDetail: { car: Car } }, 'CarDetail'>;
+}
+
+const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) => {
+  const { car: initialCar } = route.params;
+  const [car, setCar] = useState(initialCar);
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [showPhotoOptions, setShowPhotoOptions] = useState(false);
+  const [currentPhoto, setCurrentPhoto] = useState(initialCar.photo);
+
+  // Refresh car data when screen comes into focus (e.g., after editing)
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', async () => {
+      try {
+        const updatedCar = await CarService.getCarByGuid(car.guid);
+        if (updatedCar) {
+          setCar(updatedCar);
+          setCurrentPhoto(updatedCar.photo);
+        }
+      } catch (error) {
+        console.error('Error refreshing car data:', error);
+      }
+    });
+
+    return unsubscribe;
+  }, [navigation, car.guid]);
+
+  const handleBackPress = () => {
+    navigation.goBack();
+  };
+
+  const toggleHistory = () => {
+    setIsHistoryExpanded(!isHistoryExpanded);
+  };
+
+  const toggleMenu = () => {
+    setIsMenuVisible(!isMenuVisible);
+  };
+
+  const handleMenuClose = () => {
+    setIsMenuVisible(false);
+  };
+
+  const handleTransfer = () => {
+    navigation.navigate('Transfer');
+  };
+
+  const handleReminders = () => {
+    navigation.navigate('Reminders', { car });
+  };
+
+  const handleEditInfo = () => {
+    navigation.navigate('EditInfo', { car });
+  };
+
+  const handleChangePhoto = () => {
+    setShowPhotoOptions(true);
+  };
+
+  const handleDownloadHistory = () => {
+    Alert.alert('Download History', 'Download history functionality coming soon!');
+  };
+
+  const handleAdditionalInfo = () => {
+    navigation.navigate('AdditionalInfo', { car });
+  };
+
+  const handleRepairPress = (repair: RepairHistory) => {
+    navigation.navigate('RepairDetail', { repair });
+  };
+
+  const requestPermissions = async (): Promise<boolean> => {
+    const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
+    const { status: mediaStatus } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (cameraStatus !== 'granted' || mediaStatus !== 'granted') {
+      Alert.alert(
+        'Permissions Required',
+        'Camera and photo library permissions are required to change photos.',
+        [{ text: 'OK' }]
+      );
+      return false;
+    }
+    return true;
+  };
+
+  const takePhoto = async () => {
+    const hasPermission = await requestPermissions();
+    if (!hasPermission) return;
+
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
+        setCurrentPhoto(base64Image);
+        
+        // Update car photo in database
+        try {
+          await CarService.updateCar(car.guid, { photo: base64Image });
+          setCar(prevCar => ({ ...prevCar, photo: base64Image }));
+          Alert.alert('Success', 'Photo updated successfully!');
+        } catch (error) {
+          console.error('Error updating car photo:', error);
+          Alert.alert('Error', 'Failed to save photo to database.');
+        }
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to take photo. Please try again.');
+    }
+    setShowPhotoOptions(false);
+  };
+
+  const pickFromGallery = async () => {
+    const hasPermission = await requestPermissions();
+    if (!hasPermission) return;
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
+        setCurrentPhoto(base64Image);
+        
+        // Update car photo in database
+        try {
+          await CarService.updateCar(car.guid, { photo: base64Image });
+          setCar(prevCar => ({ ...prevCar, photo: base64Image }));
+          Alert.alert('Success', 'Photo updated successfully!');
+        } catch (error) {
+          console.error('Error updating car photo:', error);
+          Alert.alert('Error', 'Failed to save photo to database.');
+        }
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to pick photo from gallery. Please try again.');
+    }
+    setShowPhotoOptions(false);
+  };
+
+  const useDefaultPhoto = async () => {
+    const defaultPhoto = 'https://cdn-icons-png.flaticon.com/512/3774/3774278.png';
+    setCurrentPhoto(defaultPhoto);
+    
+    // Update car photo in database
+    try {
+      await CarService.updateCar(car.guid, { photo: defaultPhoto });
+      setCar(prevCar => ({ ...prevCar, photo: defaultPhoto }));
+      Alert.alert('Success', 'Default photo applied successfully!');
+    } catch (error) {
+      console.error('Error updating car photo:', error);
+      Alert.alert('Error', 'Failed to save photo to database.');
+    }
+    setShowPhotoOptions(false);
+  };
+
+  const removePhoto = () => {
+    Alert.alert(
+      'Remove Photo',
+      'Are you sure you want to remove the current photo?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Remove', 
+          style: 'destructive', 
+          onPress: async () => {
+            setCurrentPhoto(undefined);
+            
+            // Update car photo in database
+            try {
+              await CarService.updateCar(car.guid, { photo: undefined });
+              setCar(prevCar => ({ ...prevCar, photo: undefined }));
+              Alert.alert('Success', 'Photo removed successfully!');
+            } catch (error) {
+              console.error('Error removing car photo:', error);
+              Alert.alert('Error', 'Failed to remove photo from database.');
+            }
+          }
+        },
+      ]
+    );
+  };
+
+  // Mock repair history data
+  const repairHistory: RepairHistory[] = [
+    {
+      id: '1',
+      workshopName: 'AutoFix Pro',
+      summary: 'Oil change and filter replacement',
+      date: '2024-01-15',
+      cost: 85.50,
+      notes: 'Used synthetic oil for better performance. Filter was in good condition but replaced as per maintenance schedule.',
+    },
+    {
+      id: '2',
+      workshopName: 'Quick Service Center',
+      summary: 'Brake pad replacement and brake fluid check',
+      date: '2023-12-10',
+      cost: 320.00,
+      notes: 'Front brake pads were completely worn. Rear pads still have 40% life remaining. Brake fluid was topped up.',
+    },
+    {
+      id: '3',
+      workshopName: 'Premium Auto Care',
+      summary: 'Tire rotation and alignment',
+      date: '2023-11-05',
+      cost: 65.00,
+      notes: 'Tires rotated as per manufacturer recommendation. Alignment was slightly off and has been corrected.',
+    },
+  ];
+
+  const formatDate = (dateString: string | undefined) => {
+    if (!dateString) return 'No service recorded';
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <HeaderBar
+        title="Car Details"
+        onBackPress={handleBackPress}
+        showBackButton={true}
+        showMenuButton={true}
+        onMenuPress={toggleMenu}
+      />
+      
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+                 {/* Car Photo Section */}
+         <View style={styles.photoSection}>
+           {currentPhoto ? (
+             <Image source={{ uri: currentPhoto }} style={styles.carImage} />
+           ) : (
+             <View style={styles.placeholderImage}>
+               <Text style={styles.placeholderText}>🚗</Text>
+             </View>
+           )}
+         </View>
+
+        {/* Car Information Section */}
+        <View style={styles.infoSection}>
+          <Text style={styles.sectionTitle}>Vehicle Details</Text>
+          
+          <View style={styles.infoGrid}>
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Brand</Text>
+              <Text style={styles.infoValue}>{car.brand}</Text>
+            </View>
+            
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Model</Text>
+              <Text style={styles.infoValue}>{car.model}</Text>
+            </View>
+            
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Year</Text>
+              <Text style={styles.infoValue}>{car.year}</Text>
+            </View>
+            
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Mileage</Text>
+              <Text style={styles.infoValue}>{car.mileage.toLocaleString()} km</Text>
+            </View>
+            
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>License Plate</Text>
+              <Text style={styles.infoValue}>{car.licensePlate}</Text>
+            </View>
+            
+            {car.alias && (
+              <View style={styles.infoItem}>
+                <Text style={styles.infoLabel}>Alias</Text>
+                <Text style={styles.infoValue}>{car.alias}</Text>
+              </View>
+            )}
+            
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Last Service</Text>
+              <Text style={styles.infoValue}>
+                {car.lastupdate ? formatDate(car.lastupdate) : 'No service recorded'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Repair History Section */}
+        <View style={styles.historySection}>
+          <TouchableOpacity 
+            style={styles.historyHeader} 
+            onPress={toggleHistory}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.sectionTitle}>Repair History</Text>
+            <Text style={styles.expandIcon}>
+              {isHistoryExpanded ? '▼' : '▶'}
+            </Text>
+          </TouchableOpacity>
+          
+                     {isHistoryExpanded && (
+             <View style={styles.historyContent}>
+               {repairHistory.map((repair) => (
+                 <TouchableOpacity
+                   key={repair.id}
+                   style={styles.repairItem}
+                   onPress={() => handleRepairPress(repair)}
+                   activeOpacity={0.7}
+                 >
+                   <View style={styles.repairHeader}>
+                     <Text style={styles.workshopName}>{repair.workshopName}</Text>
+                     <Text style={styles.repairDate}>{formatDate(repair.date)}</Text>
+                   </View>
+                   <Text style={styles.repairSummary}>{repair.summary}</Text>
+                 </TouchableOpacity>
+               ))}
+             </View>
+           )}
+        </View>
+      </ScrollView>
+
+      <CarMenu
+        isVisible={isMenuVisible}
+        onClose={handleMenuClose}
+        menuItems={[
+          {
+            id: 'transfer',
+            label: 'Transfer',
+            icon: '🔄',
+            onPress: handleTransfer,
+          },
+          {
+            id: 'reminders',
+            label: 'Reminders',
+            icon: '⏰',
+            onPress: handleReminders,
+          },
+          {
+            id: 'edit',
+            label: 'Edit Information',
+            icon: '✏️',
+            onPress: handleEditInfo,
+          },
+          {
+            id: 'photo',
+            label: 'Change Photo',
+            icon: '📷',
+            onPress: handleChangePhoto,
+          },
+          {
+            id: 'download',
+            label: 'Download History',
+            icon: '📥',
+            onPress: handleDownloadHistory,
+          },
+          {
+            id: 'info',
+            label: 'Additional Information',
+            icon: 'ℹ️',
+            onPress: handleAdditionalInfo,
+          },
+                 ]}
+       />
+
+       {/* Photo Options Modal */}
+       <Modal
+         visible={showPhotoOptions}
+         transparent={true}
+         animationType="slide"
+         onRequestClose={() => setShowPhotoOptions(false)}
+       >
+         <TouchableOpacity
+           style={styles.modalOverlay}
+           activeOpacity={1}
+           onPress={() => setShowPhotoOptions(false)}
+         >
+           <View style={styles.modalContent}>
+             <Text style={styles.modalTitle}>Select Photo Source</Text>
+             
+             <TouchableOpacity style={styles.optionButton} onPress={takePhoto}>
+               <Text style={styles.optionIcon}>📷</Text>
+               <Text style={styles.optionLabel}>Take Photo</Text>
+             </TouchableOpacity>
+             
+             <TouchableOpacity style={styles.optionButton} onPress={pickFromGallery}>
+               <Text style={styles.optionIcon}>🖼️</Text>
+               <Text style={styles.optionLabel}>Choose from Gallery</Text>
+             </TouchableOpacity>
+             
+             <TouchableOpacity style={styles.optionButton} onPress={useDefaultPhoto}>
+               <Text style={styles.optionIcon}>🚗</Text>
+               <Text style={styles.optionLabel}>Use Default</Text>
+             </TouchableOpacity>
+             
+             {currentPhoto && (
+               <TouchableOpacity style={styles.optionButton} onPress={removePhoto}>
+                 <Text style={styles.optionIcon}>🗑️</Text>
+                 <Text style={styles.optionLabel}>Remove Photo</Text>
+               </TouchableOpacity>
+             )}
+
+             <TouchableOpacity
+               style={styles.cancelButton}
+               onPress={() => setShowPhotoOptions(false)}
+             >
+               <Text style={styles.cancelButtonText}>Cancel</Text>
+             </TouchableOpacity>
+           </View>
+         </TouchableOpacity>
+       </Modal>
+     </SafeAreaView>
+   );
+ };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f7fa',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  photoSection: {
+    height: 220,
+    backgroundColor: '#fff',
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  carImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  placeholderImage: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+  },
+  placeholderText: {
+    fontSize: 72,
+    opacity: 0.6,
+  },
+  infoSection: {
+    backgroundColor: '#fff',
+    padding: 24,
+    marginBottom: 15,
+    borderRadius: 12,
+    marginHorizontal: 16,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#1a1a1a',
+    marginBottom: 10,
+    letterSpacing: -0.5,
+  },
+  infoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  infoItem: {
+    width: '48%',
+    marginBottom: 20,
+  },
+  infoLabel: {
+    fontSize: 14,
+    color: '#64748b',
+    fontWeight: '500',
+    letterSpacing: -0.2,
+    marginBottom: 6,
+    textTransform: 'uppercase',
+  },
+  infoValue: {
+    fontSize: 16,
+    color: '#1e293b',
+    fontWeight: '600',
+    letterSpacing: -0.2,
+  },
+  historySection: {
+    backgroundColor: '#fff',
+    padding: 10,
+    marginBottom: 20,
+    borderRadius: 12,
+    marginHorizontal: 16,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  expandIcon: {
+    fontSize: 18,
+    color: '#636f78',
+    fontWeight: '600',
+  },
+  historyContent: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f2f5',
+  },
+  repairItem: {
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f2f5',
+  },
+  repairHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  workshopName: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#1e293b',
+    letterSpacing: -0.3,
+  },
+  repairDate: {
+    fontSize: 14,
+    color: '#64748b',
+    fontWeight: '500',
+  },
+     repairSummary: {
+     fontSize: 15,
+     color: '#475569',
+     lineHeight: 22,
+     letterSpacing: -0.2,
+   },
+   modalOverlay: {
+     flex: 1,
+     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+     justifyContent: 'flex-end',
+   },
+   modalContent: {
+     backgroundColor: '#fff',
+     borderTopLeftRadius: 20,
+     borderTopRightRadius: 20,
+     padding: 20,
+     paddingBottom: 40,
+   },
+   modalTitle: {
+     fontSize: 18,
+     fontWeight: '600',
+     color: '#1a1a1a',
+     textAlign: 'center',
+     marginBottom: 20,
+   },
+   optionButton: {
+     flexDirection: 'row',
+     alignItems: 'center',
+     paddingVertical: 16,
+     paddingHorizontal: 20,
+     borderBottomWidth: 1,
+     borderBottomColor: '#f0f0f0',
+   },
+   optionIcon: {
+     fontSize: 24,
+     marginRight: 16,
+   },
+   optionLabel: {
+     fontSize: 16,
+     color: '#1a1a1a',
+   },
+   cancelButton: {
+     marginTop: 20,
+     paddingVertical: 16,
+     alignItems: 'center',
+   },
+   cancelButtonText: {
+     fontSize: 16,
+     color: '#ff3b30',
+     fontWeight: '600',
+   },
+ });
+
+export default CarDetailScreen; 

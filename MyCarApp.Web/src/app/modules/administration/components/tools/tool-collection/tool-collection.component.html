@@ -1,0 +1,79 @@
+<rework-content-wrapper
+    [header]="defaultTranslation.tool.tools"
+    i18n-label="@@tool.tools"
+    [menuItems]="menuItemsStart"
+>
+    <rework-table
+        [dataService]="toolService"
+        [sortMode]="'multiple'"
+        [filterTableKey]="tableFilterKeyType"
+        [tableSelectable]="false"
+        [columns]="tableColumns"
+        [styleClass]="'p-datatable-gridlines'"
+        [scrollHeight]="'800px'"
+        [filterable]="true"
+        [showCustomAdvancedFilter]="true"
+        [menuItems]="rowItems"
+        (clearFilter)="clearFilters()"
+    >
+        <ng-container t-custom-advanced-filter>
+            <form [formGroup]="form">
+                <div class="grid formgrid">
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-autocomplete-input
+                            formControlName="profitCenter"
+                            [label]="defaultTranslation.tool.profitCenter"
+                            i18n-label="@@tool.profitCenter"
+                            [dataService]="profitCenterService"
+                        >
+                        </rework-autocomplete-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-autocomplete-input
+                            formControlName="workplace"
+                            [label]="defaultTranslation.tool.workplace"
+                            i18n-label="@@tool.workplace"
+                            [suggestions$]="workplaces$"
+                            [field]="'name'"
+                            (completeMethod)="getWorkplaces($event)"
+                        >
+                        </rework-autocomplete-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-select-input
+                            formControlName="name"
+                            [label]="defaultTranslation.tool.toolName"
+                            i18n-label="@@tool.toolName"
+                            [selectOptions]="toolOptions"
+                            [scrollHeight]="'300px'"
+                            [virtualScrollItemSize]="31"
+                        ></rework-select-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-text-input
+                            formControlName="serialNumber"
+                            [label]="defaultTranslation.tool.serialNumber"
+                            i18n-label="@@tool.serialNumber"
+                        ></rework-text-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2">
+                        <rework-select-input
+                            formControlName="status"
+                            [label]="defaultTranslation.tool.status"
+                            i18n-label="@@tool.status"
+                            [selectOptions]="toolStatusOptions"
+                        ></rework-select-input>
+                    </div>
+                    <div class="col-12 md:col-4 lg:col-2 mt-4">
+                        <div class="ui-button">
+                            <rework-menu
+                                [layoutAlign]="'start'"
+                                [items]="searchMenuItems"
+                            ></rework-menu>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </ng-container>
+    </rework-table>
+</rework-content-wrapper>

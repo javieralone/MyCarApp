@@ -1,0 +1,36 @@
+<div class="flex-row border-1 surface-border border-round">
+    <div
+        i18n="@@project.projectInformation"
+        class="font-semibold text-xl m-2 ml-3"
+    >
+        {{ defaultTranslation.project.projectInformation }}
+    </div>
+    <form [formGroup]="form">
+        <div class="grid formgrid m-1 mb-4">
+            <div class="col-12 md:col-4 lg:col-4">
+                <rework-text-input
+                    formControlName="projectNumber"
+                    [label]="defaultTranslation.project.projectNumber"
+                    i18n-label="@@project.projectNumber"
+                >
+                </rework-text-input>
+            </div>
+            <div class="col-12 md:col-4 lg:col-4">
+                <rework-text-input
+                    formControlName="projectTitle"
+                    [label]="defaultTranslation.project.projectTitle"
+                    i18n-label="@@project.projectTitle"
+                >
+                </rework-text-input>
+            </div>
+            <div class="col-12 md:col-4 lg:col-4">
+                <rework-text-input
+                    formControlName="customerName"
+                    [label]="defaultTranslation.project.customerName"
+                    i18n-label="@@project.customerName"
+                >
+                </rework-text-input>
+            </div>
+        </div>
+    </form>
+</div>

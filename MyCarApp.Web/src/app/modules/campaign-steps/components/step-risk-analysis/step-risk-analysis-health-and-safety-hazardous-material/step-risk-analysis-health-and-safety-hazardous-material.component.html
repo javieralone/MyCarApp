@@ -1,0 +1,27 @@
+<div class="grid formgrid">
+    <div class="field col-10 mt-5">
+        <label i18n="@@riskAnalysisHealthAndSafety.hazmat">{{
+            defaultTranslation.riskAnalysisHealthAndSafety.hazmat
+        }}</label>
+    </div>
+    <div class="field col-2">
+        <div class="mt-4">
+            <rework-menu
+                [layoutAlign]="'end'"
+                [items]="menuItems"
+            ></rework-menu>
+        </div>
+    </div>
+
+    <div class="field col-12">
+        <rework-table
+            class="mt-3"
+            [columns]="columns"
+            [menuItems]="!step.isCampaignLocked ? tableItems : undefined"
+            [scrollHeight]="'250px'"
+            [showCaption]="false"
+            [hidePaginator]="true"
+            [data]="syncForm?.value"
+        ></rework-table>
+    </div>
+</div>

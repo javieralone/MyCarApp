@@ -1,0 +1,69 @@
+<!-- file uploader -->
+<p-fileUpload
+    #fileUploader
+    name="demo[]"
+    [accept]="acceptedTypes"
+    [customUpload]="true"
+    [multiple]="multiple"
+    (onSelect)="handleFileUpload($event)"
+    [showUploadButton]="false"
+    [showCancelButton]="false"
+    [auto]="true"
+    class="w-full"
+>
+    <ng-template pTemplate="content">
+        <div
+            class="w-full py-3"
+            style="cursor: copy"
+            (click)="fileUploader.advancedFileInput.nativeElement.click()"
+        >
+            <div
+                class="h-full flex flex-column justify-content-center align-items-center"
+            >
+                <div class="text-wrapper">
+                    <div class="centered">
+                        <h3 class="text-700 text-2xl">{{ label }}</h3>
+                        <h3 class="text-700 text-xl" i18n="@@file.or">
+                            {{ defaultTranslation.file.or }}
+                        </h3>
+                        <label class="custom-file-upload">
+                            <span class="textLink" i18n="@@file.selectFile">
+                                <i class="pi pi-upload"></i
+                                >{{ defaultTranslation.file.selectFile }}</span
+                            >
+                        </label>
+                        <h6 class="drop-area-warning">
+                            [{{ defaultTranslation.file.max }}:
+                            {{ maxFileSize | fileSize }} {{ maxFileSizeTitle }}]
+                        </h6>
+                        @if (acceptedTypes) {
+                            <h6 class="drop-area-warning">
+                                [{{ defaultTranslation.file.extensions }}:
+                                {{ acceptedTypes }}]
+                            </h6>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        <ng-content></ng-content>
+    </ng-template>
+</p-fileUpload>
+@if (control.value.length > 0) {
+    <div class="flex-row border-1 surface-border border-round mt-2 mb-4">
+        <rework-files-list
+            [files]="control.value ?? []"
+            (deleteFile)="removeFile($event)"
+        ></rework-files-list>
+
+        <button
+            pButton
+            pRipple
+            label="{{ defaultTranslation.file.uploadFile }}"
+            i18n-label="@@file.uploadFile"
+            icon="pi pi-upload"
+            class="font-bold px-5 py-3 p-button-rounded white-space-nowrap m-3"
+            (click)="finalizeUploadFiles.emit()"
+        ></button>
+    </div>
+}

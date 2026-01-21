@@ -1,0 +1,27 @@
+@if (layout) {
+    <div
+        class="flex"
+        [class.flex-column]="layout === 'column'"
+        [class.flex-row]="layout === 'row'"
+        [style.width]="layout === 'column' ? '100%' : 'auto'"
+        [style.height]="layout === 'row' ? '100%' : 'auto'"
+        [class.flex-row-reverse]="layout === 'row' && layoutAlign === 'end'"
+        [class.flex-column-reverse]="
+            layout === 'column' && layoutAlign === 'end'
+        "
+        [class.justify-content-center]="layoutAlign === 'center'"
+    >
+        <ng-container [ngTemplateOutlet]="menuItems"></ng-container>
+    </div>
+} @else {
+    <ng-container [ngTemplateOutlet]="menuItems"></ng-container>
+}
+<ng-template #menuItems>
+    @for (item of items; track item) {
+        <rework-menu-item
+            [item]="item"
+            [type]="type"
+            [context]="context"
+        ></rework-menu-item>
+    }
+</ng-template>

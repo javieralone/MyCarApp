@@ -1,0 +1,37 @@
+<p-panel
+    [toggleable]="true"
+    [collapsed]="collapsed"
+    class="w-full"
+    [expandIcon]="'pi pi-angle-down'"
+    [collapseIcon]="'pi pi-angle-right'"
+    [iconPos]="'end'"
+>
+    <ng-template pTemplate="header">
+        <span class="flex align-items-center gap-2 w-full cursor-pointer" (click)="togglePanel($event)">
+            <i
+                [ngClass]="panelMenuItem.icon"
+                style="font-size: 2rem; color: var(--primary-color)"
+                class="category-icon"
+            ></i>
+            <span class="category-label text-xl ml-2">{{
+                panelMenuItem.label
+            }}</span>
+            @if (panelMenuItem.badge && showBadge) {
+                <p-badge
+                    value="{{ panelMenuItem.badge }}"
+                    class="ml-auto mr-2"
+                />
+            }
+        </span>
+        <ng-content select="[d-header]"></ng-content>
+    </ng-template>
+
+    <ng-template pTemplate="body">
+        <ng-content select="[d-body]"></ng-content>
+    </ng-template>
+    @if (showFooter) {
+        <ng-template pTemplate="footer">
+            <ng-content select="[d-footer]"></ng-content>
+        </ng-template>
+    }
+</p-panel>

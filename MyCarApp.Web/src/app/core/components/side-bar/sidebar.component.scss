@@ -1,0 +1,19 @@
+
+    .logo {
+      display: flex;
+      align-items: center;
+
+      .logo {
+        display: flex;
+        align-items: center;
+        margin-left: 1rem;
+
+        .logo-text {
+        margin-left: 0.5rem;
+        font-weight: 900;
+        font-size: large;
+        color: var(--gray-400);
+        }
+      }
+    }
+

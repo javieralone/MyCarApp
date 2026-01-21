@@ -1,0 +1,23 @@
+<rework-dialog-wrapper
+    [title]="defaultTranslation.campaign.createStep"
+    [menuItems]="menuActions"
+    [showFooter]="true"
+>
+    <form [formGroup]="form" d-body>
+        <div class="col-12">
+            <p class="mt-3 text-bluegray-600 new-line">
+                {{ message }}
+            </p>
+            <div class="mt-3">
+                <label for="order" class="block mb-2">{{ label }}</label>
+                <p-inputNumber
+                    autofocus
+                    formControlName="orderInput"
+                    buttonLayout="horizontal"
+                    spinnerMode="horizontal"
+                    [min]="1"
+                ></p-inputNumber>
+            </div>
+        </div>
+    </form>
+</rework-dialog-wrapper>

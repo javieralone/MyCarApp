@@ -1,0 +1,59 @@
+@if (form) {
+    <form [formGroup]="form">
+        <div class="flex align-items-center justify-content-between ml-3">
+            <div class="grid formgrid">
+                @for (column of columns; track column) {
+                    @if (column.filterable) {
+                        <div class="field col-12">
+                            @if (column.type === columnType.Text) {
+                                <rework-text-input
+                                    [template]="textInputTemplate.Name"
+                                    [formControlName]="column.name"
+                                    [placeholder]="column.label ?? ''"
+                                    [label]="column.label ?? ''"
+                                    [showLabel]="true"
+                                    [canShowError]="false"
+                                >
+                                </rework-text-input>
+                            }
+
+                            @if (
+                                column.type === columnType.Tagged ||
+                                column.type === columnType.Select
+                            ) {
+                                <rework-select-input
+                                    [formControlName]="column.name"
+                                    [label]="column.label ?? ''"
+                                    [showLabel]="true"
+                                    [selectionType]="
+                                        selectionTemplate.MultiSelect
+                                    "
+                                    [selectOptions]="column.filterOptions"
+                                    [tagOptions]="column.tagOptions"
+                                    [tagValues]="column.tagOptionValues"
+                                    [canShowError]="false"
+                                    [cssStyle]="{ width: '250px' }"
+                                >
+                                </rework-select-input>
+                            }
+
+                            @if (column.type === columnType.DateTime) {
+                                <rework-date-picker
+                                    [formControlName]="column.name"
+                                    [showLabel]="false"
+                                >
+                                </rework-date-picker>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+            <div class="justify-content-start ui-button mt-3 ml-3">
+                <rework-menu
+                    [layoutAlign]="'start'"
+                    [items]="menuItems"
+                ></rework-menu>
+            </div>
+        </div>
+    </form>
+}

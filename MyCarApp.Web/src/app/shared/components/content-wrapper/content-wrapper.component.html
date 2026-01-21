@@ -1,0 +1,43 @@
+<div class="block-section shadow-1">
+    <ng-container>
+        <!--HEADER-->
+        <div class="block-header">
+            <span class="block-title">
+                @if (header) {
+                    <div class="ml-2 mr-2 text-900 text-4xl">
+                        {{ header }}
+                    </div>
+                }
+                <ng-content select="[cw-header]"></ng-content>
+            </span>
+            <!--ACTIONS-->
+            <div class="block-actions">
+                @if (menuItems) {
+                    <rework-menu
+                        [layoutAlign]="'end'"
+                        [items]="menuItems"
+                    ></rework-menu>
+                } @else {
+                    <ng-content select="[cw-actions]"></ng-content>
+                }
+            </div>
+        </div>
+        <!--CONTENT-->
+        <div class="block-content surface-section md:px-3">
+            <!--lOADING IN PROGRESS  -->
+            @if (isLoading) {
+                <div
+                    class="flex flex-column align-items-center justify-content-center"
+                >
+                    <p-progressSpinner ariaLabel="loading"></p-progressSpinner>
+
+                    <div class="text-900 text-xl mb-3 font-medium">
+                        {{ isLoadingLabel }}
+                    </div>
+                </div>
+            } @else {
+                <ng-content></ng-content>
+            }
+        </div>
+    </ng-container>
+</div>

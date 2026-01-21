@@ -1,0 +1,47 @@
+<div class="flex border-bottom-1 surface-border mb-4">
+    <i
+        class="pi pi-file-import text-700 mr-2 mt-4"
+        style="font-size: 1.5rem"
+    ></i>
+    <p class="mt-4 p-0 text-700 text-xl" i18n="@@stepMedia.media">
+        {{ defaultTranslation.stepMedia.media }}
+    </p>
+</div>
+<div class="flex-row border-1 surface-border border-round border-bottom-1">
+    <div class="flex flex-column m-5 ml-4 mr-8">
+        @if (!step.isCampaignLocked) {
+            <rework-file-upload
+                [formControl]="importFC"
+                (hasMoreFileCountOrSize)="
+                    fileService.handleFileSizeOrLimitError($event)
+                "
+                [maxFileSize]="filePickerConfig.fileSizeLimit ?? 10"
+                [maxFileCount]="filePickerConfig.fileLimit || 10"
+                [multiple]="filePickerConfig.multiple || true"
+                [allowedExtensions]="filePickerConfig.allowedExtensions"
+                (finalizeUploadFiles)="onUploadingFiles()"
+            ></rework-file-upload>
+        }
+        <div class="flex-row border-1 surface-border border-round mt-2 mb-4">
+            <div
+                i18n="@@project.stepMedia"
+                class="font-semibold text-xl m-4 ml-3"
+            >
+                {{ defaultTranslation.stepMedia.uploadedFiles }}
+            </div>
+            <div class="m-3 mt-2">
+                <rework-table
+                    [values]="uploadedFiles"
+                    [tableSelectable]="false"
+                    [columns]="tableColumns"
+                    [styleClass]="'p-datatable-gridlines'"
+                    [scrollHeight]="'800px'"
+                    [showCaption]="false"
+                    [menuItems]="rowItems"
+                    [hidePaginator]="true"
+                >
+                </rework-table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,54 @@
+<rework-dialog-wrapper
+    [title]="
+        defaultTranslation.riskAnalysisHealthAndSafety.createHazardousMaterial
+    "
+    [menuItems]="menuActions"
+    [showFooter]="true"
+>
+    <form [formGroup]="form" d-body>
+        <div class="formgrid grid mt-4">
+            <div class="field col-12">
+                <rework-text-input
+                    formControlName="name"
+                    [label]="
+                        defaultTranslation.riskAnalysisHealthAndSafety.nameInput
+                    "
+                    i18n-label="@@step.nameInput"
+                >
+                </rework-text-input>
+            </div>
+            <div class="field col-10">
+                <rework-select-input
+                    [formControl]="hazardousMaterialFC"
+                    [label]="
+                        defaultTranslation.riskAnalysisHealthAndSafety
+                            .typesInput
+                    "
+                    i18n-label="@@step.typesInput"
+                    [selectOptions]="hazmatOptions"
+                    [scrollHeight]="'250px'"
+                    [canShowError]="false"
+                ></rework-select-input>
+            </div>
+            <div class="field col-2">
+                <div class="mt-4">
+                    <rework-menu
+                        [layoutAlign]="'end'"
+                        [items]="hazmatTypesActions"
+                    ></rework-menu>
+                </div>
+            </div>
+            <div class="field col-12">
+                <rework-table
+                    class="mt-3"
+                    [columns]="columns"
+                    [menuItems]="tableItems"
+                    [scrollHeight]="'250px'"
+                    [showCaption]="false"
+                    [hidePaginator]="true"
+                    [data]="data"
+                ></rework-table>
+            </div>
+        </div>
+    </form>
+</rework-dialog-wrapper>

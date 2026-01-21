@@ -1,0 +1,26 @@
+<rework-content-wrapper
+    [header]="defaultTranslation.brand.brandsAndModels"
+    i18n-header="@@brand.brandsAndModels"
+>
+    <div class="ml-3 mr-3">
+        <div class="mb-2">
+            <rework-menu
+                [layoutAlign]="'end'"
+                [items]="menuItemsStart"
+            ></rework-menu>
+        </div>
+        <rework-table
+            [columns]="tableColumns"
+            [menuItems]="rowItems"
+            [dataService]="brandService"
+            [filterable]="false"
+            [filterTableKey]="tableFilterKeyType"
+            [scrollHeight]="'800px'"
+            [showCustomAdvancedFilter]="false"
+            [styleClass]="'p-datatable-gridlines'"
+            [selectionMode]="'multiple'"
+            [showCaption]="false"
+        >
+        </rework-table>
+    </div>
+</rework-content-wrapper>

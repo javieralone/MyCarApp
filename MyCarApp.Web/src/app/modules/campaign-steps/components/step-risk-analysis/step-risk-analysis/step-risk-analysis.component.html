@@ -1,0 +1,126 @@
+<form [formGroup]="form">
+    <div class="formgrid grid risk-be-style mb-3">
+        <div class="field col-6 mt-3">
+            <rework-autocomplete-input
+                formControlName="riskCategory"
+                [label]="defaultTranslation.riskAnalysis.riskCategory"
+                i18n-label="@@riskAnalysis.riskCategory"
+                [suggestions$]="riskCategorySuggestions$"
+                [field]="'name'"
+                (completeMethod)="getCategories()"
+                (selectOption)="onSelectCategory()"
+                (unselectOption)="onUnselectCategory()"
+                (clear)="onUnselectCategory()"
+            >
+            </rework-autocomplete-input>
+        </div>
+        <!--Sub Categories -->
+        <div class="field col-6 mt-3">
+            <rework-autocomplete-input
+                formControlName="riskSubCategory"
+                [label]="defaultTranslation.riskAnalysis.riskSubCategory"
+                i18n-label="@@riskAnalysis.riskSubCategory"
+                [suggestions$]="riskSubCategorySuggestions$"
+                [field]="'name'"
+                (completeMethod)="getSubCategories()"
+            >
+            </rework-autocomplete-input>
+        </div>
+
+        <!-- Details -->
+        <div class="field col-12">
+            <rework-text-input
+                formControlName="riskTechDetails"
+                [label]="defaultTranslation.riskAnalysis.riskTechDetails"
+                i18n-label="@@riskAnalysis.riskTechDetails"
+                [template]="textInputTemplates.Description"
+                [noOfRows]="3"
+            ></rework-text-input>
+        </div>
+
+        <!-- Before Evaluation -->
+        <div class="field col-4">
+            <rework-select-input
+                formControlName="riskTechImpactBE"
+                [label]="defaultTranslation.riskAnalysis.riskTechImpactBE"
+                i18n-label="@@riskAnalysis.riskTechImpactBE"
+                [selectOptions]="impactOptions"
+            ></rework-select-input>
+        </div>
+        <!-- Probability BE-->
+        <div class="field col-4">
+            <rework-select-input
+                formControlName="riskTechProbabilityBE"
+                [label]="defaultTranslation.riskAnalysis.riskTechProbabilityBE"
+                i18n-label="@@riskAnalysis.riskTechProbabilityBE"
+                [selectOptions]="probabilityOptions"
+            ></rework-select-input>
+        </div>
+        <!-- Rating BE -->
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="riskTechRatingBE"
+                [label]="defaultTranslation.riskAnalysis.riskTechRatingBE"
+                i18n-label="@@riskAnalysis.riskTechRatingBE"
+                [type]="'number'"
+            ></rework-text-input>
+        </div>
+        <div class="field col-12">
+            <ng-content select="[d-risk-be]"></ng-content>
+        </div>
+    </div>
+    <div class="formgrid grid risk-af-style mb-3">
+        <!-- Prevention -->
+        <div class="field col-12 mt-3">
+            <rework-text-input
+                formControlName="riskTechPrevention"
+                [label]="defaultTranslation.riskAnalysis.riskTechPrevention"
+                i18n-label="@@riskAnalysis.riskTechPrevention"
+                [template]="textInputTemplates.Description"
+                [noOfRows]="3"
+            ></rework-text-input>
+        </div>
+
+        <!-- Impact AF -->
+        <div class="field col-4">
+            <rework-select-input
+                formControlName="riskTechImpactAF"
+                [label]="defaultTranslation.riskAnalysis.riskTechImpactAF"
+                i18n-label="@@riskAnalysis.riskTechImpactAF"
+                [selectOptions]="impactOptions"
+            ></rework-select-input>
+        </div>
+        <!-- Probability AF -->
+        <div class="field col-4">
+            <rework-select-input
+                formControlName="riskTechProbabilityAF"
+                [label]="defaultTranslation.riskAnalysis.riskTechProbabilityAF"
+                i18n-label="@@riskAnalysis.riskTechProbabilityAF"
+                [selectOptions]="probabilityOptions"
+            ></rework-select-input>
+        </div>
+        <!-- Rating AF -->
+        <div class="field col-4">
+            <rework-text-input
+                formControlName="riskTechRatingAF"
+                [label]="defaultTranslation.riskAnalysis.riskTechRatingAF"
+                i18n-label="@@riskAnalysis.riskTechRatingAF"
+                [type]="'number'"
+            ></rework-text-input>
+        </div>
+
+        <!-- Final Rating -->
+        <div class="field col-12">
+            <rework-text-input
+                formControlName="riskTechRating"
+                [label]="defaultTranslation.riskAnalysis.comments"
+                i18n-label="@@riskAnalysis.comments"
+                [template]="textInputTemplates.Description"
+                [noOfRows]="2"
+            ></rework-text-input>
+        </div>
+        <div class="field col-12">
+            <ng-content select="[d-risk-af]"></ng-content>
+        </div>
+    </div>
+</form>

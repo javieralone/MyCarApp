@@ -1,0 +1,164 @@
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export interface MenuItem {
+  id: string;
+  label: string;
+  icon: string;
+  onPress: () => void;
+}
+
+export interface ActionButton {
+  id: string;
+  icon: string;
+  size: 'small' | 'large';
+  color: string;
+  onPress: () => void;
+  badge?: number;
+}
+
+export interface TopBarProps {
+  userName: string;
+  onAvatarPress: () => void;
+  children?: React.ReactNode;
+  showBackButton?: boolean;
+  onBackPress?: () => void;
+  title?: string;
+}
+
+export interface UserMenuProps {
+  isVisible: boolean;
+  menuItems: MenuItem[];
+}
+
+export interface FloatingActionButtonProps {
+  icon: string;
+  onPress: () => void;
+  size?: 'small' | 'large';
+  color?: string;
+  backgroundColor?: string;
+  badge?: number;
+}
+
+export interface Car {
+  guid: string;
+  brand: string;
+  model: string;
+  year: number;
+  mileage: number;
+  alias?: string;
+  lastupdate?: string; // Optional - only set when there's actual service
+  licensePlate: string;
+  photo?: string; // Base64 or URI of the car photo
+  status?: 'available' | 'repair'; // Car status
+  nextAppointment?: string; // ISO date string for next appointment
+}
+
+export interface AddCarFormData {
+  brand: string;
+  model: string;
+  alias?: string;
+  licensePlate: string;
+  photo?: string;
+}
+
+export interface PhotoOption {
+  id: string;
+  label: string;
+  icon: string;
+  action: () => void;
+}
+
+export interface RepairHistory {
+  id: string;
+  workshopName: string;
+  summary: string;
+  date: string;
+  cost?: number;
+  notes?: string;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'reminder' | 'service' | 'warning' | 'info';
+  carId?: string;
+  carName?: string;
+  date: string;
+  isRead: boolean;
+}
+
+export interface WorkshopServiceType {
+  id: string;
+  name: string;
+  description?: string;
+  category: 'maintenance' | 'repair' | 'diagnostic' | 'inspection' | 'other';
+}
+
+export interface FindWorkshopFormData {
+  selectedCarId?: string;
+  brand: string;
+  model: string;
+  serviceType: string;
+}
+
+export interface WorkshopSearchResult {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  rating: number;
+  distance: number;
+  services: string[];
+  isOpen: boolean;
+  estimatedWaitTime?: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface WorkshopServices {
+  towService: boolean;
+  mercadoPago: boolean;
+  bankCards: boolean;
+  invoiceA: boolean;
+}
+
+export interface TimeSlot {
+  hour: string;
+  available: boolean;
+}
+
+export interface DayAvailability {
+  date: string;
+  available: boolean;
+  timeSlots: TimeSlot[];
+}
+
+export interface WorkshopDetail {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  rating: number;
+  distance: number;
+  services: string[];
+  isOpen: boolean;
+  estimatedWaitTime?: string;
+  latitude: number;
+  longitude: number;
+  workshopServices: WorkshopServices;
+  availability: DayAvailability[];
+}
+
+export interface AppointmentBooking {
+  workshopId: string;
+  date: string;
+  time: string;
+  serviceType: string;
+  carBrand: string;
+  carModel: string;
+} 
