@@ -21,8 +21,6 @@ We need to add the configuration related with Cosmos DB:
 - <b>Containers</b>: you will have the numbers of containers related with the number of collection that you will need to save. In this example, we have two collection S<i>tudent</i> and <i>Course</i>.
 Each collection will have a Name of the Collection (example: Student) and the Partition Key to group the information (example: email)
 
-You could access to that information in [Cosmos Keys](https://portal.azure.com/#@Formeld.onmicrosoft.com/resource/subscriptions/d9c86c72-7d9e-4f68-bfea-e284d52a296a/resourceGroups/FDRGEIAZDEV0001/providers/Microsoft.DocumentDB/databaseAccounts/fdcdeidev0001/keys)
-
 
 <pre><code>
 "ConnectionStrings": {

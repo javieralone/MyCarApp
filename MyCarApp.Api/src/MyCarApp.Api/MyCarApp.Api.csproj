@@ -16,7 +16,6 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0" />
-	<PackageReference Include="eApps.MSA.Infrastructure.CrossCutting" Version="2.0.1" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.0.0" />
     <PackageReference Include="Hellang.Middleware.ProblemDetails" Version="6.5.1" />
     <PackageReference Include="MediatR" Version="13.0.0" />
@@ -36,6 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\MyCarApp.Infrastructure.CrossCutting\MyCarApp.Infrastructure.CrossCutting.csproj" />
     <ProjectReference Include="..\MyCarApp.Commands\MyCarApp.Commands.csproj" />
     <ProjectReference Include="..\MyCarApp.Infrastructure.Data\MyCarApp.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\MyCarApp.Queries\MyCarApp.Queries.csproj" />

@@ -25,8 +25,7 @@ public class LoginController : Controller
     [Produces("application/json")]
     public async Task<IActionResult> GetToken([FromBody] LoginCommand request)
     {
-        var response = await _mediator.Send(request);
-
-        return Ok(response);
+        LoginCommandResponse response = await _mediator.Send(request);
+        return Ok(ApiResponse<LoginCommandResponse>.Ok(response));
     }
 }

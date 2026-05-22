@@ -1,26 +1,32 @@
-﻿using MyCarApp.Domain.Enumerations;
+using MyCarApp.Domain.Entities.Abstractions;
 
 namespace MyCarApp.Domain.Entities;
 
-public class Workshop
+public class Workshop : EntityBase
 {
-    public Guid Id { get; set; }
-    public string Name { get; set; }
-    public string Address { get; set; }
-    public string PhoneNumber { get; set; }
-    public string Email { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-    public int latitude { get; set; }
-    public int longitude { get; set; }
-    public List<VehicleType> vehicleTypes { get; set; } = new List<VehicleType>();
-    public List<ServiceType> ServiceTypes { get; set; } = new List<ServiceType>();
+    public string Name { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string PhoneNumber { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
 
+    private Workshop() { }
 
-
-    public Workshop()
+    public static Workshop Create(string name, string address, string phoneNumber, string email,
+        double latitude, double longitude)
     {
-        Id = Guid.NewGuid();
+        Workshop workshop = new();
+        workshop.Id = Guid.NewGuid();
+        workshop.Name = name;
+        workshop.Address = address;
+        workshop.PhoneNumber = phoneNumber;
+        workshop.Email = email;
+        workshop.Latitude = latitude;
+        workshop.Longitude = longitude;
+        workshop.CreationTime = DateTime.UtcNow;
+        workshop.IsDeleted = false;
+        return workshop;
     }
 
     public void UpdateDetails(string name, string address, string phoneNumber, string email)
@@ -29,6 +35,6 @@ public class Workshop
         Address = address;
         PhoneNumber = phoneNumber;
         Email = email;
-        UpdatedAt = DateTime.UtcNow;
+        LastModificationTime = DateTime.UtcNow;
     }
 }

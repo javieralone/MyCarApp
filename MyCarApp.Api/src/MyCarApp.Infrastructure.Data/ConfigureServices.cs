@@ -1,17 +1,24 @@
-﻿using eApps.MSA.Infrastructure.CosmosDB.Configurations;
-using eApps.MSA.Infrastructure.CosmosDB.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.Repositories;
+using MyCarApp.Infrastructure.Data.Services;
 
 namespace MyCarApp.Infrastructure.Data;
 
 public static class ConfigureServices
-{    
-    public static void AddRepositories(this IServiceCollection services, CosmosDbSettings cosmosDbConfig)
+{
+    public static void AddRepositories(this IServiceCollection services)
     {
-        // register CosmosDB client and data repositories
-        services.AddCosmosDb(cosmosDbConfig.EndpointUrl,
-                             cosmosDbConfig.PrimaryKey,
-                             cosmosDbConfig.DatabaseId,
-                             cosmosDbConfig.Containers);
+        services.AddScoped<IVehicleRepository, VehicleRepository>();
+        services.AddScoped<IVehicleDetailsRepository, VehicleDetailsRepository>();
+        services.AddScoped<IVehicleRemindersRepository, VehicleRemindersRepository>();
+        services.AddScoped<IRepairRepository, RepairRepository>();
+        services.AddScoped<IRepairAppointmentRepository, RepairAppointmentRepository>();
+        services.AddScoped<IWorkshopRepository, WorkshopRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<ITransferRepository, TransferRepository>();
+        services.AddScoped<IVehiclePhotoRepository, VehiclePhotoRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IPhotoStorageService, LocalPhotoStorageService>();
     }
 }

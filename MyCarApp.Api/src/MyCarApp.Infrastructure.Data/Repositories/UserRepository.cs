@@ -1,0 +1,34 @@
+using Microsoft.EntityFrameworkCore;
+using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.Persistence;
+
+namespace MyCarApp.Infrastructure.Data.Repositories;
+
+public class UserRepository : IUserRepository
+{
+    private readonly MyCarAppDbContext _dbContext;
+
+    public UserRepository(MyCarAppDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<User?> GetByIdAsync(Guid userId, CancellationToken ct)
+    {
+        return await _dbContext.Users
+            .FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted, ct);
+    }
+
+    public async Task<User?> GetByEmailAsync(string email, CancellationToken ct)
+    {
+        return await _dbContext.Users
+            .FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted, ct);
+    }
+
+    public async Task AddAsync(User user, CancellationToken ct)
+    {
+        await _dbContext.Users.AddAsync(user, ct);
+        await _dbContext.SaveChangesAsync(ct);
+    }
+}

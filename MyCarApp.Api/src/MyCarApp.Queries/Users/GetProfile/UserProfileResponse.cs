@@ -1,0 +1,7 @@
+namespace MyCarApp.Queries.Users.GetProfile;
+
+public record UserProfileResponse(
+    string Id,
+    string Name,
+    string Email
+);

@@ -1,0 +1,39 @@
+using Microsoft.EntityFrameworkCore;
+using MyCarApp.Domain.Entities;
+using MyCarApp.Infrastructure.Data.EntityConfigurations;
+using VehicleDetailsEntity = MyCarApp.Domain.Entities.VehicleDetails;
+
+namespace MyCarApp.Infrastructure.Data.Persistence;
+
+public class MyCarAppDbContext : DbContext
+{
+    public DbSet<Vehicle> Vehicles { get; set; }
+    public DbSet<VehicleDetailsEntity> VehicleDetails { get; set; }
+    public DbSet<VehicleReminder> VehicleReminders { get; set; }
+    public DbSet<Repair> Repairs { get; set; }
+    public DbSet<RepairAppointment> RepairAppointments { get; set; }
+    public DbSet<Workshop> Workshops { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
+    public DbSet<Transfer> Transfers { get; set; }
+    public DbSet<VehiclePhoto> VehiclePhotos { get; set; }
+    public DbSet<User> Users { get; set; }
+
+    public MyCarAppDbContext(DbContextOptions<MyCarAppDbContext> options) : base(options)
+    {
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new VehicleConfiguration());
+        modelBuilder.ApplyConfiguration(new VehicleDetailsConfiguration());
+        modelBuilder.ApplyConfiguration(new VehicleReminderConfiguration());
+        modelBuilder.ApplyConfiguration(new RepairConfiguration());
+        modelBuilder.ApplyConfiguration(new RepairAppointmentConfiguration());
+        modelBuilder.ApplyConfiguration(new WorkshopConfiguration());
+        modelBuilder.ApplyConfiguration(new NotificationConfiguration());
+        modelBuilder.ApplyConfiguration(new TransferConfiguration());
+        modelBuilder.ApplyConfiguration(new VehiclePhotoConfiguration());
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
+    }
+}

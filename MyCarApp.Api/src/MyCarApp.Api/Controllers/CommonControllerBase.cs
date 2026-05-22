@@ -3,6 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MyCarApp.Api.Controllers;
 
-[Authorize]
+//[Authorize]
 [ApiController]
 public class CommonControllerBase : ControllerBase { }

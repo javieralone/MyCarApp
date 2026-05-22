@@ -1,14 +1,15 @@
-﻿using eApps.MSA.Infrastructure.CosmosDB.Configurations;
-using eApps.MSA.Infrastructure.CrossCutting.Authentications;
-using eApps.MSA.Infrastructure.CrossCutting.Cors;
-using eApps.MSA.Infrastructure.CrossCutting.HealthCheck;
-using eApps.MSA.Infrastructure.CrossCutting.Swagger;
-using FluentValidation;
+﻿using FluentValidation;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using MyCarApp.Api.Behaviors;
 using MyCarApp.Commands;
 using MyCarApp.Commands.Tokens.Models;
+using MyCarApp.Infrastructure.CrossCutting.Authentications;
+using MyCarApp.Infrastructure.CrossCutting.Cors;
+using MyCarApp.Infrastructure.CrossCutting.HealthCheck;
+using MyCarApp.Infrastructure.CrossCutting.Swagger;
 using MyCarApp.Infrastructure.Data;
+using MyCarApp.Infrastructure.Data.Persistence;
 using MyCarApp.Queries;
 using Newtonsoft.Json.Converters;
 using Serilog.Events;
@@ -21,16 +22,16 @@ internal static class StartupExtensions
     {
         services.AddCors(configuration);
         services.Configure<SwaggerOptions>(settings => configuration.GetSection("SwaggerOptions").Bind(settings));
-        services.AddApiVersioning();        
+        services.AddApiVersioning();
         services.AddSwagger();
         services.AddBearerAuthentication(configuration);
         services.AddSwaggerGenNewtonsoftSupport();
         services.AddApiHealthChecks();
         services.AddMediatrHandlers();
         services.AddPipelineBehaviors();
-        // Cosmos DB for application data
-        var cosmosDbConfig = configuration.GetSection("ConnectionStrings:CosmosDB").Get<CosmosDbSettings>();
-        services.AddRepositories(cosmosDbConfig);
+        services.AddDbContext<MyCarAppDbContext>(options =>
+            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+        services.AddRepositories();
         services.Configure<LoginConfiguration>(configuration.GetSection("Login"));
         services.Configure<BearerAuthenticationConfiguration>(configuration.GetSection("Authentication:JwtBearer"));
         services.AddControllers().AddNewtonsoftJson(options =>

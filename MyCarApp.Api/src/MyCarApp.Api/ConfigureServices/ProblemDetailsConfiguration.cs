@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Hellang.Middleware.ProblemDetails;
+using MyCarApp.Domain.Exceptions;
 using ProblemDetailsOptions = Hellang.Middleware.ProblemDetails.ProblemDetailsOptions;
 
 namespace MyCarApp.Api.ConfigureServices;
@@ -18,7 +19,8 @@ internal static class ProblemDetailsConfiguration
         options.MapToStatusCode<HttpRequestException>(StatusCodes.Status503ServiceUnavailable);
 
         options.MapToStatusCode<ValidationException>(StatusCodes.Status400BadRequest);
-
+        options.MapToStatusCode<LoginException>(StatusCodes.Status401Unauthorized);
+        options.MapToStatusCode<UserAlreadyExistsException>(StatusCodes.Status409Conflict);
 
         // Because exceptions are handled polymorphically, this will act as a "catch all" mapping, which is why it's added last.
         // If an exception other than NotImplementedException and HttpRequestException is thrown, this will handle it.
