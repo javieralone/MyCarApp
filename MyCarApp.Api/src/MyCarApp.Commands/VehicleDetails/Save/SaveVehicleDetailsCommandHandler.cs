@@ -40,7 +40,8 @@ public class SaveVehicleDetailsCommandHandler : IRequestHandler<SaveVehicleDetai
                 request.Request.OilSAE,
                 request.Request.AirPressure,
                 request.Request.FuelType,
-                request.Request.TransmissionType);
+                request.Request.TransmissionType,
+                request.Request.AcRefrigerantCode);
             await _vehicleDetailsRepository.UpsertAsync(newDetails, cancellationToken);
             existing = newDetails;
         }
@@ -53,7 +54,8 @@ public class SaveVehicleDetailsCommandHandler : IRequestHandler<SaveVehicleDetai
                 request.Request.OilSAE,
                 request.Request.AirPressure,
                 request.Request.FuelType,
-                request.Request.TransmissionType);
+                request.Request.TransmissionType,
+                request.Request.AcRefrigerantCode);
             await _vehicleDetailsRepository.UpsertAsync(existing, cancellationToken);
         }
 
@@ -62,10 +64,11 @@ public class SaveVehicleDetailsCommandHandler : IRequestHandler<SaveVehicleDetai
             VehicleId: existing.VehicleId,
             ChasisNumber: existing.ChasisNumber,
             EngineNumber: existing.EngineNumber,
-            OilType: existing.OilType,
+            OilType: existing.OilType?.ToString(),
             OilSAE: existing.OilSAE,
             AirPressure: existing.AirPressure,
             FuelType: existing.FuelType,
-            TransmissionType: existing.TransmissionType);
+            TransmissionType: existing.TransmissionType,
+            AcRefrigerantCode: existing.AcRefrigerantCode);
     }
 }

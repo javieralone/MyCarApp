@@ -32,7 +32,7 @@ public class VehicleDetailsRepository : IVehicleDetailsRepository
         else
         {
             existing.Update(details.ChasisNumber, details.EngineNumber, details.OilType,
-                details.OilSAE, details.AirPressure, details.FuelType, details.TransmissionType);
+                details.OilSAE, details.AirPressure, details.FuelType, details.TransmissionType, details.AcRefrigerantCode);
         }
 
         await _dbContext.SaveChangesAsync(ct);

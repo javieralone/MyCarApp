@@ -1,4 +1,5 @@
 using MyCarApp.Domain.Entities.Abstractions;
+using MyCarApp.Domain.Enumerations;
 
 namespace MyCarApp.Domain.Entities;
 
@@ -7,11 +8,12 @@ public class VehicleDetails : EntityBase
     public Guid VehicleId { get; set; }
     public string? ChasisNumber { get; set; }
     public string? EngineNumber { get; set; }
-    public string? OilType { get; set; }
+    public OilType? OilType { get; set; }
     public string? OilSAE { get; set; }
     public string? AirPressure { get; set; }
     public string? FuelType { get; set; }
     public string? TransmissionType { get; set; }
+    public string? AcRefrigerantCode { get; set; }
 
     private VehicleDetails() { }
 
@@ -25,8 +27,8 @@ public class VehicleDetails : EntityBase
         return details;
     }
 
-    public void Update(string? chasisNumber, string? engineNumber, string? oilType, string? oilSAE,
-        string? airPressure, string? fuelType, string? transmissionType)
+    public void Update(string? chasisNumber, string? engineNumber, OilType? oilType, string? oilSAE,
+        string? airPressure, string? fuelType, string? transmissionType, string? acRefrigerantCode)
     {
         ChasisNumber = chasisNumber;
         EngineNumber = engineNumber;
@@ -35,6 +37,7 @@ public class VehicleDetails : EntityBase
         AirPressure = airPressure;
         FuelType = fuelType;
         TransmissionType = transmissionType;
+        AcRefrigerantCode = acRefrigerantCode;
         LastModificationTime = DateTime.UtcNow;
     }
 }

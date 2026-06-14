@@ -576,6 +576,11 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Id");
 
+                    b.Property<string>("AcRefrigerantCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("AcRefrigerantCode");
+
                     b.Property<string>("AirPressure")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")

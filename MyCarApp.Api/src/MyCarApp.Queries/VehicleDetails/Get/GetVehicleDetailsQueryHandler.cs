@@ -24,7 +24,7 @@ public class GetVehicleDetailsQueryHandler : IRequestHandler<GetVehicleDetailsQu
             throw new KeyNotFoundException($"Vehicle {request.VehicleId} not found.");
 
         const string detailsSql = @"
-            SELECT Id, VehicleId, ChasisNumber, EngineNumber, OilType, OilSAE, AirPressure, FuelType, TransmissionType
+            SELECT Id, VehicleId, ChasisNumber, EngineNumber, OilType, OilSAE, AirPressure, FuelType, TransmissionType, AcRefrigerantCode
             FROM VehicleDetails
             WHERE VehicleId = @VehicleId AND IsDeleted = 0";
 

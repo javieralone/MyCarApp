@@ -9,5 +9,6 @@ public record VehicleDetailsResponse(
     string? OilSAE,
     string? AirPressure,
     string? FuelType,
-    string? TransmissionType
+    string? TransmissionType,
+    string? AcRefrigerantCode
 );

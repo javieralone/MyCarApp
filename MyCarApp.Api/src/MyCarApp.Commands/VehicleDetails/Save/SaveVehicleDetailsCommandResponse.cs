@@ -9,5 +9,6 @@ public record SaveVehicleDetailsCommandResponse(
     string? OilSAE,
     string? AirPressure,
     string? FuelType,
-    string? TransmissionType
+    string? TransmissionType,
+    string? AcRefrigerantCode
 );
