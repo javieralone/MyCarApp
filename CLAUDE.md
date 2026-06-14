@@ -90,7 +90,7 @@ MyCarApp/
 | VehicleDetails | Id, VehicleId (FK), extended info |
 | VehiclePhoto | Id, VehicleId (FK), PhotoPath |
 | VehicleReminder | Id, VehicleId (FK), ReminderDate, ReminderType |
-| Repair | Id, VehicleId (FK), WorkshopId (nullable), WorkshopName, RepairDate, Cost, Notes |
+| Repair | Id, VehicleId (FK), WorkshopId (nullable), WorkshopName, Title, RepairDate, Description, Cost, Notes |
 | Transfer | Id, VehicleId (FK), FromUserId, ToUserId, Status |
 | Notification | Id, UserId (FK), TransferId (nullable), Type, Status (read/unread) |
 | Workshop | Id, Name, Address, Phone, Rating, Services, Latitude, Longitude |
@@ -147,8 +147,10 @@ npm run lint                         # lint (if configured)
 - **CQRS**: new backend operations → add a Command or Query under `MyCarApp.Commands/` or `MyCarApp.Queries/`; controllers are thin dispatchers only
 - **Validators**: FluentValidation validators live alongside their commands; auto-scanned via Scrutor
 - **Enums**: serialized as strings (Newtonsoft `StringEnumConverter`) in API responses
-- **API responses**: wrapped in `ApiResponse<T>` — check `.Ok()` / `.Fail()` factory methods
-- **Photo uploads**: multipart form, 5 MB max enforced at `VehiclesController.UploadPhoto`
+- **API responses**: controllers return domain objects directly — no wrapper class. `ApiResponse<T>` has been removed.
+- **HTTP status conventions**: mutations that don't return data use `NoContent()` (204); creates use `Created()`; reads use `Ok()`
+- **Photo uploads**: multipart form, 5 MB max enforced at `VehiclesController.UploadPhoto`. `Vehicle.Photo` is auto-managed (set to default photo URL on first upload or when default changes) — never set via create/update request
+- **License plate uniqueness**: validated per user (not globally). `DuplicateLicensePlateException` → 409 Conflict
 - **User identity**: extracted from JWT claims via `User.GetUserLogged().UserIdentifier` in controllers
 - **Angular**: NgModule pattern; add features as new modules under `src/app/modules/`
 - **Mobile auth**: always inject `AuthService` interface, not concrete class — supports switching Mock ↔ Real
@@ -169,7 +171,7 @@ npm run lint                         # lint (if configured)
 
 ### Backend
 
-5. **Two `Vehicle` controllers — use `VehiclesController`.** `VehicleController` is a simpler/older single-item + sync controller. `VehiclesController` has the full CRUD, photos, reminders, details, transfers, repairs. New work goes in `VehiclesController`.
+5. **Two `Vehicle` controllers — use `VehiclesController`.** `VehicleController` is a simpler/older single-item + sync controller. `VehiclesController` has the full CRUD, photos, reminders, details, transfers, repairs. New work goes in `VehiclesController`. `RepairsController` has been deleted — repair detail lives at `GET /api/v1/vehicles/{id}/repairs/{repairId}`.
 
 6. **Connection string has a hardcoded dev machine name.** `appsettings.json` → `Server=DESKTOP-AFPJK3U`. Every dev needs their own `appsettings.Local.json` override.
 
@@ -188,3 +190,7 @@ npm run lint                         # lint (if configured)
 ### Cross-cutting
 
 12. **No `/auth/me` endpoint in the backend.** `RealAuthService` calls `GET /auth/me` to validate the token on startup — this route doesn't exist in the backend controllers. Token refresh/validation is unimplemented.
+
+13. **`VehicleResponse.LastUpdate` is the date of the last repair**, not the entity's `LastModificationTime`. If a vehicle has no repairs, this field is `null`.
+
+14. **Repair list vs detail are two different response shapes.** `GET /vehicles/{id}/repairs` returns `RepairSummaryResponse` (id, title, workshopName, repairDate). `GET /vehicles/{id}/repairs/{repairId}` returns the full `RepairResponse` (adds description, cost, notes, workshopId).
