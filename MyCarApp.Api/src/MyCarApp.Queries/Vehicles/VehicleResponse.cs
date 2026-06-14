@@ -13,5 +13,6 @@ public record VehicleResponse(
     string Status,
     string Type,
     string? NextAppointment,
-    Guid? PendingTransferId
+    Guid? PendingTransferId,
+    ActiveRepairInfo? ActiveRepair
 );

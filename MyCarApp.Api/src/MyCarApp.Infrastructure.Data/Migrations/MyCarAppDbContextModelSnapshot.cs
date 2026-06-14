@@ -305,6 +305,10 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                     b.Property<long?>("CreatorUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("EstimatedCompletionDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("EstimatedCompletionDate");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")

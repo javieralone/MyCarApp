@@ -37,7 +37,8 @@ public class ListVehiclesQueryHandler : IRequestHandler<ListVehiclesQuery, IEnum
             Status: row.Status,
             Type: ((VehicleType)row.Type).ToString(),
             NextAppointment: null,
-            PendingTransferId: row.PendingTransferId));
+            PendingTransferId: row.PendingTransferId,
+            ActiveRepair: null));
     }
 
     private record VehicleRow(

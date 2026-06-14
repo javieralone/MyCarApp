@@ -13,6 +13,7 @@ public class RepairAppointment : EntityBase
     public string ServiceType { get; set; } = string.Empty;
     public string Status { get; set; } = VehicleStatus.InRepair.ToString();
     public string? Notes { get; set; }
+    public DateTime? EstimatedCompletionDate { get; set; }
 
     private RepairAppointment() { }
 

@@ -19,6 +19,7 @@ public class RepairAppointmentConfiguration : IEntityTypeConfiguration<RepairApp
         builder.Property(r => r.ServiceType).HasColumnName("ServiceType").IsRequired().HasMaxLength(100);
         builder.Property(r => r.Status).HasColumnName("Status").IsRequired().HasMaxLength(20).HasDefaultValue("pending");
         builder.Property(r => r.Notes).HasColumnName("Notes").HasMaxLength(500);
+        builder.Property(r => r.EstimatedCompletionDate).HasColumnName("EstimatedCompletionDate");
         builder.Property(r => r.CreationTime).HasColumnName("CreationTime");
         builder.Property(r => r.LastModificationTime).HasColumnName("LastModificationTime");
         builder.Property(r => r.IsDeleted).HasColumnName("IsDeleted").HasDefaultValue(false);
