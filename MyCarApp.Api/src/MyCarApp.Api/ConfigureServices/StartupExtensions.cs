@@ -31,7 +31,7 @@ internal static class StartupExtensions
         services.AddPipelineBehaviors();
         services.AddDbContext<MyCarAppDbContext>(options =>
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
-        services.AddRepositories();
+        services.AddRepositories(configuration);
         services.Configure<LoginConfiguration>(configuration.GetSection("Login"));
         services.Configure<BearerAuthenticationConfiguration>(configuration.GetSection("Authentication:JwtBearer"));
         services.AddControllers().AddNewtonsoftJson(options =>

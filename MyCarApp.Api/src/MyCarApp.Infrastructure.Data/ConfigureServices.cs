@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MyCarApp.Domain.Interfaces;
 using MyCarApp.Infrastructure.Data.DapperConfiguration;
@@ -8,7 +9,7 @@ namespace MyCarApp.Infrastructure.Data;
 
 public static class ConfigureServices
 {
-    public static void AddRepositories(this IServiceCollection services)
+    public static void AddRepositories(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IApplicationDapperConnection, ApplicationDapperConnection>();
         services.AddScoped<IVehicleRepository, VehicleRepository>();
@@ -24,6 +25,10 @@ public static class ConfigureServices
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IEmailNotificationRepository, EmailNotificationRepository>();
-        services.AddScoped<IPhotoStorageService, LocalPhotoStorageService>();
+        string photoProvider = configuration["PhotoStorage:Provider"] ?? "Local";
+        if (photoProvider == "AzureBlob")
+            services.AddScoped<IPhotoStorageService, AzureBlobPhotoStorageService>();
+        else
+            services.AddScoped<IPhotoStorageService, LocalPhotoStorageService>();
     }
 }
