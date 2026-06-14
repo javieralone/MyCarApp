@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Transfers.Accept;
 using MyCarApp.Commands.Transfers.Cancel;
 using MyCarApp.Commands.Transfers.Reject;
-using MyCarApp.Queries.Vehicles;
 using System.Net;
 
 namespace MyCarApp.Api.Controllers;
@@ -22,7 +21,7 @@ public class TransfersController : CommonControllerBase
     }
 
     [HttpPost("{id:guid}/accept")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
@@ -33,12 +32,12 @@ public class TransfersController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new AcceptTransferCommand(id, userId, request), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new AcceptTransferCommand(id, userId, request), cancellationToken);
+        return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
@@ -48,12 +47,12 @@ public class TransfersController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new CancelTransferCommand(id, userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new CancelTransferCommand(id, userId), cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/reject")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
@@ -63,7 +62,7 @@ public class TransfersController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new RejectTransferCommand(id, userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new RejectTransferCommand(id, userId), cancellationToken);
+        return NoContent();
     }
 }

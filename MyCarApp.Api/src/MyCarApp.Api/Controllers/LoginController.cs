@@ -24,23 +24,23 @@ public class LoginController : Controller
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<LoginCommandResponse>), (int)HttpStatusCode.OK)]
-    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType(typeof(LoginCommandResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
     [Produces("application/json")]
     public async Task<IActionResult> GetToken([FromBody] LoginCommand request, CancellationToken cancellationToken)
     {
         LoginCommandResponse response = await _mediator.Send(request, cancellationToken);
-        return Ok(ApiResponse<LoginCommandResponse>.Ok(response));
+        return Ok(response);
     }
 
     [HttpPost("refresh")]
-    [ProducesResponseType(typeof(ApiResponse<RefreshTokenCommandResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(RefreshTokenCommandResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
     [Produces("application/json")]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenCommand request, CancellationToken cancellationToken)
     {
         RefreshTokenCommandResponse response = await _mediator.Send(request, cancellationToken);
-        return Ok(ApiResponse<RefreshTokenCommandResponse>.Ok(response));
+        return Ok(response);
     }
 
     [HttpPost("revoke")]

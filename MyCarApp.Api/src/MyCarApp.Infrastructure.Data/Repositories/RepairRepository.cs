@@ -17,7 +17,7 @@ public class RepairRepository : IRepairRepository
     public async Task<IEnumerable<Repair>> GetByVehicleIdAsync(Guid vehicleId, CancellationToken ct)
     {
         return await _dbContext.Repairs
-            .Where(r => r.Id == vehicleId && !r.IsDeleted)
+            .Where(r => r.VehicleId == vehicleId && !r.IsDeleted)
             .OrderByDescending(r => r.RepairDate)
             .ToListAsync(ct);
     }
@@ -26,5 +26,14 @@ public class RepairRepository : IRepairRepository
     {
         return await _dbContext.Repairs
             .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, ct);
+    }
+
+    public async Task<DateTime?> GetMostRecentDateByVehicleIdAsync(Guid vehicleId, CancellationToken ct)
+    {
+        return await _dbContext.Repairs
+            .Where(r => r.VehicleId == vehicleId && !r.IsDeleted)
+            .OrderByDescending(r => r.RepairDate)
+            .Select(r => (DateTime?)r.RepairDate)
+            .FirstOrDefaultAsync(ct);
     }
 }

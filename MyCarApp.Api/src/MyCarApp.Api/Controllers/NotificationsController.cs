@@ -22,44 +22,44 @@ public class NotificationsController : CommonControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<NotificationResponse>>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<NotificationResponse>), (int)HttpStatusCode.OK)]
     [Produces("application/json")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         IEnumerable<NotificationResponse> result = await _mediator.Send(
             new GetNotificationsQuery(userId), cancellationToken);
-        return Ok(ApiResponse<IEnumerable<NotificationResponse>>.Ok(result));
+        return Ok(result);
     }
 
     [HttpGet("unread-count")]
-    [ProducesResponseType(typeof(ApiResponse<int>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(int), (int)HttpStatusCode.OK)]
     [Produces("application/json")]
     public async Task<IActionResult> GetUnreadCount(CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         int count = await _mediator.Send(new GetUnreadCountQuery(userId), cancellationToken);
-        return Ok(ApiResponse<int>.Ok(count));
+        return Ok(count);
     }
 
     [HttpPatch("{id:guid}/read")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> MarkAsRead([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new MarkNotificationReadCommand(id, userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new MarkNotificationReadCommand(id, userId), cancellationToken);
+        return NoContent();
     }
 
     [HttpPatch("read-all")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [Produces("application/json")]
     public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new MarkAllNotificationsReadCommand(userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new MarkAllNotificationsReadCommand(userId), cancellationToken);
+        return NoContent();
     }
 }

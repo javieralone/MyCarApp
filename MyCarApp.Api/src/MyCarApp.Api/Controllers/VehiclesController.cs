@@ -10,6 +10,7 @@ using MyCarApp.Commands.Vehicles.Update;
 using MyCarApp.Commands.Vehicles.Photos.Delete;
 using MyCarApp.Commands.Vehicles.Photos.SetDefault;
 using MyCarApp.Commands.Vehicles.Photos.Upload;
+using MyCarApp.Queries.Repairs.Get;
 using MyCarApp.Queries.Repairs.List;
 using MyCarApp.Queries.VehicleDetails.Get;
 using MyCarApp.Queries.VehicleReminders.Get;
@@ -35,39 +36,40 @@ public class VehiclesController : CommonControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<VehicleResponse>>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<VehicleResponse>), (int)HttpStatusCode.OK)]
     [Produces("application/json")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         IEnumerable<VehicleResponse> result = await _mediator.Send(new ListVehiclesQuery(userId), cancellationToken);
-        return Ok(ApiResponse<IEnumerable<VehicleResponse>>.Ok(result));
+        return Ok(result);
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(ApiResponse<VehicleResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(VehicleResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         VehicleResponse result = await _mediator.Send(new GetVehicleQuery(id, userId), cancellationToken);
-        return Ok(ApiResponse<VehicleResponse>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ApiResponse<CreateVehicleCommandResponse>), (int)HttpStatusCode.Created)]
+    [ProducesResponseType(typeof(CreateVehicleCommandResponse), (int)HttpStatusCode.Created)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.Conflict)]
     [Produces("application/json")]
     public async Task<IActionResult> Create([FromBody] CreateVehicleCommandRequest request, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         CreateVehicleCommandResponse result = await _mediator.Send(new CreateVehicleCommand(request, userId), cancellationToken);
-        return Created(string.Empty, ApiResponse<CreateVehicleCommandResponse>.Ok(result));
+        return Created(string.Empty, result);
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(typeof(ApiResponse<UpdateVehicleCommandResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(UpdateVehicleCommandResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [Produces("application/json")]
@@ -78,33 +80,33 @@ public class VehiclesController : CommonControllerBase
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         UpdateVehicleCommandResponse result = await _mediator.Send(new UpdateVehicleCommand(id, request, userId), cancellationToken);
-        return Ok(ApiResponse<UpdateVehicleCommandResponse>.Ok(result));
+        return Ok(result);
     }
 
     [HttpDelete("{id:guid}")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         await _mediator.Send(new DeleteVehicleCommand(id, userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(true));
+        return NoContent();
     }
 
     [HttpGet("{id:guid}/details")]
-    [ProducesResponseType(typeof(ApiResponse<VehicleDetailsResponse?>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(VehicleDetailsResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetDetails([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         VehicleDetailsResponse? result = await _mediator.Send(new GetVehicleDetailsQuery(id, userId), cancellationToken);
-        return Ok(ApiResponse<VehicleDetailsResponse?>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPut("{id:guid}/details")]
-    [ProducesResponseType(typeof(ApiResponse<SaveVehicleDetailsCommandResponse>), (int)HttpStatusCode.Created)]
+    [ProducesResponseType(typeof(SaveVehicleDetailsCommandResponse), (int)HttpStatusCode.Created)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [Produces("application/json")]
@@ -116,22 +118,22 @@ public class VehiclesController : CommonControllerBase
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         SaveVehicleDetailsCommandResponse result = await _mediator.Send(
             new SaveVehicleDetailsCommand(id, userId, request), cancellationToken);
-        return Created(string.Empty, ApiResponse<SaveVehicleDetailsCommandResponse>.Ok(result));
+        return Created(string.Empty, result);
     }
 
     [HttpGet("{id:guid}/reminders")]
-    [ProducesResponseType(typeof(ApiResponse<VehicleRemindersResponse?>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(VehicleRemindersResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetReminders([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         VehicleRemindersResponse? result = await _mediator.Send(new GetVehicleRemindersQuery(id, userId), cancellationToken);
-        return Ok(ApiResponse<VehicleRemindersResponse?>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPut("{id:guid}/reminders")]
-    [ProducesResponseType(typeof(ApiResponse<SaveVehicleRemindersCommandResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(SaveVehicleRemindersCommandResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [Produces("application/json")]
@@ -143,11 +145,11 @@ public class VehiclesController : CommonControllerBase
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         SaveVehicleRemindersCommandResponse result = await _mediator.Send(
             new SaveVehicleRemindersCommand(id, userId, request), cancellationToken);
-        return Ok(ApiResponse<SaveVehicleRemindersCommandResponse>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPost("{id:guid}/transfer")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [Produces("application/json")]
@@ -157,34 +159,48 @@ public class VehiclesController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new TransferVehicleCommand(id, userId, request), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new TransferVehicleCommand(id, userId, request), cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("{id:guid}/repairs")]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<RepairResponse>>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<RepairSummaryResponse>), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetRepairs([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        IEnumerable<RepairResponse> result = await _mediator.Send(new ListVehicleRepairsQuery(id, userId), cancellationToken);
-        return Ok(ApiResponse<IEnumerable<RepairResponse>>.Ok(result));
+        IEnumerable<RepairSummaryResponse> result = await _mediator.Send(new ListVehicleRepairsQuery(id, userId), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/repairs/{repairId:guid}")]
+    [ProducesResponseType(typeof(RepairResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [Produces("application/json")]
+    public async Task<IActionResult> GetRepair(
+        [FromRoute] Guid id,
+        [FromRoute] Guid repairId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        RepairResponse result = await _mediator.Send(new GetRepairQuery(repairId, id, userId), cancellationToken);
+        return Ok(result);
     }
 
     [HttpGet("{id:guid}/photos")]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<VehiclePhotoResponse>>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<VehiclePhotoResponse>), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetPhotos([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         IEnumerable<VehiclePhotoResponse> result = await _mediator.Send(new ListVehiclePhotosQuery(id, userId), cancellationToken);
-        return Ok(ApiResponse<IEnumerable<VehiclePhotoResponse>>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPost("{id:guid}/photos")]
-    [ProducesResponseType(typeof(ApiResponse<UploadVehiclePhotoCommandResponse>), (int)HttpStatusCode.Created)]
+    [ProducesResponseType(typeof(UploadVehiclePhotoCommandResponse), (int)HttpStatusCode.Created)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
@@ -194,14 +210,10 @@ public class VehiclesController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
-        {
-            return BadRequest(ApiResponse<bool>.Fail("No file provided."));
-        }
+            return BadRequest("No file provided.");
 
         if (file.Length > 5 * 1024 * 1024)
-        {
-            return BadRequest(ApiResponse<bool>.Fail("File size exceeds 5 MB limit."));
-        }
+            return BadRequest("File size exceeds 5 MB limit.");
 
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
 
@@ -210,11 +222,11 @@ public class VehiclesController : CommonControllerBase
             new UploadVehiclePhotoCommand(id, userId, stream, file.FileName, file.ContentType),
             cancellationToken);
 
-        return Created(string.Empty, ApiResponse<UploadVehiclePhotoCommandResponse>.Ok(result));
+        return Created(string.Empty, result);
     }
 
     [HttpDelete("{id:guid}/photos/{photoId:guid}")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
     [Produces("application/json")]
@@ -224,12 +236,12 @@ public class VehiclesController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new DeleteVehiclePhotoCommand(photoId, id, userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new DeleteVehiclePhotoCommand(photoId, id, userId), cancellationToken);
+        return NoContent();
     }
 
     [HttpPut("{id:guid}/photos/{photoId:guid}/default")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
     [Produces("application/json")]
@@ -239,7 +251,7 @@ public class VehiclesController : CommonControllerBase
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        bool result = await _mediator.Send(new SetDefaultVehiclePhotoCommand(photoId, id, userId), cancellationToken);
-        return Ok(ApiResponse<bool>.Ok(result));
+        await _mediator.Send(new SetDefaultVehiclePhotoCommand(photoId, id, userId), cancellationToken);
+        return NoContent();
     }
 }

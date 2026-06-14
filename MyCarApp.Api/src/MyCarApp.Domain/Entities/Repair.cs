@@ -7,6 +7,7 @@ public class Repair : EntityBase
     public Guid VehicleId { get; set; }
     public Guid? WorkshopId { get; set; }
     public string WorkshopName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
     public DateTime RepairDate { get; set; }
     public string Description { get; set; } = string.Empty;
     public double Cost { get; set; }
@@ -15,13 +16,14 @@ public class Repair : EntityBase
     private Repair() { }
 
     public static Repair Create(Guid vehicleId, Guid? workshopId, string workshopName,
-        DateTime repairDate, string description, double cost, string? notes)
+        string title, DateTime repairDate, string description, double cost, string? notes)
     {
         Repair repair = new();
         repair.Id = Guid.NewGuid();
         repair.VehicleId = vehicleId;
         repair.WorkshopId = workshopId;
         repair.WorkshopName = workshopName;
+        repair.Title = title;
         repair.RepairDate = repairDate;
         repair.Description = description;
         repair.Cost = cost;

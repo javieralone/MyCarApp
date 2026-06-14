@@ -262,6 +262,12 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("RepairDate");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Title");
+
                     b.Property<Guid>("VehicleId")
                         .HasColumnType("uniqueidentifier");
 

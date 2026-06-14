@@ -4,7 +4,7 @@ using MyCarApp.Domain.Interfaces;
 
 namespace MyCarApp.Queries.Repairs.List;
 
-public class ListVehicleRepairsQueryHandler : IRequestHandler<ListVehicleRepairsQuery, IEnumerable<RepairResponse>>
+public class ListVehicleRepairsQueryHandler : IRequestHandler<ListVehicleRepairsQuery, IEnumerable<RepairSummaryResponse>>
 {
     private readonly IRepairRepository _repairRepository;
     private readonly IVehicleRepository _vehicleRepository;
@@ -17,7 +17,7 @@ public class ListVehicleRepairsQueryHandler : IRequestHandler<ListVehicleRepairs
         _vehicleRepository = vehicleRepository;
     }
 
-    public async Task<IEnumerable<RepairResponse>> Handle(
+    public async Task<IEnumerable<RepairSummaryResponse>> Handle(
         ListVehicleRepairsQuery request, CancellationToken cancellationToken)
     {
         Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(request.VehicleId, request.UserId, cancellationToken);
@@ -29,14 +29,10 @@ public class ListVehicleRepairsQueryHandler : IRequestHandler<ListVehicleRepairs
         IEnumerable<Repair> repairs = await _repairRepository
             .GetByVehicleIdAsync(request.VehicleId, cancellationToken);
 
-        return repairs.Select(r => new RepairResponse(
+        return repairs.Select(r => new RepairSummaryResponse(
             Id: r.Id,
-            VehicleId: r.VehicleId,
-            WorkshopId: r.WorkshopId,
+            Title: r.Title,
             WorkshopName: r.WorkshopName,
-            RepairDate: r.RepairDate,
-            Description: r.Description,
-            Cost: r.Cost,
-            Notes: r.Notes));
+            RepairDate: r.RepairDate));
     }
 }

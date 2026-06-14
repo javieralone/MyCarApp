@@ -19,13 +19,13 @@ public class UsersController : CommonControllerBase
     }
 
     [HttpGet("me")]
-    [ProducesResponseType(typeof(ApiResponse<UserProfileResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(UserProfileResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetProfile(CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         UserProfileResponse result = await _mediator.Send(new GetUserProfileQuery(userId), cancellationToken);
-        return Ok(ApiResponse<UserProfileResponse>.Ok(result));
+        return Ok(result);
     }
 }

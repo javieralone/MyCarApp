@@ -22,36 +22,36 @@ public class WorkshopsController : CommonControllerBase
     }
 
     [HttpGet("service-types")]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<ServiceTypeResponse>>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<ServiceTypeResponse>), (int)HttpStatusCode.OK)]
     [Produces("application/json")]
     public async Task<IActionResult> GetServiceTypes(CancellationToken cancellationToken)
     {
         IEnumerable<ServiceTypeResponse> result = await _mediator.Send(new GetServiceTypesQuery(), cancellationToken);
-        return Ok(ApiResponse<IEnumerable<ServiceTypeResponse>>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPost("search")]
-    [ProducesResponseType(typeof(ApiResponse<IEnumerable<WorkshopResponse>>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<WorkshopResponse>), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [Produces("application/json")]
     public async Task<IActionResult> Search([FromBody] SearchWorkshopsRequest request, CancellationToken cancellationToken)
     {
         IEnumerable<WorkshopResponse> result = await _mediator.Send(new SearchWorkshopsQuery(request), cancellationToken);
-        return Ok(ApiResponse<IEnumerable<WorkshopResponse>>.Ok(result));
+        return Ok(result);
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(ApiResponse<WorkshopDetailResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(WorkshopDetailResponse), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     [Produces("application/json")]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         WorkshopDetailResponse result = await _mediator.Send(new GetWorkshopQuery(id), cancellationToken);
-        return Ok(ApiResponse<WorkshopDetailResponse>.Ok(result));
+        return Ok(result);
     }
 
     [HttpPost("{id:guid}/appointments")]
-    [ProducesResponseType(typeof(ApiResponse<CreateAppointmentCommandResponse>), (int)HttpStatusCode.Created)]
+    [ProducesResponseType(typeof(CreateAppointmentCommandResponse), (int)HttpStatusCode.Created)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [Produces("application/json")]
     public async Task<IActionResult> CreateAppointment(
@@ -62,6 +62,6 @@ public class WorkshopsController : CommonControllerBase
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         CreateAppointmentCommandResponse result = await _mediator.Send(
             new CreateAppointmentCommand(id, userId, request), cancellationToken);
-        return Created(string.Empty, ApiResponse<CreateAppointmentCommandResponse>.Ok(result));
+        return Created(string.Empty, result);
     }
 }

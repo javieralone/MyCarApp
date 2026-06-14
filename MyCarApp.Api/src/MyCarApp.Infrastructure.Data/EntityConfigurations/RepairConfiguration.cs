@@ -13,6 +13,7 @@ public class RepairConfiguration : IEntityTypeConfiguration<Repair>
         builder.Property(r => r.Id).HasColumnName("Id").ValueGeneratedNever();
         builder.Property(r => r.WorkshopId).HasColumnName("WorkshopId");
         builder.Property(r => r.WorkshopName).HasColumnName("WorkshopName").IsRequired().HasMaxLength(200);
+        builder.Property(r => r.Title).HasColumnName("Title").IsRequired().HasMaxLength(200);
         builder.Property(r => r.RepairDate).HasColumnName("RepairDate").IsRequired();
         builder.Property(r => r.Description).HasColumnName("Description").IsRequired().HasMaxLength(500);
         builder.Property(r => r.Cost).HasColumnName("Cost");

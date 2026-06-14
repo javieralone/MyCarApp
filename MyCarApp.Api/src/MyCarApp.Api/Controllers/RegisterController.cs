@@ -18,13 +18,13 @@ public class RegisterController : Controller
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(RegisterCommandResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(RegisterCommandResponse), (int)HttpStatusCode.Created)]
     [ProducesResponseType((int)HttpStatusCode.BadRequest)]
     [ProducesResponseType((int)HttpStatusCode.Conflict)]
     [Produces("application/json")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand request)
     {
         RegisterCommandResponse response = await _mediator.Send(request);
-        return Ok(ApiResponse<RegisterCommandResponse>.Ok(response, "User registered successfully."));
+        return Created(string.Empty, response);
     }
 }

@@ -8,11 +8,16 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
 {
     private readonly IVehicleRepository _vehicleRepository;
     private readonly ITransferRepository _transferRepository;
+    private readonly IRepairRepository _repairRepository;
 
-    public GetVehicleQueryHandler(IVehicleRepository vehicleRepository, ITransferRepository transferRepository)
+    public GetVehicleQueryHandler(
+        IVehicleRepository vehicleRepository,
+        ITransferRepository transferRepository,
+        IRepairRepository repairRepository)
     {
         _vehicleRepository = vehicleRepository;
         _transferRepository = transferRepository;
+        _repairRepository = repairRepository;
     }
 
     public async Task<VehicleResponse> Handle(GetVehicleQuery request, CancellationToken cancellationToken)
@@ -25,6 +30,7 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
         }
 
         Transfer? pendingTransfer = await _transferRepository.GetPendingByVehicleIdAsync(vehicle.Id, cancellationToken);
+        DateTime? lastServiceDate = await _repairRepository.GetMostRecentDateByVehicleIdAsync(vehicle.Id, cancellationToken);
 
         return new VehicleResponse(
             Guid: vehicle.Id,
@@ -33,7 +39,7 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
             Year: vehicle.Year,
             Mileage: vehicle.Mileage,
             Alias: vehicle.Alias,
-            LastUpdate: null,
+            LastUpdate: lastServiceDate?.ToString("o"),
             LicensePlate: vehicle.LicensePlate,
             Photo: vehicle.Photo,
             Status: vehicle.Status.ToString(),
