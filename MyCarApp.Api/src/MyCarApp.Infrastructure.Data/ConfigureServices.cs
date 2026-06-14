@@ -20,6 +20,8 @@ public static class ConfigureServices
         services.AddScoped<IVehiclePhotoRepository, VehiclePhotoRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
+        services.AddScoped<IEmailNotificationRepository, EmailNotificationRepository>();
         services.AddScoped<IPhotoStorageService, LocalPhotoStorageService>();
     }
 }

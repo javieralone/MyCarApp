@@ -1,9 +1,11 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Tokens;
+using MyCarApp.Commands.Tokens.ForgotPassword;
 using MyCarApp.Commands.Tokens.Models;
 using MyCarApp.Commands.Tokens.RefreshToken;
 using MyCarApp.Commands.Tokens.RefreshToken.Models;
+using MyCarApp.Commands.Tokens.ResetPassword;
 using MyCarApp.Commands.Tokens.RevokeToken;
 using System.Net;
 
@@ -46,6 +48,25 @@ public class LoginController : Controller
     [ProducesResponseType((int)HttpStatusCode.Unauthorized)]
     [Produces("application/json")]
     public async Task<IActionResult> Revoke([FromBody] RevokeTokenCommand request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("forgot-password")]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [Produces("application/json")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordCommand request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("reset-password")]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [Produces("application/json")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand request, CancellationToken cancellationToken)
     {
         await _mediator.Send(request, cancellationToken);
         return NoContent();

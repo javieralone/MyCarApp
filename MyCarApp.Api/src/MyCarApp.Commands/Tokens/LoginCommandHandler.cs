@@ -41,7 +41,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginCommandRes
         string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email);
         string refreshToken = await GenerateAndPersistRefreshToken(user.Id, cancellationToken);
 
-        return new LoginCommandResponse(accessToken, refreshToken);
+        return new LoginCommandResponse(accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email);
     }
 
     private string GenerateAccessToken(string userId, string email)

@@ -18,6 +18,8 @@ public class MyCarAppDbContext : DbContext
     public DbSet<VehiclePhoto> VehiclePhotos { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+    public DbSet<EmailNotification> EmailNotifications { get; set; }
 
     public MyCarAppDbContext(DbContextOptions<MyCarAppDbContext> options) : base(options)
     {
@@ -37,5 +39,7 @@ public class MyCarAppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new VehiclePhotoConfiguration());
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+        modelBuilder.ApplyConfiguration(new PasswordResetTokenConfiguration());
+        modelBuilder.ApplyConfiguration(new EmailNotificationConfiguration());
     }
 }

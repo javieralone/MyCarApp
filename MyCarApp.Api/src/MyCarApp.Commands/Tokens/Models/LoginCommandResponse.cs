@@ -1,3 +1,3 @@
 ﻿namespace MyCarApp.Commands.Tokens.Models;
 
-public record LoginCommandResponse(string AccessToken, string RefreshToken);
+public record LoginCommandResponse(string AccessToken, string RefreshToken, string UserId, string Name, string Email);

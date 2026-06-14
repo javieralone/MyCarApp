@@ -7,6 +7,7 @@ using MyCarApp.Domain.Exceptions;
 using MyCarApp.Domain.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace MyCarApp.Commands.Users.Register;
@@ -14,13 +15,16 @@ namespace MyCarApp.Commands.Users.Register;
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterCommandResponse>
 {
     private readonly IUserRepository _userRepository;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly BearerAuthenticationConfiguration _bearerConfig;
 
     public RegisterCommandHandler(
         IUserRepository userRepository,
+        IRefreshTokenRepository refreshTokenRepository,
         IOptions<BearerAuthenticationConfiguration> bearerConfig)
     {
         _userRepository = userRepository;
+        _refreshTokenRepository = refreshTokenRepository;
         _bearerConfig = bearerConfig.Value;
     }
 
@@ -28,9 +32,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
     {
         User? existing = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
         if (existing is not null)
-        {
             throw new UserAlreadyExistsException();
-        }
 
         User user = new()
         {
@@ -42,12 +44,13 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
 
         await _userRepository.AddAsync(user, cancellationToken);
 
-        string token = GenerateToken(user.Id.ToString(), user.Email);
+        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email);
+        string refreshToken = await GenerateAndPersistRefreshToken(user.Id, cancellationToken);
 
-        return new RegisterCommandResponse(token, user.Id.ToString(), user.Name, user.Email);
+        return new RegisterCommandResponse(accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email);
     }
 
-    private string GenerateToken(string userId, string email)
+    private string GenerateAccessToken(string userId, string email)
     {
         SymmetricSecurityKey securityKey = new(Encoding.ASCII.GetBytes(_bearerConfig.SecurityKey));
 
@@ -59,7 +62,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
                 new Claim(ClaimTypes.NameIdentifier, userId),
                 new Claim(ClaimTypes.Email, email),
             }),
-            Expires = DateTime.UtcNow.AddHours(1),
+            Expires = DateTime.UtcNow.AddMinutes(15),
             Issuer = _bearerConfig.Issuer,
             Audience = _bearerConfig.Audience,
             SigningCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256)
@@ -67,5 +70,23 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
 
         SecurityToken token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
+    }
+
+    private async Task<string> GenerateAndPersistRefreshToken(Guid userId, CancellationToken cancellationToken)
+    {
+        string tokenValue = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+        var refreshToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Token = tokenValue,
+            ExpiresAt = DateTime.UtcNow.AddDays(30),
+            IsRevoked = false,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        await _refreshTokenRepository.AddAsync(refreshToken, cancellationToken);
+        return tokenValue;
     }
 }
