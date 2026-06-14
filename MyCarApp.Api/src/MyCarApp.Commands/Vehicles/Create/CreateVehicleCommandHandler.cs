@@ -1,5 +1,6 @@
 using MediatR;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Exceptions;
 using MyCarApp.Domain.Interfaces;
 
 namespace MyCarApp.Commands.Vehicles.Create;
@@ -15,13 +16,18 @@ public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand,
 
     public async Task<CreateVehicleCommandResponse> Handle(CreateVehicleCommand request, CancellationToken cancellationToken)
     {
+        bool exists = await _vehicleRepository.ExistsByLicensePlateForUserAsync(
+            request.Request.LicensePlate, request.UserId, cancellationToken);
+
+        if (exists)
+            throw new DuplicateLicensePlateException();
+
         Vehicle vehicle = Vehicle.Create(
             request.UserId,
             request.Request.Brand,
             request.Request.Model,
             request.Request.LicensePlate,
             request.Request.Alias,
-            request.Request.Photo,
             request.Request.Year,
             request.Request.Mileage
         );

@@ -23,6 +23,7 @@ internal static class ProblemDetailsConfiguration
         options.MapToStatusCode<InvalidRefreshTokenException>(StatusCodes.Status401Unauthorized);
         options.MapToStatusCode<InvalidPasswordResetTokenException>(StatusCodes.Status400BadRequest);
         options.MapToStatusCode<UserAlreadyExistsException>(StatusCodes.Status409Conflict);
+        options.MapToStatusCode<DuplicateLicensePlateException>(StatusCodes.Status409Conflict);
 
         // Because exceptions are handled polymorphically, this will act as a "catch all" mapping, which is why it's added last.
         // If an exception other than NotImplementedException and HttpRequestException is thrown, this will handle it.

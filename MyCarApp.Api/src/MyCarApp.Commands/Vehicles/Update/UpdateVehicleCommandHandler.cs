@@ -27,7 +27,7 @@ public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand,
             command.Request.Model,
             command.Request.LicensePlate,
             command.Request.Alias,
-            command.Request.Photo,
+            vehicle.Photo,
             command.Request.Year,
             command.Request.Mileage
         );

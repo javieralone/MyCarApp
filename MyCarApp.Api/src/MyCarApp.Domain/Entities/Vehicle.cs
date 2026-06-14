@@ -17,7 +17,7 @@ public class Vehicle : EntityBase
 
     private Vehicle() { }
 
-    public static Vehicle Create(Guid userId, string brand, string model, string licensePlate, string? alias, string? photo, int year, int mileage)
+    public static Vehicle Create(Guid userId, string brand, string model, string licensePlate, string? alias, int year, int mileage)
     {
         Vehicle vehicle = new();
         vehicle.Id = Guid.NewGuid();
@@ -26,7 +26,6 @@ public class Vehicle : EntityBase
         vehicle.Model = model;
         vehicle.LicensePlate = licensePlate;
         vehicle.Alias = alias;
-        vehicle.Photo = photo;
         vehicle.Year = year;
         vehicle.Mileage = mileage;
         vehicle.Status = VehicleStatus.Available;

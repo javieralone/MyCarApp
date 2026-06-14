@@ -27,6 +27,12 @@ public class VehicleRepository : IVehicleRepository
             .ToListAsync(ct);
     }
 
+    public async Task<bool> ExistsByLicensePlateForUserAsync(string licensePlate, Guid userId, CancellationToken ct)
+    {
+        return await _dbContext.Vehicles
+            .AnyAsync(v => v.LicensePlate == licensePlate && v.UserId == userId && !v.IsDeleted, ct);
+    }
+
     public async Task AddAsync(Vehicle vehicle, CancellationToken ct)
     {
         _dbContext.Vehicles.Add(vehicle);

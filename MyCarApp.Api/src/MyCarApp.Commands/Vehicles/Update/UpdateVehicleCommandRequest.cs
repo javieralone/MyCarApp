@@ -6,7 +6,6 @@ public class UpdateVehicleCommandRequest
     public string Model { get; set; }
     public string LicensePlate { get; set; }
     public string? Alias { get; set; }
-    public string? Photo { get; set; }
     public int Year { get; set; }
     public int Mileage { get; set; }
 }
