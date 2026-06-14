@@ -774,6 +774,10 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("Address");
 
+                    b.Property<TimeSpan?>("ClosingTime")
+                        .HasColumnType("time")
+                        .HasColumnName("ClosingTime");
+
                     b.Property<DateTime?>("CreationTime")
                         .HasColumnType("datetime2")
                         .HasColumnName("CreationTime");
@@ -814,11 +818,31 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("Name");
 
+                    b.Property<TimeSpan?>("OpeningTime")
+                        .HasColumnType("time")
+                        .HasColumnName("OpeningTime");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("PhoneNumber");
+
+                    b.Property<double>("Rating")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0.0)
+                        .HasColumnName("Rating");
+
+                    b.Property<string>("SupportedBrands")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("SupportedBrands");
+
+                    b.Property<string>("SupportedServices")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("SupportedServices");
 
                     b.HasKey("Id");
 

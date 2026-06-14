@@ -3,7 +3,8 @@ namespace MyCarApp.Queries.Workshops.Search;
 public class SearchWorkshopsRequest
 {
     public string? Brand { get; set; }
-    public string? Model { get; set; }
     public string? ServiceType { get; set; }
-    public Guid? VehicleId { get; set; }
+    public double UserLatitude { get; set; }
+    public double UserLongitude { get; set; }
+    public double RadiusKm { get; set; } = 20;
 }

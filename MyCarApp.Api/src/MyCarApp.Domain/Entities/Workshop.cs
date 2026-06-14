@@ -10,6 +10,11 @@ public class Workshop : EntityBase
     public string Email { get; set; } = string.Empty;
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    public string? SupportedBrands { get; set; }
+    public string? SupportedServices { get; set; }
+    public TimeSpan? OpeningTime { get; set; }
+    public TimeSpan? ClosingTime { get; set; }
+    public double Rating { get; set; }
 
     private Workshop() { }
 

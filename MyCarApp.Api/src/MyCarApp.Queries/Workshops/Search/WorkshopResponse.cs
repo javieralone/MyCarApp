@@ -6,9 +6,8 @@ public record WorkshopResponse(
     string Address,
     string Phone,
     double Rating,
-    string Distance,
+    double DistanceKm,
     bool IsOpen,
-    string EstimatedWaitTime,
     double Latitude,
     double Longitude
 );
