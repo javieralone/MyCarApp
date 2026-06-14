@@ -2,6 +2,7 @@ using MyCarApp.Infrastructure.CrossCutting.Authentications;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Appointments.Create;
+using MyCarApp.Queries.Workshops.Availability;
 using MyCarApp.Queries.Workshops.Get;
 using MyCarApp.Queries.Workshops.Search;
 using MyCarApp.Queries.Workshops.ServiceTypes;
@@ -47,6 +48,17 @@ public class WorkshopsController : CommonControllerBase
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
     {
         WorkshopDetailResponse result = await _mediator.Send(new GetWorkshopQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/availability")]
+    [ProducesResponseType(typeof(IEnumerable<WorkshopDayAvailability>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [Produces("application/json")]
+    public async Task<IActionResult> GetAvailability([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        IEnumerable<WorkshopDayAvailability> result = await _mediator.Send(
+            new GetWorkshopAvailabilityQuery(id), cancellationToken);
         return Ok(result);
     }
 

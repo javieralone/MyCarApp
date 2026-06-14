@@ -791,6 +791,11 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("Email");
 
+                    b.Property<string>("Features")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Features");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -847,6 +852,54 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Workshops", (string)null);
+                });
+
+            modelBuilder.Entity("MyCarApp.Domain.Entities.WorkshopAvailableSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Id");
+
+                    b.Property<DateTime?>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("Date");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TimeSlot")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)")
+                        .HasColumnName("TimeSlot");
+
+                    b.Property<Guid>("WorkshopId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("WorkshopId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkshopId", "Date", "TimeSlot")
+                        .IsUnique();
+
+                    b.ToTable("WorkshopAvailableSlots", (string)null);
                 });
 #pragma warning restore 612, 618
         }

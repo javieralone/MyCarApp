@@ -7,9 +7,11 @@ public record WorkshopDetailResponse(
     string Phone,
     string Email,
     double Rating,
-    string Distance,
     bool IsOpen,
-    string EstimatedWaitTime,
+    string? OpeningTime,
+    string? ClosingTime,
+    IEnumerable<string> SupportedServices,
+    IEnumerable<string> Features,
     double Latitude,
     double Longitude
 );

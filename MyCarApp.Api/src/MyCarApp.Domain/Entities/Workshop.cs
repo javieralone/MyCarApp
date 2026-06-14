@@ -12,6 +12,7 @@ public class Workshop : EntityBase
     public double Longitude { get; set; }
     public string? SupportedBrands { get; set; }
     public string? SupportedServices { get; set; }
+    public string? Features { get; set; }
     public TimeSpan? OpeningTime { get; set; }
     public TimeSpan? ClosingTime { get; set; }
     public double Rating { get; set; }
