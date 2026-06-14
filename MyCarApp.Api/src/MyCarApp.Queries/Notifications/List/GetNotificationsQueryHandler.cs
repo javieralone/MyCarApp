@@ -1,32 +1,26 @@
 using MediatR;
-using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Notifications.List;
 
 public class GetNotificationsQueryHandler : IRequestHandler<GetNotificationsQuery, IEnumerable<NotificationResponse>>
 {
-    private readonly INotificationRepository _notificationRepository;
+    private readonly IApplicationDapperConnection _db;
 
-    public GetNotificationsQueryHandler(INotificationRepository notificationRepository)
-    {
-        _notificationRepository = notificationRepository;
-    }
+    public GetNotificationsQueryHandler(IApplicationDapperConnection db) => _db = db;
 
     public async Task<IEnumerable<NotificationResponse>> Handle(
         GetNotificationsQuery request, CancellationToken cancellationToken)
     {
-        IEnumerable<Notification> notifications = await _notificationRepository
-            .GetByUserIdAsync(request.UserId, cancellationToken);
+        const string sql = @"
+            SELECT Id, Title, Message, Type, IsRead, RelatedVehicleId, RelatedTransferId, CreationTime AS CreatedAt
+            FROM Notifications
+            WHERE UserId = @UserId AND IsDeleted = 0
+            ORDER BY CreationTime DESC";
 
-        return notifications.Select(n => new NotificationResponse(
-            Id: n.Id,
-            Title: n.Title,
-            Message: n.Message,
-            Type: n.Type,
-            IsRead: n.IsRead,
-            RelatedVehicleId: n.RelatedVehicleId,
-            RelatedTransferId: n.RelatedTransferId,
-            CreatedAt: n.CreationTime));
+        return await _db.QueryAsync<NotificationResponse>(
+            sql,
+            new { UserId = request.UserId.ToString() },
+            cancellationToken);
     }
 }

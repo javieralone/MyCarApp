@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 using MyCarApp.Infrastructure.Data.Repositories;
 using MyCarApp.Infrastructure.Data.Services;
 
@@ -9,6 +10,7 @@ public static class ConfigureServices
 {
     public static void AddRepositories(this IServiceCollection services)
     {
+        services.AddScoped<IApplicationDapperConnection, ApplicationDapperConnection>();
         services.AddScoped<IVehicleRepository, VehicleRepository>();
         services.AddScoped<IVehicleDetailsRepository, VehicleDetailsRepository>();
         services.AddScoped<IVehicleRemindersRepository, VehicleRemindersRepository>();

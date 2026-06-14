@@ -1,29 +1,34 @@
 using MediatR;
-using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Users.GetProfile;
 
 public class GetUserProfileQueryHandler : IRequestHandler<GetUserProfileQuery, UserProfileResponse>
 {
-    private readonly IUserRepository _userRepository;
+    private readonly IApplicationDapperConnection _db;
 
-    public GetUserProfileQueryHandler(IUserRepository userRepository)
-    {
-        _userRepository = userRepository;
-    }
+    public GetUserProfileQueryHandler(IApplicationDapperConnection db) => _db = db;
 
     public async Task<UserProfileResponse> Handle(GetUserProfileQuery request, CancellationToken cancellationToken)
     {
-        User? user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
-        if (user is null)
-        {
+        const string sql = @"
+            SELECT Id, Name, Email
+            FROM Users
+            WHERE Id = @UserId AND IsDeleted = 0";
+
+        UserRow? row = await _db.QueryFirstOrDefaultAsync<UserRow>(
+            sql,
+            new { request.UserId },
+            cancellationToken);
+
+        if (row is null)
             throw new KeyNotFoundException($"User {request.UserId} not found.");
-        }
 
         return new UserProfileResponse(
-            Id: user.Id.ToString(),
-            Name: user.Name,
-            Email: user.Email);
+            Id: row.Id.ToString(),
+            Name: row.Name,
+            Email: row.Email);
     }
+
+    private record UserRow(Guid Id, string Name, string Email);
 }

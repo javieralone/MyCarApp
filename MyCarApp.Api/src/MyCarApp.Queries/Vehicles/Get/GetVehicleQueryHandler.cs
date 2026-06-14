@@ -1,51 +1,51 @@
 using MediatR;
-using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Interfaces;
+using MyCarApp.Domain.Enumerations;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Vehicles.Get;
 
 public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleResponse>
 {
-    private readonly IVehicleRepository _vehicleRepository;
-    private readonly ITransferRepository _transferRepository;
-    private readonly IRepairRepository _repairRepository;
+    private readonly IApplicationDapperConnection _db;
 
-    public GetVehicleQueryHandler(
-        IVehicleRepository vehicleRepository,
-        ITransferRepository transferRepository,
-        IRepairRepository repairRepository)
-    {
-        _vehicleRepository = vehicleRepository;
-        _transferRepository = transferRepository;
-        _repairRepository = repairRepository;
-    }
+    public GetVehicleQueryHandler(IApplicationDapperConnection db) => _db = db;
 
     public async Task<VehicleResponse> Handle(GetVehicleQuery request, CancellationToken cancellationToken)
     {
-        Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(request.Id, request.UserId, cancellationToken);
+        const string sql = @"
+            SELECT
+                v.Id, v.Brand, v.Model, v.Year, v.Mileage, v.Alias, v.LicensePlate, v.Photo, v.Status, v.Type,
+                (SELECT TOP 1 t.Id FROM Transfers t WHERE t.VehicleId = v.Id AND t.Status = 'Pending' AND t.IsDeleted = 0) AS PendingTransferId,
+                (SELECT MAX(r.RepairDate) FROM Repairs r WHERE r.VehicleId = v.Id AND r.IsDeleted = 0) AS LastRepairDate
+            FROM Vehicles v
+            WHERE v.Id = @Id AND v.UserId = @UserId AND v.IsDeleted = 0";
 
-        if (vehicle is null)
-        {
+        VehicleRow? row = await _db.QueryFirstOrDefaultAsync<VehicleRow>(
+            sql,
+            new { request.Id, UserId = request.UserId.ToString() },
+            cancellationToken);
+
+        if (row is null)
             throw new KeyNotFoundException($"Vehicle {request.Id} not found.");
-        }
-
-        Transfer? pendingTransfer = await _transferRepository.GetPendingByVehicleIdAsync(vehicle.Id, cancellationToken);
-        DateTime? lastServiceDate = await _repairRepository.GetMostRecentDateByVehicleIdAsync(vehicle.Id, cancellationToken);
 
         return new VehicleResponse(
-            Guid: vehicle.Id,
-            Brand: vehicle.Brand,
-            Model: vehicle.Model,
-            Year: vehicle.Year,
-            Mileage: vehicle.Mileage,
-            Alias: vehicle.Alias,
-            LastUpdate: lastServiceDate?.ToString("o"),
-            LicensePlate: vehicle.LicensePlate,
-            Photo: vehicle.Photo,
-            Status: vehicle.Status.ToString(),
-            Type: vehicle.Type.ToString(),
+            Guid: row.Id,
+            Brand: row.Brand,
+            Model: row.Model,
+            Year: row.Year,
+            Mileage: row.Mileage,
+            Alias: row.Alias,
+            LastUpdate: row.LastRepairDate?.ToString("o"),
+            LicensePlate: row.LicensePlate,
+            Photo: row.Photo,
+            Status: row.Status,
+            Type: ((VehicleType)row.Type).ToString(),
             NextAppointment: null,
-            PendingTransferId: pendingTransfer?.Id
-        );
+            PendingTransferId: row.PendingTransferId);
     }
+
+    private record VehicleRow(
+        Guid Id, string Brand, string Model, int Year, int Mileage,
+        string? Alias, string LicensePlate, string? Photo, string Status, int Type,
+        Guid? PendingTransferId, DateTime? LastRepairDate);
 }

@@ -1,45 +1,47 @@
 using MediatR;
-using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Interfaces;
+using MyCarApp.Domain.Enumerations;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Vehicles.List;
 
 public class ListVehiclesQueryHandler : IRequestHandler<ListVehiclesQuery, IEnumerable<VehicleResponse>>
 {
-    private readonly IVehicleRepository _vehicleRepository;
-    private readonly ITransferRepository _transferRepository;
+    private readonly IApplicationDapperConnection _db;
 
-    public ListVehiclesQueryHandler(IVehicleRepository vehicleRepository, ITransferRepository transferRepository)
-    {
-        _vehicleRepository = vehicleRepository;
-        _transferRepository = transferRepository;
-    }
+    public ListVehiclesQueryHandler(IApplicationDapperConnection db) => _db = db;
 
     public async Task<IEnumerable<VehicleResponse>> Handle(ListVehiclesQuery request, CancellationToken cancellationToken)
     {
-        IEnumerable<Vehicle> vehicles = await _vehicleRepository.GetAllByUserIdAsync(request.UserId, cancellationToken);
-        List<Vehicle> vehicleList = vehicles.ToList();
+        const string sql = @"
+            SELECT
+                v.Id, v.Brand, v.Model, v.Year, v.Mileage, v.Alias, v.LicensePlate, v.Photo, v.Status, v.Type,
+                (SELECT TOP 1 t.Id FROM Transfers t WHERE t.VehicleId = v.Id AND t.Status = 'Pending' AND t.IsDeleted = 0) AS PendingTransferId
+            FROM Vehicles v
+            WHERE v.UserId = @UserId AND v.IsDeleted = 0";
 
-        IEnumerable<Transfer> pendingTransfers = await _transferRepository.GetPendingByVehicleIdsAsync(
-            vehicleList.Select(v => v.Id), cancellationToken);
+        IEnumerable<VehicleRow> rows = await _db.QueryAsync<VehicleRow>(
+            sql,
+            new { UserId = request.UserId.ToString() },
+            cancellationToken);
 
-        Dictionary<Guid, Guid> pendingTransferByVehicleId = pendingTransfers
-            .ToDictionary(t => t.VehicleId, t => t.Id);
-
-        return vehicleList.Select(v => new VehicleResponse(
-            Guid: v.Id,
-            Brand: v.Brand,
-            Model: v.Model,
-            Year: v.Year,
-            Mileage: v.Mileage,
-            Alias: v.Alias,
+        return rows.Select(row => new VehicleResponse(
+            Guid: row.Id,
+            Brand: row.Brand,
+            Model: row.Model,
+            Year: row.Year,
+            Mileage: row.Mileage,
+            Alias: row.Alias,
             LastUpdate: null,
-            LicensePlate: v.LicensePlate,
-            Photo: v.Photo,
-            Status: v.Status.ToString(),
-            Type: v.Type.ToString(),
+            LicensePlate: row.LicensePlate,
+            Photo: row.Photo,
+            Status: row.Status,
+            Type: ((VehicleType)row.Type).ToString(),
             NextAppointment: null,
-            PendingTransferId: pendingTransferByVehicleId.TryGetValue(v.Id, out Guid transferId) ? transferId : null
-        ));
+            PendingTransferId: row.PendingTransferId));
     }
+
+    private record VehicleRow(
+        Guid Id, string Brand, string Model, int Year, int Mileage,
+        string? Alias, string LicensePlate, string? Photo, string Status, int Type,
+        Guid? PendingTransferId);
 }

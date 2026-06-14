@@ -1,34 +1,36 @@
 using MediatR;
-using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Workshops.Search;
 
 public class SearchWorkshopsQueryHandler : IRequestHandler<SearchWorkshopsQuery, IEnumerable<WorkshopResponse>>
 {
-    private readonly IWorkshopRepository _workshopRepository;
+    private readonly IApplicationDapperConnection _db;
 
-    public SearchWorkshopsQueryHandler(IWorkshopRepository workshopRepository)
-    {
-        _workshopRepository = workshopRepository;
-    }
+    public SearchWorkshopsQueryHandler(IApplicationDapperConnection db) => _db = db;
 
     public async Task<IEnumerable<WorkshopResponse>> Handle(
         SearchWorkshopsQuery request, CancellationToken cancellationToken)
     {
-        IEnumerable<Workshop> workshops = await _workshopRepository
-            .SearchAsync(request.Request.ServiceType, cancellationToken);
+        const string sql = @"
+            SELECT Id, Name, Address, PhoneNumber, Latitude, Longitude
+            FROM Workshops
+            WHERE IsDeleted = 0";
 
-        return workshops.Select(w => new WorkshopResponse(
-            Id: w.Id,
-            Name: w.Name,
-            Address: w.Address,
-            Phone: w.PhoneNumber,
+        IEnumerable<WorkshopRow> rows = await _db.QueryAsync<WorkshopRow>(sql, null, cancellationToken);
+
+        return rows.Select(row => new WorkshopResponse(
+            Id: row.Id,
+            Name: row.Name,
+            Address: row.Address,
+            Phone: row.PhoneNumber,
             Rating: 4.5,
             Distance: "N/A",
             IsOpen: true,
             EstimatedWaitTime: "30 min",
-            Latitude: w.Latitude,
-            Longitude: w.Longitude));
+            Latitude: row.Latitude,
+            Longitude: row.Longitude));
     }
+
+    private record WorkshopRow(Guid Id, string Name, string Address, string PhoneNumber, double Latitude, double Longitude);
 }

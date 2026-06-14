@@ -1,37 +1,39 @@
 using MediatR;
-using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Interfaces;
+using MyCarApp.Infrastructure.Data.DapperConfiguration;
 using MyCarApp.Queries.Vehicles.Photos;
 
 namespace MyCarApp.Queries.Vehicles.Photos.List;
 
 public class ListVehiclePhotosQueryHandler : IRequestHandler<ListVehiclePhotosQuery, IEnumerable<VehiclePhotoResponse>>
 {
-    private readonly IVehicleRepository _vehicleRepository;
-    private readonly IVehiclePhotoRepository _vehiclePhotoRepository;
+    private readonly IApplicationDapperConnection _db;
 
-    public ListVehiclePhotosQueryHandler(
-        IVehicleRepository vehicleRepository,
-        IVehiclePhotoRepository vehiclePhotoRepository)
-    {
-        _vehicleRepository = vehicleRepository;
-        _vehiclePhotoRepository = vehiclePhotoRepository;
-    }
+    public ListVehiclePhotosQueryHandler(IApplicationDapperConnection db) => _db = db;
 
     public async Task<IEnumerable<VehiclePhotoResponse>> Handle(
-        ListVehiclePhotosQuery request,
-        CancellationToken cancellationToken)
+        ListVehiclePhotosQuery request, CancellationToken cancellationToken)
     {
-        Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(request.VehicleId, request.UserId, cancellationToken);
+        const string vehicleCheckSql = @"
+            SELECT COUNT(1) FROM Vehicles
+            WHERE Id = @VehicleId AND UserId = @UserId AND IsDeleted = 0";
 
-        if (vehicle is null)
-        {
+        int vehicleCount = await _db.ExecuteScalarAsync(
+            vehicleCheckSql,
+            new { request.VehicleId, UserId = request.UserId.ToString() },
+            cancellationToken);
+
+        if (vehicleCount == 0)
             throw new KeyNotFoundException($"Vehicle {request.VehicleId} not found.");
-        }
 
-        IEnumerable<VehiclePhoto> photos = await _vehiclePhotoRepository
-            .GetByVehicleIdAsync(request.VehicleId, cancellationToken);
+        const string photosSql = @"
+            SELECT Id AS PhotoId, Url, IsDefault
+            FROM VehiclePhotos
+            WHERE VehicleId = @VehicleId AND IsDeleted = 0
+            ORDER BY IsDefault DESC, CreationTime ASC";
 
-        return photos.Select(p => new VehiclePhotoResponse(p.Id, p.Url, p.IsDefault));
+        return await _db.QueryAsync<VehiclePhotoResponse>(
+            photosSql,
+            new { request.VehicleId },
+            cancellationToken);
     }
 }
