@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Enumerations;
 
 namespace MyCarApp.Infrastructure.Data.EntityConfigurations;
 
@@ -65,7 +66,7 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasColumnName("Status")
             .IsRequired()
             .HasMaxLength(20)
-            .HasDefaultValue("available");
+            .HasDefaultValue(VehicleStatus.Available);
 
         builder.Property(v => v.IsDeleted)
             .HasColumnName("IsDeleted")

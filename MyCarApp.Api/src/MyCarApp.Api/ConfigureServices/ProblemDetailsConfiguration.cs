@@ -20,6 +20,7 @@ internal static class ProblemDetailsConfiguration
 
         options.MapToStatusCode<ValidationException>(StatusCodes.Status400BadRequest);
         options.MapToStatusCode<LoginException>(StatusCodes.Status401Unauthorized);
+        options.MapToStatusCode<InvalidRefreshTokenException>(StatusCodes.Status401Unauthorized);
         options.MapToStatusCode<UserAlreadyExistsException>(StatusCodes.Status409Conflict);
 
         // Because exceptions are handled polymorphically, this will act as a "catch all" mapping, which is why it's added last.

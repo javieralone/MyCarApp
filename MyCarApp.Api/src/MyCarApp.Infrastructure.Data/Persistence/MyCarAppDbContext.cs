@@ -17,6 +17,7 @@ public class MyCarAppDbContext : DbContext
     public DbSet<Transfer> Transfers { get; set; }
     public DbSet<VehiclePhoto> VehiclePhotos { get; set; }
     public DbSet<User> Users { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     public MyCarAppDbContext(DbContextOptions<MyCarAppDbContext> options) : base(options)
     {
@@ -35,5 +36,6 @@ public class MyCarAppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new TransferConfiguration());
         modelBuilder.ApplyConfiguration(new VehiclePhotoConfiguration());
         modelBuilder.ApplyConfiguration(new UserConfiguration());
+        modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
     }
 }

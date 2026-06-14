@@ -5,7 +5,7 @@
 export const environment = {
     name: 'dev',
     production: false,
-    apiUrl: 'https://fdwa8dazdev0001.azurewebsites.net/api/v1',
+    apiUrl: '',
     eAppsUrl: 'http://localhost:4200'
   };
 

@@ -19,6 +19,7 @@ public static class ConfigureServices
         services.AddScoped<ITransferRepository, TransferRepository>();
         services.AddScoped<IVehiclePhotoRepository, VehiclePhotoRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IPhotoStorageService, LocalPhotoStorageService>();
     }
 }
