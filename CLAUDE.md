@@ -17,6 +17,7 @@ Full-stack vehicle management application: users register/login, add cars, track
 ### Backend (`MyCarApp.Api/`)
 - **.NET 8 (C#)** — Clean Architecture + **CQRS** via **MediatR 13**
 - **Entity Framework Core 9** + **SQL Server**
+- **Dapper** — used in all Query handlers (read side) for raw SQL performance
 - **FluentValidation 12** — command/query validation via pipeline behavior
 - **Serilog** + Azure Application Insights for logging
 - **JWT Bearer** authentication (Newtonsoft JSON, `StringEnumConverter` for enum serialization)
@@ -86,18 +87,29 @@ MyCarApp/
 | Entity | Key fields |
 |---|---|
 | User | Id (GUID), Name, Email, Password, audit timestamps |
-| Vehicle | Id, UserId (FK), Brand, Model, Alias, LicensePlate, Year, Mileage, Status (enum), Photo |
-| VehicleDetails | Id, VehicleId (FK), extended info |
+| Vehicle | Id, UserId (FK), Brand, Model, Alias, LicensePlate, Year, Mileage, VehicleType (enum), Status (enum), Photo |
+| VehicleDetails | Id, VehicleId (FK), ChassisNumber, EngineNumber, OilType (enum), OilSae, TirePressure, AcRefrigerantCode |
 | VehiclePhoto | Id, VehicleId (FK), PhotoPath |
 | VehicleReminder | Id, VehicleId (FK), ReminderDate, ReminderType |
 | Repair | Id, VehicleId (FK), WorkshopId (nullable), WorkshopName, Title, RepairDate, Description, Cost, Notes |
+| RepairAppointment | Id, UserId, VehicleId, WorkshopId, AppointmentDate (DateOnly), TimeSlot, ServiceType (enum), Status (enum), Notes, EstimatedCompletionDate |
 | Transfer | Id, VehicleId (FK), FromUserId, ToUserId, Status |
 | Notification | Id, UserId (FK), TransferId (nullable), Type, Status (read/unread) |
-| Workshop | Id, Name, Address, Phone, Rating, Services, Latitude, Longitude |
+| Workshop | Id, Name, Address, PhoneNumber, Email, Latitude, Longitude, SupportedBrands, SupportedServices, Features, OpeningTime, ClosingTime, Rating |
+| WorkshopAvailableSlot | Id, WorkshopId (FK), Date (DateOnly), TimeSlot — set by workshop via their own app |
 
-Soft deletes via `CreatedAt` / `UpdatedAt` / `DeletedAt` + `IsDeleted` on all entities.
+Soft deletes via `CreationTime` / `LastModificationTime` / `IsDeleted` on all entities.
 
-Vehicle statuses: `Available`, `Transferring`, `Unavailable`.
+**Enumerations:**
+
+| Enum | Values |
+|---|---|
+| `VehicleStatus` | Available, Transfering, Unavailable |
+| `VehicleType` | (defined in domain) |
+| `OilType` | Synthetic, SemiSynthetic, Mineral |
+| `ServiceType` | OilChange, TireRotation, BrakeInspection, EngineTuneUp, TransmissionService, BatteryReplacement, AirFilterReplacement, FuelSystemCleaning, WheelAlignment, ExhaustSystemRepair, SuspensionService, CoolingSystemService, ElectricalSystemDiagnostics, GeneralMaintenance |
+| `WorkshopServices` | Towing, CreditCards, InvoiceTypeA, MercadoPago |
+| `AppointmentStatus` | Scheduled, CheckedIn, InRepair, RepairCompleted, PartsOrdered, PartsReceived, ReadyForPickup, PickedUp, Cancelled, Rejected |
 
 ---
 
@@ -111,8 +123,8 @@ dotnet build
 dotnet run --project src/MyCarApp.Api/MyCarApp.Api.csproj
 dotnet test                          # all tests
 dotnet test tests/MyCarApp.Commands.Tests/
-dotnet ef migrations add <Name>      # add migration
-dotnet ef database update            # apply migrations
+dotnet ef migrations add <Name> --project src/MyCarApp.Infrastructure.Data/MyCarApp.Infrastructure.Data.csproj --startup-project src/MyCarApp.Api/MyCarApp.Api.csproj
+dotnet ef database update            # apply migrations (requires local SQL Server)
 ```
 
 ### Web
@@ -146,14 +158,15 @@ npm run lint                         # lint (if configured)
 - **All code in English** (particularly strict in mobile; enforced by README policy)
 - **CQRS**: new backend operations → add a Command or Query under `MyCarApp.Commands/` or `MyCarApp.Queries/`; controllers are thin dispatchers only
 - **Validators**: FluentValidation validators live alongside their commands; auto-scanned via Scrutor
-- **Enums**: serialized as strings (Newtonsoft `StringEnumConverter`) in API responses
+- **Enums**: serialized as strings (Newtonsoft `StringEnumConverter`) in API responses; stored as strings in DB via `HasConversion<string>()`
 - **API responses**: controllers return domain objects directly — no wrapper class. `ApiResponse<T>` has been removed.
 - **HTTP status conventions**: mutations that don't return data use `NoContent()` (204); creates use `Created()`; reads use `Ok()`
-- **Photo uploads**: multipart form, 5 MB max enforced at `VehiclesController.UploadPhoto`. `Vehicle.Photo` is auto-managed (set to default photo URL on first upload or when default changes) — never set via create/update request
+- **Photo uploads**: multipart form, 5 MB max enforced at `VehiclesController.UploadPhoto`. `Vehicle.Photo` is auto-managed — never set via create/update request. Storage is switchable via `PhotoStorage:Provider` (`Local` or `AzureBlob`).
 - **License plate uniqueness**: validated per user (not globally). `DuplicateLicensePlateException` → 409 Conflict
 - **User identity**: extracted from JWT claims via `User.GetUserLogged().UserIdentifier` in controllers
 - **Angular**: NgModule pattern; add features as new modules under `src/app/modules/`
 - **Mobile auth**: always inject `AuthService` interface, not concrete class — supports switching Mock ↔ Real
+- **Multi-value fields on Workshop**: `SupportedBrands`, `SupportedServices` (ServiceType enum values), and `Features` (WorkshopServices enum values) are stored as comma-separated strings — no junction tables.
 
 ---
 
@@ -181,16 +194,26 @@ npm run lint                         # lint (if configured)
 
 9. **CORS only allows `localhost:5173`** (web dev server). Update `CorsOptions.Origins` in appsettings when adding other origins.
 
+10. **Photo storage is Local by default.** `appsettings.json` has `PhotoStorage:Provider = "Local"`. Switch to `"AzureBlob"` and set `PhotoStorage:AzureBlobStorage:ConnectionString` for production. The `IPhotoStorageService` interface has two implementations: `LocalPhotoStorageService` and `AzureBlobPhotoStorageService`.
+
 ### Web
 
-10. **`environment.ts` (default dev build) points to localhost** :  Use `environment.dev.ts` or a local override for local backend development.
+11. **`environment.ts` (default dev build) points to localhost** — use `environment.dev.ts` or a local override for local backend development.
 
-11. **`AppConfig.general.siteName` is `'Rework'`** — template artifact, not the real product name.
+12. **`AppConfig.general.siteName` is `'Rework'`** — template artifact, not the real product name.
 
 ### Cross-cutting
 
-12. **No `/auth/me` endpoint in the backend.** `RealAuthService` calls `GET /auth/me` to validate the token on startup — this route doesn't exist in the backend controllers. Token refresh/validation is unimplemented.
+13. **No `/auth/me` endpoint in the backend.** `RealAuthService` calls `GET /auth/me` to validate the token on startup — this route doesn't exist in the backend controllers. Token refresh/validation is unimplemented.
 
-13. **`VehicleResponse.LastUpdate` is the date of the last repair**, not the entity's `LastModificationTime`. If a vehicle has no repairs, this field is `null`.
+14. **`VehicleResponse.LastUpdate` is the date of the last repair**, not the entity's `LastModificationTime`. If a vehicle has no repairs, this field is `null`.
 
-14. **Repair list vs detail are two different response shapes.** `GET /vehicles/{id}/repairs` returns `RepairSummaryResponse` (id, title, workshopName, repairDate). `GET /vehicles/{id}/repairs/{repairId}` returns the full `RepairResponse` (adds description, cost, notes, workshopId).
+15. **Repair list vs detail are two different response shapes.** `GET /vehicles/{id}/repairs` returns `RepairSummaryResponse` (id, title, workshopName, repairDate). `GET /vehicles/{id}/repairs/{repairId}` returns the full `RepairResponse` (adds description, cost, notes, workshopId).
+
+16. **`VehicleResponse` includes `ActiveRepair` (nullable).** Populated when the vehicle has a `RepairAppointment` with status in: `CheckedIn, InRepair, RepairCompleted, PartsOrdered, PartsReceived, ReadyForPickup`. Contains workshop name, address, phone, current status, and estimated completion date. Used to show the active repair banner on mobile.
+
+17. **Workshop availability is set by the workshop, not generated automatically.** Slots come from the `WorkshopAvailableSlots` table (inserted by the workshop management app). `GET /api/v1/workshops/{id}/availability` returns the next 28 days, excluding already-booked slots (appointments with status not in `Cancelled` or `Rejected`). TimeSlot format is `"HH:mm"` (e.g. `"09:00"`).
+
+18. **`RepairAppointment.AppointmentDate` is `DateOnly`** (maps to SQL `date` column). `TimeSlot` is a separate `string` field. Never store datetime+time in `AppointmentDate`. Initial appointment status is `Scheduled`.
+
+19. **Workshop search cap**: `POST /api/v1/workshops/search` filters by radius, sorts by rating DESC, caps at 50, then re-sorts by distance ASC. `isOpen` and `distanceKm` are computed server-side. Haversine formula is used for distance.
