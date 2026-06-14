@@ -4,7 +4,7 @@ public record CreateAppointmentCommandResponse(
     Guid Id,
     Guid VehicleId,
     Guid WorkshopId,
-    DateTime AppointmentDate,
+    DateOnly AppointmentDate,
     string TimeSlot,
     string ServiceType,
     string Status

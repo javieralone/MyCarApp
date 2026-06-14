@@ -34,7 +34,7 @@ public class CreateAppointmentCommandHandler
             WorkshopId: appointment.WorkshopId,
             AppointmentDate: appointment.AppointmentDate,
             TimeSlot: appointment.TimeSlot,
-            ServiceType: appointment.ServiceType,
-            Status: appointment.Status);
+            ServiceType: appointment.ServiceType.ToString(),
+            Status: appointment.Status.ToString());
     }
 }

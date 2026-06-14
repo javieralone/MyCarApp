@@ -294,8 +294,8 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Id");
 
-                    b.Property<DateTime>("AppointmentDate")
-                        .HasColumnType("datetime2")
+                    b.Property<DateOnly>("AppointmentDate")
+                        .HasColumnType("date")
                         .HasColumnName("AppointmentDate");
 
                     b.Property<DateTime?>("CreationTime")
@@ -338,7 +338,7 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("pending")
+                        .HasDefaultValue("Scheduled")
                         .HasColumnName("Status");
 
                     b.Property<string>("TimeSlot")

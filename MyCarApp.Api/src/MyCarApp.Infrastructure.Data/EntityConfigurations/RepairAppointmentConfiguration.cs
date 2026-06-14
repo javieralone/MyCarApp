@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Enumerations;
 
 namespace MyCarApp.Infrastructure.Data.EntityConfigurations;
 
@@ -14,10 +15,10 @@ public class RepairAppointmentConfiguration : IEntityTypeConfiguration<RepairApp
         builder.Property(r => r.UserId).HasColumnName("UserId").IsRequired().HasMaxLength(450);
         builder.Property(r => r.VehicleId).HasColumnName("VehicleId").IsRequired();
         builder.Property(r => r.WorkshopId).HasColumnName("WorkshopId").IsRequired();
-        builder.Property(r => r.AppointmentDate).HasColumnName("AppointmentDate").IsRequired();
+        builder.Property(r => r.AppointmentDate).HasColumnName("AppointmentDate").IsRequired().HasColumnType("date");
         builder.Property(r => r.TimeSlot).HasColumnName("TimeSlot").IsRequired().HasMaxLength(20);
-        builder.Property(r => r.ServiceType).HasColumnName("ServiceType").IsRequired().HasMaxLength(100);
-        builder.Property(r => r.Status).HasColumnName("Status").IsRequired().HasMaxLength(20).HasDefaultValue("pending");
+        builder.Property(r => r.ServiceType).HasColumnName("ServiceType").IsRequired().HasMaxLength(100).HasConversion<string>();
+        builder.Property(r => r.Status).HasColumnName("Status").IsRequired().HasMaxLength(20).HasConversion<string>().HasDefaultValue(AppointmentStatus.Scheduled);
         builder.Property(r => r.Notes).HasColumnName("Notes").HasMaxLength(500);
         builder.Property(r => r.EstimatedCompletionDate).HasColumnName("EstimatedCompletionDate");
         builder.Property(r => r.CreationTime).HasColumnName("CreationTime");
