@@ -33,18 +33,6 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                 oldType: "nvarchar(450)",
                 oldMaxLength: 450);
 
-            migrationBuilder.AlterColumn<int>(
-                name: "Status",
-                table: "Vehicles",
-                type: "int",
-                maxLength: 20,
-                nullable: false,
-                defaultValue: 0,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(20)",
-                oldMaxLength: 20,
-                oldDefaultValue: "available");
-
             migrationBuilder.AlterColumn<Guid>(
                 name: "UserId",
                 table: "VehiclePhotos",
@@ -146,18 +134,6 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                 oldClrType: typeof(Guid),
                 oldType: "uniqueidentifier",
                 oldMaxLength: 450);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Status",
-                table: "Vehicles",
-                type: "nvarchar(20)",
-                maxLength: 20,
-                nullable: false,
-                defaultValue: "available",
-                oldClrType: typeof(int),
-                oldType: "int",
-                oldMaxLength: 20,
-                oldDefaultValue: 0);
 
             migrationBuilder.AlterColumn<string>(
                 name: "UserId",

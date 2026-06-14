@@ -10,13 +10,13 @@ namespace MyCarApp.Infrastructure.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
+            migrationBuilder.AddColumn<string>(
                 name: "Type",
                 table: "Vehicles",
-                type: "int",
+                type: "nvarchar(20)",
                 maxLength: 20,
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: "Car");
         }
 
         /// <inheritdoc />

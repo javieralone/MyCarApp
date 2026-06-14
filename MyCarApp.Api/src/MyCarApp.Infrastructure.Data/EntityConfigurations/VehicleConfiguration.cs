@@ -66,12 +66,14 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasColumnName("Type")
             .IsRequired()
             .HasMaxLength(20)
+            .HasConversion<string>()
             .HasDefaultValue(VehicleType.Car);
 
         builder.Property(v => v.Status)
             .HasColumnName("Status")
             .IsRequired()
             .HasMaxLength(20)
+            .HasConversion<string>()
             .HasDefaultValue(VehicleStatus.Available);
 
         builder.Property(v => v.IsDeleted)
