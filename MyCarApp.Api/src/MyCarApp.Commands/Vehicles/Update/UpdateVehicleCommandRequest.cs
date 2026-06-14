@@ -1,3 +1,5 @@
+using MyCarApp.Domain.Enumerations;
+
 namespace MyCarApp.Commands.Vehicles.Update;
 
 public class UpdateVehicleCommandRequest
@@ -8,4 +10,5 @@ public class UpdateVehicleCommandRequest
     public string? Alias { get; set; }
     public int Year { get; set; }
     public int Mileage { get; set; }
+    public VehicleType Type { get; set; } = VehicleType.Car;
 }

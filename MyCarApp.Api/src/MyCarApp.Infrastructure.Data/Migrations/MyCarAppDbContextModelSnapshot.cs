@@ -547,6 +547,13 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("Status");
 
+                    b.Property<int>("Type")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("Type");
+
                     b.Property<Guid>("UserId")
                         .HasMaxLength(450)
                         .HasColumnType("uniqueidentifier")

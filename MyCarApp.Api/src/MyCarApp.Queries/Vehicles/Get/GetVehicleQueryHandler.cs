@@ -43,6 +43,7 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
             LicensePlate: vehicle.LicensePlate,
             Photo: vehicle.Photo,
             Status: vehicle.Status.ToString(),
+            Type: vehicle.Type.ToString(),
             NextAppointment: null,
             PendingTransferId: pendingTransfer?.Id
         );

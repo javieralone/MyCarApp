@@ -29,7 +29,8 @@ public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand,
             request.Request.LicensePlate,
             request.Request.Alias,
             request.Request.Year,
-            request.Request.Mileage
+            request.Request.Mileage,
+            request.Request.Type
         );
 
         await _vehicleRepository.AddAsync(vehicle, cancellationToken);
@@ -44,7 +45,8 @@ public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand,
             LastUpdate: null,
             LicensePlate: vehicle.LicensePlate,
             Photo: vehicle.Photo,
-            Status: "available",
+            Status: vehicle.Status.ToString(),
+            Type: vehicle.Type.ToString(),
             NextAppointment: null
         );
     }

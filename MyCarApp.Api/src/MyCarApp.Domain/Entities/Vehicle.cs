@@ -13,11 +13,12 @@ public class Vehicle : EntityBase
     public string? Photo { get; set; }
     public int Year { get; set; }
     public int Mileage { get; set; }
+    public VehicleType Type { get; set; } = VehicleType.Car;
     public VehicleStatus Status { get; private set; } = VehicleStatus.Available;
 
     private Vehicle() { }
 
-    public static Vehicle Create(Guid userId, string brand, string model, string licensePlate, string? alias, int year, int mileage)
+    public static Vehicle Create(Guid userId, string brand, string model, string licensePlate, string? alias, int year, int mileage, VehicleType type)
     {
         Vehicle vehicle = new();
         vehicle.Id = Guid.NewGuid();
@@ -28,13 +29,14 @@ public class Vehicle : EntityBase
         vehicle.Alias = alias;
         vehicle.Year = year;
         vehicle.Mileage = mileage;
+        vehicle.Type = type;
         vehicle.Status = VehicleStatus.Available;
         vehicle.CreationTime = DateTime.UtcNow;
         vehicle.IsDeleted = false;
         return vehicle;
     }
 
-    public void Update(string brand, string model, string licensePlate, string? alias, string? photo, int year, int mileage)
+    public void Update(string brand, string model, string licensePlate, string? alias, string? photo, int year, int mileage, VehicleType type)
     {
         Brand = brand;
         Model = model;
@@ -43,6 +45,7 @@ public class Vehicle : EntityBase
         Photo = photo;
         Year = year;
         Mileage = mileage;
+        Type = type;
         LastModificationTime = DateTime.UtcNow;
     }
 

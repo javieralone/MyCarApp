@@ -11,5 +11,6 @@ public record CreateVehicleCommandResponse(
     string LicensePlate,
     string? Photo,
     string Status,
+    string Type,
     string? NextAppointment
 );

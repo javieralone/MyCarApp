@@ -37,6 +37,7 @@ public class ListVehiclesQueryHandler : IRequestHandler<ListVehiclesQuery, IEnum
             LicensePlate: v.LicensePlate,
             Photo: v.Photo,
             Status: v.Status.ToString(),
+            Type: v.Type.ToString(),
             NextAppointment: null,
             PendingTransferId: pendingTransferByVehicleId.TryGetValue(v.Id, out Guid transferId) ? transferId : null
         ));

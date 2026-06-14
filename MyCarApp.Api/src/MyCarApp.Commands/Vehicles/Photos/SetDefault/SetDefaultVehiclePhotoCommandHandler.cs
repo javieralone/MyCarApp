@@ -55,7 +55,7 @@ public class SetDefaultVehiclePhotoCommandHandler : IRequestHandler<SetDefaultVe
         if (vehicle is not null)
         {
             vehicle.Update(vehicle.Brand, vehicle.Model, vehicle.LicensePlate,
-                vehicle.Alias, newDefault.Url, vehicle.Year, vehicle.Mileage);
+                vehicle.Alias, newDefault.Url, vehicle.Year, vehicle.Mileage, vehicle.Type);
             await _vehicleRepository.UpdateAsync(vehicle, cancellationToken);
         }
 

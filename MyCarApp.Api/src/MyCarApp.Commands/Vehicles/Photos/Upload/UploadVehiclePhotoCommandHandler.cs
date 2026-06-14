@@ -54,7 +54,7 @@ public class UploadVehiclePhotoCommandHandler : IRequestHandler<UploadVehiclePho
         if (isFirstPhoto)
         {
             vehicle.Update(vehicle.Brand, vehicle.Model, vehicle.LicensePlate,
-                vehicle.Alias, url, vehicle.Year, vehicle.Mileage);
+                vehicle.Alias, url, vehicle.Year, vehicle.Mileage, vehicle.Type);
             await _vehicleRepository.UpdateAsync(vehicle, cancellationToken);
         }
 

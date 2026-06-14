@@ -1,5 +1,6 @@
 using MediatR;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Exceptions;
 using MyCarApp.Domain.Interfaces;
 
 namespace MyCarApp.Commands.Vehicles.Update;
@@ -18,9 +19,13 @@ public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand,
         Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(command.VehicleId, command.UserId, cancellationToken);
 
         if (vehicle is null)
-        {
             throw new KeyNotFoundException($"Vehicle with id '{command.VehicleId}' was not found.");
-        }
+
+        bool duplicatePlate = await _vehicleRepository.ExistsByLicensePlateForOtherVehicleAsync(
+            command.Request.LicensePlate, command.UserId, command.VehicleId, cancellationToken);
+
+        if (duplicatePlate)
+            throw new DuplicateLicensePlateException();
 
         vehicle.Update(
             command.Request.Brand,
@@ -29,7 +34,8 @@ public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand,
             command.Request.Alias,
             vehicle.Photo,
             command.Request.Year,
-            command.Request.Mileage
+            command.Request.Mileage,
+            command.Request.Type
         );
 
         await _vehicleRepository.UpdateAsync(vehicle, cancellationToken);
@@ -41,10 +47,11 @@ public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand,
             Year: vehicle.Year,
             Mileage: vehicle.Mileage,
             Alias: vehicle.Alias,
-            LastUpdate: vehicle.LastModificationTime?.ToString("o") ?? string.Empty,
+            LastUpdate: vehicle.LastModificationTime?.ToString("o"),
             LicensePlate: vehicle.LicensePlate,
             Photo: vehicle.Photo,
-            Status: "available",
+            Status: vehicle.Status.ToString(),
+            Type: vehicle.Type.ToString(),
             NextAppointment: null
         );
     }

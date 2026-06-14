@@ -62,6 +62,12 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.Property(v => v.LastModificationTime)
             .HasColumnName("LastModificationTime");
 
+        builder.Property(v => v.Type)
+            .HasColumnName("Type")
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue(VehicleType.Car);
+
         builder.Property(v => v.Status)
             .HasColumnName("Status")
             .IsRequired()

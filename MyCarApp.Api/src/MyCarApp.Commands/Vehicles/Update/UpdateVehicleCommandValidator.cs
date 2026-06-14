@@ -29,5 +29,8 @@ public class UpdateVehicleCommandValidator : AbstractValidator<UpdateVehicleComm
 
         RuleFor(x => x.Request.Mileage)
             .GreaterThanOrEqualTo(0).WithMessage("Mileage must be zero or greater.");
+
+        RuleFor(x => x.Request.Type)
+            .IsInEnum().WithMessage("Invalid vehicle type.");
     }
 }
