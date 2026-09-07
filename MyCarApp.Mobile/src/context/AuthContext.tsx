@@ -9,7 +9,8 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (user: string, password: string) => Promise<boolean>;
+  register: (name: string, user: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -54,15 +55,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     initializeAuth();
   }, [authService]);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (user: string, password: string): Promise<boolean> => {
     setError(null);
-    
+
     try {
-      const user = await authService.login(email, password);
-      setUser(user);
+      const loggedUser = await authService.login(user, password);
+      setUser(loggedUser);
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+      return false;
+    }
+  };
+
+  const register = async (name: string, user: string, password: string): Promise<boolean> => {
+    setError(null);
+
+    try {
+      const newUser = await authService.register(name, user, password);
+      setUser(newUser);
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed');
       return false;
     }
   };
@@ -83,13 +97,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   };
 
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      isLoading, 
-      error, 
-      login, 
-      logout, 
-      clearError 
+    <AuthContext.Provider value={{
+      user,
+      isLoading,
+      error,
+      login,
+      register,
+      logout,
+      clearError
     }}>
       {children}
     </AuthContext.Provider>

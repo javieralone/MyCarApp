@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { ApiService, ApiResponse, ApiError } from '../services/apiService';
+import { ApiService, ApiError } from '../services/apiService';
 
 export interface UseApiReturn<T> {
   data: T | null;
@@ -11,7 +11,7 @@ export interface UseApiReturn<T> {
 
 export const useApi = <T>(
   apiService: ApiService,
-  apiCall: (api: ApiService, ...args: any[]) => Promise<ApiResponse<T>>
+  apiCall: (api: ApiService, ...args: any[]) => Promise<T>
 ): UseApiReturn<T> => {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -24,21 +24,10 @@ export const useApi = <T>(
 
       try {
         const response = await apiCall(apiService, ...args);
-        
-        if (response.success) {
-          setData(response.data);
-          return response.data;
-        } else {
-          const apiError: ApiError = {
-            message: response.message || 'API call failed',
-            code: 'API_ERROR',
-          };
-          setError(apiError);
-          return null;
-        }
+        setData(response);
+        return response;
       } catch (err) {
-        const apiError = err as ApiError;
-        setError(apiError);
+        setError(err as ApiError);
         return null;
       } finally {
         setLoading(false);
@@ -60,4 +49,4 @@ export const useApi = <T>(
     execute,
     reset,
   };
-}; 
+};

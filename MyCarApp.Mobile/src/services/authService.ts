@@ -2,7 +2,8 @@ import { User } from '../types';
 import { StorageService } from './storageService';
 
 export interface AuthService {
-  login(email: string, password: string): Promise<User>;
+  login(user: string, password: string): Promise<User>;
+  register(name: string, user: string, password: string): Promise<User>;
   logout(): Promise<void>;
   getCurrentUser(): Promise<User | null>;
   initializeAuth(): Promise<User | null>;
@@ -15,21 +16,34 @@ export class MockAuthService implements AuthService {
     this.storageService = storageService;
   }
 
-  async login(email: string, password: string): Promise<User> {
-    // Simulate API call delay
+  async login(user: string, password: string): Promise<User> {
     await new Promise(resolve => setTimeout(resolve, 100));
-    
-    const user: User = {
+
+    const loggedUser: User = {
       id: '1',
-      email,
+      email: user,
       name: 'John Doe',
     };
-    
-    // Save user and token to storage
-    await this.storageService.saveUser(user);
+
+    await this.storageService.saveUser(loggedUser);
     await this.storageService.saveAuthToken('mock_token_' + Date.now());
-    
-    return user;
+
+    return loggedUser;
+  }
+
+  async register(name: string, user: string, password: string): Promise<User> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const newUser: User = {
+      id: Date.now().toString(),
+      email: user,
+      name,
+    };
+
+    await this.storageService.saveUser(newUser);
+    await this.storageService.saveAuthToken('mock_token_' + Date.now());
+
+    return newUser;
   }
 
   async logout(): Promise<void> {

@@ -5,7 +5,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 
 export default function App(): React.JSX.Element {
   return (
-    <AuthProvider>
+    <AuthProvider useRealAuth={true}>
       <RootNavigator />
       <StatusBar style="auto" />
     </AuthProvider>

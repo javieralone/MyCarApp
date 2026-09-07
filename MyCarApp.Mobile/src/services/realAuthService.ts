@@ -3,14 +3,12 @@ import { AuthService } from './authService';
 import { ApiService } from './apiService';
 import { StorageService } from './storageService';
 
-interface LoginRequest {
+interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  userId: string;
+  name: string;
   email: string;
-  password: string;
-}
-
-interface LoginResponse {
-  user: User;
-  token: string;
 }
 
 export class RealAuthService implements AuthService {
@@ -22,80 +20,67 @@ export class RealAuthService implements AuthService {
     this.storageService = storageService;
   }
 
-  async login(email: string, password: string): Promise<User> {
+  async login(user: string, password: string): Promise<User> {
     try {
-      const response = await this.apiService.post<LoginResponse>('/auth/login', {
-        email,
-        password,
-      });
+      const response = await this.apiService.post<AuthResponse>('/login', { user, password });
 
-      if (response.success && response.data) {
-        const { user, token } = response.data;
-        
-        // Save user and token to storage
-        await this.storageService.saveUser(user);
-        await this.storageService.saveAuthToken(token);
-        
-        return user;
-      } else {
-        throw new Error(response.message || 'Login failed');
-      }
+      const user: User = { id: response.userId, email: response.email, name: response.name };
+
+      await this.storageService.saveUser(user);
+      await this.storageService.saveAuthToken(response.accessToken);
+      await this.storageService.saveRefreshToken(response.refreshToken);
+
+      return user;
     } catch (error) {
       console.error('Login error:', error);
       throw error;
     }
   }
 
+  async register(name: string, user: string, password: string): Promise<User> {
+    try {
+      const response = await this.apiService.post<AuthResponse>('/register', { name, email: user, password });
+
+      const user: User = { id: response.userId, email: response.email, name: response.name };
+
+      await this.storageService.saveUser(user);
+      await this.storageService.saveAuthToken(response.accessToken);
+      await this.storageService.saveRefreshToken(response.refreshToken);
+
+      return user;
+    } catch (error) {
+      console.error('Register error:', error);
+      throw error;
+    }
+  }
+
   async logout(): Promise<void> {
     try {
-      // Call logout endpoint if available
-      await this.apiService.post('/auth/logout');
+      const refreshToken = await this.storageService.getRefreshToken();
+      if (refreshToken) {
+        await this.apiService.post<void>('/login/revoke', { token: refreshToken });
+      }
     } catch (error) {
       console.error('Logout API error:', error);
-      // Continue with local logout even if API fails
     } finally {
-      // Clear local storage
       await this.storageService.removeUser();
       await this.storageService.removeAuthToken();
+      await this.storageService.removeRefreshToken();
     }
   }
 
   async getCurrentUser(): Promise<User | null> {
-    try {
-      // Try to get user from API to validate token
-      const response = await this.apiService.get<User>('/auth/me');
-      
-      if (response.success && response.data) {
-        // Update stored user data
-        await this.storageService.saveUser(response.data);
-        return response.data;
-      }
-      
-      return null;
-    } catch (error) {
-      console.error('Get current user error:', error);
-      // Fallback to stored user
-      return await this.storageService.getUser();
-    }
+    return await this.storageService.getUser();
   }
 
   async initializeAuth(): Promise<User | null> {
     const user = await this.storageService.getUser();
     const token = await this.storageService.getAuthToken();
-    
+
     if (user && token) {
-      // Validate token with server
-      try {
-        return await this.getCurrentUser();
-      } catch (error) {
-        console.error('Token validation failed:', error);
-        // Clear invalid data
-        await this.storageService.removeUser();
-        await this.storageService.removeAuthToken();
-        return null;
-      }
+      return user;
     }
-    
+
     return null;
   }
-} 
+}

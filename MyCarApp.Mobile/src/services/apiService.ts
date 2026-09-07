@@ -1,10 +1,10 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { StorageService } from './storageService';
 
-export interface ApiResponse<T = any> {
-  data: T;
-  message?: string;
-  success: boolean;
+export interface ApiError {
+  message: string;
+  code?: string;
+  details?: any;
 }
 
 export interface ApiError {
@@ -79,45 +79,45 @@ export class ApiService {
     }
   }
 
-  async get<T>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
+  async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     try {
-      const response = await this.api.get<ApiResponse<T>>(url, config);
+      const response = await this.api.get<T>(url, config);
       return response.data;
     } catch (error) {
       throw this.handleApiError(error);
     }
   }
 
-  async post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
+  async post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
     try {
-      const response = await this.api.post<ApiResponse<T>>(url, data, config);
+      const response = await this.api.post<T>(url, data, config);
       return response.data;
     } catch (error) {
       throw this.handleApiError(error);
     }
   }
 
-  async put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
+  async put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
     try {
-      const response = await this.api.put<ApiResponse<T>>(url, data, config);
+      const response = await this.api.put<T>(url, data, config);
       return response.data;
     } catch (error) {
       throw this.handleApiError(error);
     }
   }
 
-  async delete<T>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
+  async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     try {
-      const response = await this.api.delete<ApiResponse<T>>(url, config);
+      const response = await this.api.delete<T>(url, config);
       return response.data;
     } catch (error) {
       throw this.handleApiError(error);
     }
   }
 
-  async patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<ApiResponse<T>> {
+  async patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
     try {
-      const response = await this.api.patch<ApiResponse<T>>(url, data, config);
+      const response = await this.api.patch<T>(url, data, config);
       return response.data;
     } catch (error) {
       throw this.handleApiError(error);

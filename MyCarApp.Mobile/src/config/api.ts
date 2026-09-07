@@ -3,7 +3,7 @@ import { AsyncStorageService } from '../services/storageService';
 
 // API Configuration
 export const API_CONFIG = {
-  BASE_URL: 'https://api.mycarapp.com', // Replace with your actual API URL
+  BASE_URL: 'http://192.168.0.141:54287/api/v1',
   TIMEOUT: 10000,
   RETRY_ATTEMPTS: 3,
 } as const;

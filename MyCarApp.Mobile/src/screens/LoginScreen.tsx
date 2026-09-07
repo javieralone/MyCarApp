@@ -10,21 +10,27 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { useAuth } from '../context/AuthContext';
+import { AuthStackParamList } from '../types/navigation';
+
+type LoginNavigationProp = StackNavigationProp<AuthStackParamList, 'Login'>;
 
 const LoginScreen = (): React.JSX.Element => {
-  const [email, setEmail] = useState<string>('');
+  const [user, setUser] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const { login, isLoading } = useAuth();
+  const navigation = useNavigation<LoginNavigationProp>();
 
   const handleLogin = async (): Promise<void> => {
-    if (!email || !password) {
+    if (!user || !password) {
       Alert.alert('Error', 'Please complete all fields');
       return;
     }
 
     try {
-      const success = await login(email, password);
+      const success = await login(user, password);
       if (!success) {
         Alert.alert('Error', 'An error occurred while logging in');
       }
@@ -47,12 +53,12 @@ const LoginScreen = (): React.JSX.Element => {
           
           <View style={styles.form}>
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Email</Text>
+              <Text style={styles.label}>User</Text>
               <TextInput
                 style={styles.input}
-                placeholder="your@email.com"
-                value={email}
-                onChangeText={setEmail}
+                placeholder="username"
+                value={user}
+                onChangeText={setUser}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -88,7 +94,7 @@ const LoginScreen = (): React.JSX.Element => {
           
           <View style={styles.footer}>
             <Text style={styles.footerText}>Don't have an account? </Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
               <Text style={styles.signUpText}>Sign Up</Text>
             </TouchableOpacity>
           </View>

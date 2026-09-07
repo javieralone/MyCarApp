@@ -6,6 +6,7 @@ import { Car, RepairHistory, FindWorkshopFormData, WorkshopSearchResult } from '
 // Auth Stack
 export type AuthStackParamList = {
   Login: undefined;
+  Register: undefined;
 };
 
 // Main App Stack
