@@ -3,13 +3,13 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainStackNavigationProp } from '../types/navigation';
 import { FindWorkshopFormData, Car, WorkshopSearchResult } from '../types';
 import HeaderBar from '../components/HeaderBar';

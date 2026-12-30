@@ -24,13 +24,13 @@ export class RealAuthService implements AuthService {
     try {
       const response = await this.apiService.post<AuthResponse>('/login', { user, password });
 
-      const user: User = { id: response.userId, email: response.email, name: response.name };
+      const loggedUser: User = { id: response.userId, email: response.email, name: response.name };
 
-      await this.storageService.saveUser(user);
+      await this.storageService.saveUser(loggedUser);
       await this.storageService.saveAuthToken(response.accessToken);
       await this.storageService.saveRefreshToken(response.refreshToken);
 
-      return user;
+      return loggedUser;
     } catch (error) {
       console.error('Login error:', error);
       throw error;
@@ -41,13 +41,13 @@ export class RealAuthService implements AuthService {
     try {
       const response = await this.apiService.post<AuthResponse>('/register', { name, email: user, password });
 
-      const user: User = { id: response.userId, email: response.email, name: response.name };
+      const registeredUser: User = { id: response.userId, email: response.email, name: response.name };
 
-      await this.storageService.saveUser(user);
+      await this.storageService.saveUser(registeredUser);
       await this.storageService.saveAuthToken(response.accessToken);
       await this.storageService.saveRefreshToken(response.refreshToken);
 
-      return user;
+      return registeredUser;
     } catch (error) {
       console.error('Register error:', error);
       throw error;

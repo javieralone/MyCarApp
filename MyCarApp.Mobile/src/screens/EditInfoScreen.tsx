@@ -3,12 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainStackNavigationProp, MainStackRouteProp } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
 import HeaderBar from '../components/HeaderBar';

@@ -3,12 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableWithoutFeedback,
   ScrollView,
   Alert,
   RefreshControl,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useUserMenu } from '../hooks/useUserMenu';
 import { createActionButtons } from '../constants/actionButtons';
