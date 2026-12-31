@@ -47,6 +47,8 @@ public class AccountTypeAuthenticationShould
 
         Assert.Equal("Customer", customer.UserType);
         Assert.Equal("Workshop", workshop.UserType);
+        Assert.Equal("en", customer.PreferredLanguage);
+        Assert.False(customer.DarkMode);
         await users.Received(1).GetByEmailAndTypeAsync(
             "same@example.com", UserType.Customer, Arg.Any<CancellationToken>());
         await users.Received(1).GetByEmailAndTypeAsync(
@@ -79,6 +81,8 @@ public class AccountTypeAuthenticationShould
             CancellationToken.None);
 
         Assert.Equal("Workshop", response.UserType);
+        Assert.Equal("en", response.PreferredLanguage);
+        Assert.False(response.DarkMode);
         await users.Received(1).GetByEmailAndTypeAsync(
             "same@example.com", UserType.Workshop, Arg.Any<CancellationToken>());
         await refreshTokens.Received(1).AddAsync(

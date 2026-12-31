@@ -12,7 +12,7 @@ public class GetUserProfileQueryHandler : IRequestHandler<GetUserProfileQuery, U
     public async Task<UserProfileResponse> Handle(GetUserProfileQuery request, CancellationToken cancellationToken)
     {
         const string sql = @"
-            SELECT Id, Name, Email, UserType
+            SELECT Id, Name, Email, UserType, PhoneNumber, PreferredLanguage, DarkMode
             FROM Users
             WHERE Id = @UserId AND IsDeleted = 0";
 
@@ -28,8 +28,18 @@ public class GetUserProfileQueryHandler : IRequestHandler<GetUserProfileQuery, U
             Id: row.Id.ToString(),
             Name: row.Name,
             Email: row.Email,
-            UserType: row.UserType);
+            UserType: row.UserType,
+            PhoneNumber: row.PhoneNumber,
+            PreferredLanguage: row.PreferredLanguage,
+            DarkMode: row.DarkMode);
     }
 
-    private record UserRow(Guid Id, string Name, string Email, string UserType);
+    private record UserRow(
+        Guid Id,
+        string Name,
+        string Email,
+        string UserType,
+        string? PhoneNumber,
+        string PreferredLanguage,
+        bool DarkMode);
 }

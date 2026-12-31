@@ -10,6 +10,7 @@ interface HeaderBarProps {
   title: string;
   onBackPress?: () => void;
   showBackButton?: boolean;
+  backLabel?: string;
   rightComponent?: React.ReactNode;
   onMenuPress?: () => void;
   showMenuButton?: boolean;
@@ -19,6 +20,7 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
   title, 
   onBackPress, 
   showBackButton = true,
+  backLabel = 'Back',
   rightComponent,
   onMenuPress,
   showMenuButton = false
@@ -28,7 +30,7 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
       <View style={TopBarStyles.leftSection}>
         {showBackButton && onBackPress && (
           <TouchableOpacity onPress={onBackPress}>
-            <Text style={TopBarStyles.backButton}>← Back</Text>
+            <Text style={TopBarStyles.backButton}>← {backLabel}</Text>
           </TouchableOpacity>
         )}
       </View>

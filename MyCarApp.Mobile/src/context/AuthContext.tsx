@@ -5,11 +5,13 @@ import { RealAuthService } from '../services/realAuthService';
 import { AsyncStorageService } from '../services/storageService';
 import { createApiService } from '../config/api';
 import { subscribeToAuthExpiration } from '../services/apiService';
+import i18n from '../localization/i18n';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   error: string | null;
+  updateUser: (user: User) => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
@@ -32,6 +34,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void i18n.changeLanguage(user?.preferredLanguage ?? 'en');
+  }, [user?.preferredLanguage]);
 
   useEffect(() => subscribeToAuthExpiration(() => {
     setUser(null);
@@ -106,11 +112,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     setError(null);
   };
 
+  const updateUser = async (updatedUser: User): Promise<void> => {
+    await new AsyncStorageService().saveUser(updatedUser);
+    setUser(updatedUser);
+  };
+
   return (
     <AuthContext.Provider value={{
       user,
       isLoading,
       error,
+      updateUser,
       login,
       register,
       logout,

@@ -51,7 +51,14 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
         string refreshToken = await GenerateAndPersistRefreshToken(user.Id, cancellationToken);
 
         return new RegisterCommandResponse(
-            accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email, user.UserType.ToString());
+            accessToken,
+            refreshToken,
+            user.Id.ToString(),
+            user.Name,
+            user.Email,
+            user.UserType.ToString(),
+            user.PreferredLanguage,
+            user.DarkMode);
     }
 
     private string GenerateAccessToken(string userId, string email, UserType userType)

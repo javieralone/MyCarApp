@@ -1,4 +1,4 @@
-import { User, UserType } from '../types';
+import { AppLanguage, User, UserType } from '../types';
 import { AuthService } from './authService';
 import { ApiService } from './apiService';
 import { StorageService } from './storageService';
@@ -10,6 +10,8 @@ interface AuthResponse {
   name: string;
   email: string;
   userType: UserType;
+  preferredLanguage: AppLanguage;
+  darkMode: boolean;
 }
 
 interface UserProfileResponse {
@@ -17,6 +19,9 @@ interface UserProfileResponse {
   name: string;
   email: string;
   userType: UserType;
+  phoneNumber?: string | null;
+  preferredLanguage: AppLanguage;
+  darkMode: boolean;
 }
 
 export class RealAuthService implements AuthService {
@@ -43,6 +48,8 @@ export class RealAuthService implements AuthService {
         email: response.email,
         name: response.name,
         userType: response.userType,
+        preferredLanguage: response.preferredLanguage,
+        darkMode: response.darkMode,
       };
 
       await this.storageService.saveUser(loggedUser);
@@ -70,6 +77,8 @@ export class RealAuthService implements AuthService {
         email: response.email,
         name: response.name,
         userType: response.userType,
+        preferredLanguage: response.preferredLanguage,
+        darkMode: response.darkMode,
       };
 
       await this.storageService.saveUser(registeredUser);
@@ -116,6 +125,9 @@ export class RealAuthService implements AuthService {
       name: profile.name,
       email: profile.email,
       userType: profile.userType,
+      phoneNumber: profile.phoneNumber ?? null,
+      preferredLanguage: profile.preferredLanguage,
+      darkMode: profile.darkMode,
     };
     await this.storageService.saveUser(currentUser);
     return currentUser;

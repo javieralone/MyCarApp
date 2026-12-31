@@ -2,18 +2,21 @@
 
 A React Native mobile application built with Expo for vehicle management, maintenance tracking, and workshop discovery.
 
-## 🚨 **IMPORTANT: ENGLISH-ONLY POLICY**
+## 🚨 **IMPORTANT: CODE LANGUAGE POLICY**
 
-**All code, comments, variable names, function names, UI text, and documentation MUST be written in English.**
+**All identifiers, comments, and developer documentation MUST be written in English. User-facing UI text belongs in localization resources instead of being hard-coded in screens.**
 
 - ✅ **Correct**: `handleCarPress`, `userName`, "Add Car", "Welcome back!"
-- ❌ **Incorrect**: `manejarCoche`, `nombreUsuario`, "Agregar Auto", "¡Bienvenido!"
+- ✅ **Correct localized UI**: add English and Spanish values to the translation resources
+- ❌ **Incorrect**: `manejarCoche`, `nombreUsuario`, hard-coded user-facing text in screen components
 
 This policy ensures:
 - Code consistency across the team
 - Better maintainability
 - Easier onboarding for new developers
 - Standard industry practices
+
+The app's default language is English; Spanish is also available. Language and dark-mode preferences are stored with the signed-in account.
 
 ## 📋 Table of Contents
 

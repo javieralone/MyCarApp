@@ -6,4 +6,6 @@ public record RegisterCommandResponse(
     string UserId,
     string Name,
     string Email,
-    string UserType);
+    string UserType,
+    string PreferredLanguage,
+    bool DarkMode);

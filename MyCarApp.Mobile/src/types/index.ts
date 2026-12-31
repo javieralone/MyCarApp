@@ -1,10 +1,14 @@
 export type UserType = 'Customer' | 'Workshop' | 'Shop';
+export type AppLanguage = 'en' | 'es';
 
 export interface User {
   id: string;
   email: string;
   name: string;
   userType?: UserType;
+  phoneNumber?: string | null;
+  preferredLanguage?: AppLanguage;
+  darkMode?: boolean;
 }
 
 export interface MenuItem {

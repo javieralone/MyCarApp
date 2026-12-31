@@ -57,6 +57,7 @@ public class ApiEndpointsShould : IClassFixture<CustomWebApplicationFactory<Star
         yield return Endpoint(HttpMethod.Patch, $"/api/v1/notifications/{Id}/read", HttpStatusCode.NoContent);
         yield return Endpoint(HttpMethod.Patch, "/api/v1/notifications/read-all", HttpStatusCode.NoContent);
         yield return Endpoint(HttpMethod.Get, "/api/v1/users/me", HttpStatusCode.OK);
+        yield return Endpoint(HttpMethod.Put, "/api/v1/users/me", HttpStatusCode.OK, "{\"name\":\"Updated Name\",\"phoneNumber\":\"+54 11 1234 5678\",\"preferredLanguage\":\"es\",\"darkMode\":true}");
         yield return Endpoint(HttpMethod.Get, "/api/v1/workshops/me", HttpStatusCode.NoContent);
 
         yield return Endpoint(HttpMethod.Get, "/api/v1/workshops/service-types", HttpStatusCode.OK);
@@ -90,6 +91,7 @@ public class ApiEndpointsShould : IClassFixture<CustomWebApplicationFactory<Star
         yield return Endpoint(HttpMethod.Patch, "/api/v1/notifications/read-all", HttpStatusCode.Unauthorized);
         yield return Endpoint(HttpMethod.Get, "/api/v1/notifications", HttpStatusCode.Unauthorized);
         yield return Endpoint(HttpMethod.Get, "/api/v1/users/me", HttpStatusCode.Unauthorized);
+        yield return Endpoint(HttpMethod.Put, "/api/v1/users/me", HttpStatusCode.Unauthorized, "{\"name\":\"Updated Name\"}");
         yield return Endpoint(HttpMethod.Post, $"/api/v1/transfers/{Id}/accept", HttpStatusCode.Unauthorized, "{}");
         yield return Endpoint(HttpMethod.Delete, $"/api/v1/transfers/{Id}", HttpStatusCode.Unauthorized);
         yield return Endpoint(HttpMethod.Post, $"/api/v1/transfers/{Id}/reject", HttpStatusCode.Unauthorized);

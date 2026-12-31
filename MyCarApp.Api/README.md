@@ -77,3 +77,10 @@ The MyCarApp Taller mobile app uses the authenticated workshop routes below. A w
 - `POST /api/v1/workshops/me/vehicles/{vehicleId}/repairs` — add a repair as multipart form data; `invoiceImage` is an optional JPEG, PNG, or WebP image (maximum 5 MB).
 
 Apply the `AddWorkshopVehicleIntake` and `AddUserTypes` EF Core migrations before using these routes.
+
+## Customer profile API
+
+- `GET /api/v1/users/me` returns the authenticated user's ID, name, registration email, account type, optional phone number, preferred language, and dark-mode preference.
+- `PUT /api/v1/users/me` updates the authenticated user's required `name`, optional `phoneNumber`, `preferredLanguage` (`en` or `es`), and `darkMode`; the email and ID are never accepted from the request.
+
+Apply the `AddUserProfilePhoneNumber` and `AddUserProfilePreferences` EF Core migrations before using profile updates.

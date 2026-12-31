@@ -4,5 +4,8 @@ public record UserProfileResponse(
     string Id,
     string Name,
     string Email,
-    string UserType
+    string UserType,
+    string? PhoneNumber,
+    string PreferredLanguage,
+    bool DarkMode
 );
