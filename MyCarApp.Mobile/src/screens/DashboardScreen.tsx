@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -31,6 +32,8 @@ interface DashboardScreenProps {
 
 const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
   const { user, isLoading: authLoading, error: authError, clearError } = useAuth();
+  const { t } = useTranslation();
+  const darkMode = user?.darkMode ?? false;
   const { 
     isMenuVisible, 
     toggleMenu, 
@@ -89,8 +92,8 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
           ? error.message
           : typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
             ? error.message
-            : 'Failed to delete car. Please try again.';
-      Alert.alert('Error', message);
+            : t('dashboard.deleteCarError');
+      Alert.alert(t('common.error'), message);
     }
   };
 
@@ -104,8 +107,8 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       setCarsError(null);
       const carsData = await CarService.getAllCars();
       setCars(carsData);
-    } catch (error) {
-      setCarsError('Failed to load cars. Please try again.');
+    } catch {
+      setCarsError(t('dashboard.loadCarsError'));
     } finally {
       if (isRefreshing) {
         setRefreshing(false);
@@ -124,41 +127,49 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       const unreadCountData = await NotificationService.getUnreadCount();
       setUnreadCount(unreadCountData);
     } catch (error) {
-      setNotificationsError(error instanceof Error ? error.message : 'Failed to load notifications');
+      setNotificationsError(
+        error instanceof Error ? error.message : t('dashboard.notificationsError'),
+      );
     }
   };
 
   const handleNotificationPress = (notification: Notification) => {
     if (notification.type === 'transfer' && notification.transferId) {
       Alert.alert(
-        'Vehicle transfer request',
+        t('dashboard.transferRequest'),
         notification.message,
         [
           {
-            text: 'Reject',
+            text: t('dashboard.reject'),
             style: 'destructive',
             onPress: async () => {
               try {
                 await TransferService.rejectTransfer(notification.transferId!);
                 await loadNotifications();
               } catch (error) {
-                Alert.alert('Error', error instanceof Error ? error.message : 'Could not reject transfer');
+                Alert.alert(
+                  t('common.error'),
+                  error instanceof Error ? error.message : t('dashboard.couldNotReject'),
+                );
               }
             },
           },
           {
-            text: 'Accept',
+            text: t('dashboard.accept'),
             onPress: async () => {
               try {
                 await TransferService.acceptTransfer(notification.transferId!);
                 await Promise.all([loadNotifications(), loadCars(true)]);
-                Alert.alert('Transfer accepted', 'The vehicle is now in your garage.');
+                Alert.alert(t('dashboard.transferAccepted'), t('dashboard.vehicleInGarage'));
               } catch (error) {
-                Alert.alert('Error', error instanceof Error ? error.message : 'Could not accept transfer');
+                Alert.alert(
+                  t('common.error'),
+                  error instanceof Error ? error.message : t('dashboard.couldNotAccept'),
+                );
               }
             },
           },
-          { text: 'Cancel', style: 'cancel' },
+          { text: t('common.cancel'), style: 'cancel' },
         ],
       );
     }
@@ -172,7 +183,9 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (error) {
-      setNotificationsError(error instanceof Error ? error.message : 'Failed to mark notification as read');
+      setNotificationsError(
+        error instanceof Error ? error.message : t('dashboard.markReadError'),
+      );
     }
   };
 
@@ -184,7 +197,9 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       );
       setUnreadCount(0);
     } catch (error) {
-      setNotificationsError(error instanceof Error ? error.message : 'Failed to mark notifications as read');
+      setNotificationsError(
+        error instanceof Error ? error.message : t('dashboard.markAllReadError'),
+      );
     }
   };
 
@@ -214,55 +229,71 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
   const customMenuItems = [
     {
       id: 'profile',
-      label: 'Profile',
+      label: t('dashboard.profile'),
       icon: '👤',
       onPress: handleProfilePress,
     },
-    ...menuItems, // Include the logout item from useUserMenu
+    ...menuItems.map(item => ({
+      ...item,
+      label: item.id === 'logout' ? t('dashboard.logout') : item.label,
+    })),
   ];
 
   // Show loading if auth is loading
   if (authLoading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <LoadingSpinner size="large" />
+      <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
+        <LoadingSpinner size="large" color={darkMode ? '#f3f4f6' : undefined} />
       </SafeAreaView>
     );
   }
 
   return (
     <TouchableWithoutFeedback onPress={handleOutsidePress}>
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
         {/* Error Messages */}
         {authError ? (
           <ErrorMessage 
             message={authError} 
             onDismiss={clearError}
+            darkMode={darkMode}
+            dismissLabel={t('common.dismiss')}
           />
         ) : null}
         {menuError ? (
           <ErrorMessage 
             message={menuError} 
             onDismiss={clearMenuError}
+            darkMode={darkMode}
+            dismissLabel={t('common.dismiss')}
           />
         ) : null}
         {carsError ? (
           <ErrorMessage 
             message={carsError} 
             onDismiss={() => setCarsError(null)}
+            darkMode={darkMode}
+            dismissLabel={t('common.dismiss')}
           />
         ) : null}
         {notificationsError ? (
           <ErrorMessage
             message={notificationsError}
             onDismiss={() => setNotificationsError(null)}
+            darkMode={darkMode}
+            dismissLabel={t('common.dismiss')}
           />
         ) : null}
 
-        <TopBar userName={user?.name || 'User'} onAvatarPress={toggleMenu}>
+        <TopBar
+          userName={user?.name || t('dashboard.user')}
+          onAvatarPress={toggleMenu}
+          darkMode={darkMode}
+        >
           <UserMenu 
             isVisible={isMenuVisible} 
             menuItems={customMenuItems} 
+            darkMode={darkMode}
           />
         </TopBar>
 
@@ -270,16 +301,24 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
           style={styles.scrollView} 
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => loadCars(true)} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadCars(true)}
+              tintColor={darkMode ? '#93c5fd' : '#007AFF'}
+              colors={[darkMode ? '#93c5fd' : '#007AFF']}
+              progressBackgroundColor={darkMode ? '#1f2937' : '#fff'}
+            />
           }
         >
           <View style={styles.content}>
             {/* Welcome Section - Only show when no cars */}
             {cars.length === 0 && !isLoadingCars ? (
               <View style={styles.welcomeSection}>
-                <Text style={styles.welcomeTitle}>Welcome back!</Text>
-                <Text style={styles.welcomeSubtitle}>
-                  Manage your cars and track maintenance
+                <Text style={[styles.welcomeTitle, darkMode && styles.darkPrimaryText]}>
+                  {t('dashboard.welcomeTitle')}
+                </Text>
+                <Text style={[styles.welcomeSubtitle, darkMode && styles.darkSecondaryText]}>
+                  {t('dashboard.welcomeSubtitle')}
                 </Text>
               </View>
             ) : null}
@@ -287,22 +326,28 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
             {/* Cars Section */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Your Cars</Text>
+                <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
+                  {t('dashboard.carsTitle')}
+                </Text>
                 {cars.length > 0 ? (
-                  <Text style={styles.carCount}>{cars.length} car{cars.length !== 1 ? 's' : ''}</Text>
+                  <Text style={[styles.carCount, darkMode && styles.darkSecondaryText]}>
+                    {t('dashboard.carCount', { count: cars.length })}
+                  </Text>
                 ) : null}
               </View>
 
               {isLoadingCars ? (
                 <View style={styles.loadingContainer}>
-                  <LoadingSpinner />
+                  <LoadingSpinner color={darkMode ? '#f3f4f6' : undefined} />
                 </View>
               ) : cars.length === 0 ? (
-                <View style={styles.emptyState}>
+                <View style={[styles.emptyState, darkMode && styles.darkEmptyState]}>
                   <Text style={styles.emptyStateIcon}>🚗</Text>
-                  <Text style={styles.emptyStateTitle}>No cars yet</Text>
-                  <Text style={styles.emptyStateSubtitle}>
-                    Add your first car to get started
+                  <Text style={[styles.emptyStateTitle, darkMode && styles.darkPrimaryText]}>
+                    {t('dashboard.noCars')}
+                  </Text>
+                  <Text style={[styles.emptyStateSubtitle, darkMode && styles.darkSecondaryText]}>
+                    {t('dashboard.addFirstCar')}
                   </Text>
                 </View>
               ) : (
@@ -313,13 +358,14 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
                       car={car}
                       onDelete={handleDeleteCar}
                       onPress={() => handleCarPress(car)}
+                      darkMode={darkMode}
                     />
                   ))}
                 </View>
               )}
             </View>
 
-            {menuLoading && <LoadingSpinner />}
+            {menuLoading && <LoadingSpinner color={darkMode ? '#f3f4f6' : undefined} />}
           </View>
         </ScrollView>
 
@@ -330,8 +376,9 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
               icon={button.icon}
               onPress={button.onPress}
               size={button.size}
-              color={button.color}
+              color={darkMode && button.size === 'small' ? '#f3f4f6' : button.color}
               badge={button.badge}
+              darkMode={darkMode}
             />
           ))}
         </View>
@@ -343,6 +390,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
           onNotificationPress={handleNotificationPress}
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
+          darkMode={darkMode}
         />
       </SafeAreaView>
     </TouchableWithoutFeedback>
@@ -353,6 +401,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  darkContainer: {
+    backgroundColor: '#111827',
   },
   scrollView: {
     flex: 1,
@@ -370,10 +421,16 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     marginBottom: 8,
   },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
   welcomeSubtitle: {
     fontSize: 16,
     color: '#666',
     lineHeight: 22,
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   section: {
     marginBottom: 32,
@@ -400,6 +457,13 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: 'center',
     paddingVertical: 60,
+  },
+  darkEmptyState: {
+    backgroundColor: '#1f2937',
+    borderRadius: 16,
+    borderColor: '#374151',
+    borderWidth: 1,
+    paddingHorizontal: 16,
   },
   emptyStateIcon: {
     fontSize: 64,

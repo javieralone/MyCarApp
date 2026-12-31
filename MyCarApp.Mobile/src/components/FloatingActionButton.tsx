@@ -14,25 +14,26 @@ const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
   color = '#333',
   backgroundColor,
   badge,
+  darkMode = false,
 }) => {
   const buttonStyle = size === 'large' ? styles.fabLarge : styles.fab;
   const iconStyle = size === 'large' ? styles.fabIconLarge : styles.fabIcon;
 
   // Determine background color based on button type
-  let bgColor = '#E0E0E0'; // Default gray
+  let bgColor = darkMode ? '#374151' : '#E0E0E0';
   if (backgroundColor) {
     bgColor = backgroundColor;
   } else if (size === 'large') {
-    bgColor = '#007AFF'; // Blue for plus button
+    bgColor = '#007AFF';
   } else {
-    bgColor = '#fff'; // White for bell and wrench
+    bgColor = darkMode ? '#374151' : '#fff';
   }
 
   return (
     <TouchableOpacity style={[buttonStyle, { backgroundColor: bgColor }]} onPress={onPress}>
       <Text style={[iconStyle, { color }]}>{icon}</Text>
       {badge && badge > 0 ? (
-        <View style={styles.badge}>
+        <View style={[styles.badge, darkMode && styles.darkBadge]}>
           <Text style={styles.badgeText}>
             {badge > 99 ? '99+' : badge.toString()}
           </Text>
@@ -97,6 +98,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     borderWidth: 2,
     borderColor: '#fff',
+  },
+  darkBadge: {
+    borderColor: '#1f2937',
   },
   badgeText: {
     color: '#fff',

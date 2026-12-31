@@ -8,6 +8,7 @@ import {
   ScrollView,
   TouchableWithoutFeedback,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Notification } from '../types';
 
 interface NotificationModalProps {
@@ -17,6 +18,7 @@ interface NotificationModalProps {
   onNotificationPress?: (notification: Notification) => void;
   onMarkAsRead?: (notificationId: string) => void;
   onMarkAllAsRead?: () => void;
+  darkMode?: boolean;
 }
 
 const NotificationModal: React.FC<NotificationModalProps> = ({
@@ -26,7 +28,10 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
   onNotificationPress,
   onMarkAsRead,
   onMarkAllAsRead,
+  darkMode = false,
 }) => {
+  const { t, i18n } = useTranslation();
+
   const getNotificationIcon = (type: Notification['type']) => {
     switch (type) {
       case 'reminder':
@@ -59,21 +64,21 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
     }
   };
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return 'Recently';
+  const formatDate = (dateString?: string): string => {
+    if (!dateString) return t('notifications.recent');
     const date = new Date(dateString);
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - date.getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     if (diffDays === 1) {
-      return 'Yesterday';
+      return t('notifications.yesterday');
     } else if (diffDays === 0) {
-      return 'Today';
+      return t('notifications.today');
     } else if (diffDays < 7) {
-      return `${diffDays} days ago`;
+      return t('notifications.daysAgo', { count: diffDays });
     } else {
-      return date.toLocaleDateString();
+      return date.toLocaleDateString(i18n.resolvedLanguage);
     }
   };
 
@@ -98,24 +103,26 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback onPress={() => {}}>
-            <View style={styles.modalContent}>
+            <View style={[styles.modalContent, darkMode && styles.darkModalContent]}>
               {/* Notification Counter Bubble */}
               {unreadCount > 0 ? (
-                <View style={styles.counterBubble}>
+                <View style={[styles.counterBubble, darkMode && styles.darkCounterBubble]}>
                   <Text style={styles.counterText}>{unreadCount}</Text>
                 </View>
               ) : null}
               
-              <View style={styles.header}>
-                <Text style={styles.title}>Notifications</Text>
+              <View style={[styles.header, darkMode && styles.darkHeader]}>
+                <Text style={[styles.title, darkMode && styles.darkPrimaryText]}>
+                  {t('notifications.title')}
+                </Text>
                 <View style={styles.headerActions}>
                   {unreadCount > 0 && onMarkAllAsRead ? (
                     <TouchableOpacity style={styles.markAllButton} onPress={onMarkAllAsRead}>
-                      <Text style={styles.markAllButtonText}>Mark all as read</Text>
+                      <Text style={styles.markAllButtonText}>{t('notifications.markAllRead')}</Text>
                     </TouchableOpacity>
                   ) : null}
                   <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                    <Text style={styles.closeButtonText}>✕</Text>
+                    <Text style={[styles.closeButtonText, darkMode && styles.darkSecondaryText]}>✕</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -124,9 +131,11 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
                 {notifications.length === 0 ? (
                   <View style={styles.emptyState}>
                     <Text style={styles.emptyIcon}>🔔</Text>
-                    <Text style={styles.emptyTitle}>No notifications</Text>
-                    <Text style={styles.emptySubtitle}>
-                      You're all caught up! Check back later for updates.
+                    <Text style={[styles.emptyTitle, darkMode && styles.darkPrimaryText]}>
+                      {t('notifications.noNotifications')}
+                    </Text>
+                    <Text style={[styles.emptySubtitle, darkMode && styles.darkSecondaryText]}>
+                      {t('notifications.caughtUp')}
                     </Text>
                   </View>
                 ) : (
@@ -135,32 +144,34 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
                       key={notification.id}
                       style={[
                         styles.notificationItem,
+                        darkMode && styles.darkNotificationItem,
                         !notification.isRead && styles.unreadItem,
+                        !notification.isRead && darkMode && styles.darkUnreadItem,
                       ]}
                       onPress={() => handleNotificationPress(notification)}
                       activeOpacity={0.7}
                     >
                       <View style={styles.notificationHeader}>
-                        <View style={styles.notificationIcon}>
+                        <View style={[styles.notificationIcon, darkMode && styles.darkNotificationIcon]}>
                           <Text style={styles.iconText}>
                             {getNotificationIcon(notification.type)}
                           </Text>
                         </View>
                         <View style={styles.notificationContent}>
-                          <Text style={styles.notificationTitle}>
+                          <Text style={[styles.notificationTitle, darkMode && styles.darkPrimaryText]}>
                             {notification.title}
                           </Text>
-                          <Text style={styles.notificationMessage} numberOfLines={2}>
+                          <Text style={[styles.notificationMessage, darkMode && styles.darkSecondaryText]} numberOfLines={2}>
                             {notification.message}
                           </Text>
                           {notification.carName ? (
-                            <Text style={styles.carName}>
+                            <Text style={[styles.carName, darkMode && styles.darkCarName]}>
                               {notification.carName}
                             </Text>
                           ) : null}
                         </View>
                         <View style={styles.notificationMeta}>
-                          <Text style={styles.notificationDate}>
+                          <Text style={[styles.notificationDate, darkMode && styles.darkDateText]}>
                             {formatDate(notification.date)}
                           </Text>
                           {!notification.isRead ? (
@@ -205,6 +216,9 @@ const styles = StyleSheet.create({
     elevation: 10,
     position: 'relative', // Added for counter bubble positioning
   },
+  darkModalContent: {
+    backgroundColor: '#111827',
+  },
   counterBubble: {
     position: 'absolute',
     top: 0,
@@ -228,6 +242,9 @@ const styles = StyleSheet.create({
     elevation: 5,
     zIndex: 1000,
   },
+  darkCounterBubble: {
+    borderColor: '#111827',
+  },
   counterText: {
     color: '#fff',
     fontSize: 16,
@@ -245,6 +262,9 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
+  darkHeader: {
+    borderBottomColor: '#374151',
+  },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -254,6 +274,12 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#1a1a1a',
+  },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   badge: {
     backgroundColor: '#ef4444',
@@ -321,8 +347,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
   },
+  darkNotificationItem: {
+    borderBottomColor: '#374151',
+  },
   unreadItem: {
     backgroundColor: '#f8fafc',
+  },
+  darkUnreadItem: {
+    backgroundColor: '#1f2937',
   },
   notificationHeader: {
     flexDirection: 'row',
@@ -336,6 +368,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
+  },
+  darkNotificationIcon: {
+    backgroundColor: '#374151',
   },
   iconText: {
     fontSize: 16,
@@ -361,6 +396,9 @@ const styles = StyleSheet.create({
     color: '#3b82f6',
     fontWeight: '500',
   },
+  darkCarName: {
+    color: '#60a5fa',
+  },
   notificationMeta: {
     alignItems: 'flex-end',
   },
@@ -368,6 +406,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#999',
     marginBottom: 4,
+  },
+  darkDateText: {
+    color: '#9ca3af',
   },
   unreadDot: {
     width: 8,

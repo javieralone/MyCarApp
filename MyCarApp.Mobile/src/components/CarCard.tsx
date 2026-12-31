@@ -7,23 +7,28 @@ import {
   Image,
   Alert,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Car } from '../types';
 
 interface CarCardProps {
   car: Car;
   onDelete: (carId: string) => void;
   onPress?: () => void;
+  darkMode?: boolean;
 }
 
-const CarCard: React.FC<CarCardProps> = ({ car, onDelete, onPress }) => {
+const CarCard: React.FC<CarCardProps> = ({ car, onDelete, onPress, darkMode = false }) => {
+  const { t, i18n } = useTranslation();
+
   const handleDelete = () => {
+    const carName = `${car.brand} ${car.model}`;
     Alert.alert(
-      'Delete Car',
-      `Are you sure you want to delete ${car.brand} ${car.model}?`,
+      t('carCard.deleteTitle'),
+      t('carCard.deleteConfirmation', { carName }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         { 
-          text: 'Delete', 
+          text: t('carCard.delete'),
           style: 'destructive',
           onPress: () => onDelete(car.guid)
         },
@@ -31,40 +36,48 @@ const CarCard: React.FC<CarCardProps> = ({ car, onDelete, onPress }) => {
     );
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): string => {
     switch (status) {
       case 'available':
         return '#34C759';
       case 'repair':
         return '#FF9500';
+      case 'transferring':
+        return '#8b5cf6';
+      case 'unavailable':
+        return '#6b7280';
       default:
         return '#34C759';
     }
   };
 
-  const getStatusText = (status: string) => {
+  const getStatusText = (status: string): string => {
     switch (status) {
       case 'available':
-        return 'Available';
+        return t('carCard.available');
       case 'repair':
-        return 'In Repair';
+        return t('carCard.inRepair');
+      case 'transferring':
+        return t('carCard.transferring');
+      case 'unavailable':
+        return t('carCard.unavailable');
       default:
-        return 'Available';
+        return t('carCard.available');
     }
   };
 
   return (
     <TouchableOpacity 
-      style={styles.card} 
+      style={[styles.card, darkMode && styles.darkCard]}
       onPress={onPress}
       activeOpacity={0.8}
     >
              {/* Photo Section - Left Side */}
-       <View style={styles.photoSection}>
+       <View style={[styles.photoSection, darkMode && styles.darkPhotoSection]}>
          {car.photo ? (
            <Image source={{ uri: car.photo }} style={styles.carImage} />
          ) : (
-           <View style={styles.placeholderImage}>
+           <View style={[styles.placeholderImage, darkMode && styles.darkPlaceholderImage]}>
              <Text style={styles.placeholderText}>🚗</Text>
            </View>
          )}
@@ -73,7 +86,7 @@ const CarCard: React.FC<CarCardProps> = ({ car, onDelete, onPress }) => {
       {/* Content Section - Right Side */}
       <View style={styles.contentSection}>
         <View style={styles.header}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={[styles.title, darkMode && styles.darkPrimaryText]} numberOfLines={1}>
             {car.alias || `${car.brand} ${car.model}`}
           </Text>
           <View style={[
@@ -87,7 +100,7 @@ const CarCard: React.FC<CarCardProps> = ({ car, onDelete, onPress }) => {
         </View>
 
         {car.alias && (
-          <Text style={styles.brandModel} numberOfLines={1}>
+          <Text style={[styles.brandModel, darkMode && styles.darkSecondaryText]} numberOfLines={1}>
             {car.brand} {car.model}
           </Text>
         )}
@@ -98,9 +111,11 @@ const CarCard: React.FC<CarCardProps> = ({ car, onDelete, onPress }) => {
 
                  {car.nextAppointment && (
            <View style={styles.appointmentSection}>
-             <Text style={styles.appointmentLabel}>Next appointment:</Text>
+             <Text style={[styles.appointmentLabel, darkMode && styles.darkSecondaryText]}>
+               {t('carCard.nextAppointment')}
+             </Text>
              <Text style={styles.appointmentDate}>
-               {new Date(car.nextAppointment).toLocaleDateString()}
+               {new Date(car.nextAppointment).toLocaleDateString(i18n.resolvedLanguage)}
              </Text>
            </View>
          )}
@@ -134,11 +149,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     height: 120,
   },
+  darkCard: {
+    backgroundColor: '#1f2937',
+    borderColor: '#374151',
+    borderWidth: 1,
+  },
   photoSection: {
     position: 'relative',
     width: 120,
     height: 120,
     backgroundColor: '#f8f9fa',
+  },
+  darkPhotoSection: {
+    backgroundColor: '#273244',
   },
   carImage: {
     width: '100%',
@@ -151,6 +174,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#f0f0f0',
+  },
+  darkPlaceholderImage: {
+    backgroundColor: '#374151',
   },
   placeholderText: {
     fontSize: 32,
@@ -189,11 +215,17 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
   brandModel: {
     fontSize: 12,
     color: '#666',
     fontStyle: 'italic',
     marginBottom: 4,
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   statusBadge: {
     paddingHorizontal: 6,

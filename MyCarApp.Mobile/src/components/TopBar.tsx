@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  StyleSheet,
 } from 'react-native';
 import { TopBarProps } from '../types';
 import { TopBarStyles } from '../constants/styles';
@@ -11,12 +12,13 @@ const TopBar: React.FC<TopBarProps> = ({
   userName, 
   onAvatarPress, 
   children,
+  darkMode = false,
   showBackButton = false,
   onBackPress,
   title
 }) => {
   return (
-    <View style={TopBarStyles.container}>
+    <View style={[TopBarStyles.container, darkMode && styles.darkContainer]}>
       <View style={TopBarStyles.leftSection}>
         {showBackButton && onBackPress && (
           <TouchableOpacity onPress={onBackPress}>
@@ -41,5 +43,12 @@ const TopBar: React.FC<TopBarProps> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  darkContainer: {
+    backgroundColor: '#1f2937',
+    borderBottomColor: '#111827',
+  },
+});
 
 export default TopBar; 

@@ -31,6 +31,7 @@ export interface TopBarProps {
   userName: string;
   onAvatarPress: () => void;
   children?: React.ReactNode;
+  darkMode?: boolean;
   showBackButton?: boolean;
   onBackPress?: () => void;
   title?: string;
@@ -39,6 +40,7 @@ export interface TopBarProps {
 export interface UserMenuProps {
   isVisible: boolean;
   menuItems: MenuItem[];
+  darkMode?: boolean;
 }
 
 export interface FloatingActionButtonProps {
@@ -48,6 +50,7 @@ export interface FloatingActionButtonProps {
   color?: string;
   backgroundColor?: string;
   badge?: number;
+  darkMode?: boolean;
 }
 
 export interface Car {
