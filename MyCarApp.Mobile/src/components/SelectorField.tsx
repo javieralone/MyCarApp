@@ -25,6 +25,9 @@ interface SelectorFieldProps {
   searchable?: boolean;
   disabled?: boolean;
   maxHeight?: number;
+  searchPlaceholder?: string;
+  noResultsLabel?: string;
+  darkMode?: boolean;
 }
 
 const SelectorField: React.FC<SelectorFieldProps> = ({
@@ -37,6 +40,9 @@ const SelectorField: React.FC<SelectorFieldProps> = ({
   searchable = false,
   disabled = false,
   maxHeight,
+  searchPlaceholder = 'Search...',
+  noResultsLabel = 'No results found',
+  darkMode = false,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -62,26 +68,34 @@ const SelectorField: React.FC<SelectorFieldProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.labelContainer}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, darkMode && styles.darkPrimaryText]}>{label}</Text>
       </View>
       
       <TouchableOpacity
         style={[
           styles.selector, 
+          darkMode && styles.darkSelector,
           error && styles.selectorError,
-          disabled && styles.selectorDisabled
+          disabled && styles.selectorDisabled,
+          darkMode && disabled && styles.darkSelectorDisabled,
         ]}
         onPress={() => !disabled && setIsVisible(true)}
         disabled={disabled}
       >
         <Text style={[
           styles.selectorText,
+          darkMode && styles.darkPrimaryText,
           !selectedOption && styles.placeholderText,
+          !selectedOption && darkMode && styles.darkPlaceholderText,
           disabled && styles.selectorTextDisabled
         ]}>
           {selectedOption ? selectedOption.name : placeholder}
         </Text>
-        <Text style={[styles.arrow, disabled && styles.arrowDisabled]}>▼</Text>
+        <Text style={[
+          styles.arrow,
+          darkMode && styles.darkArrow,
+          disabled && styles.arrowDisabled,
+        ]}>▼</Text>
       </TouchableOpacity>
 
       {error && <Text style={styles.errorText}>{error}</Text>}
@@ -94,12 +108,19 @@ const SelectorField: React.FC<SelectorFieldProps> = ({
       >
         <TouchableWithoutFeedback onPress={handleCancel}>
           <View style={styles.modalOverlay}>
-                         <View style={[styles.dropdownContent, maxHeight ? { maxHeight } : undefined]}>
+                         <View
+                           style={[
+                             styles.dropdownContent,
+                             darkMode && styles.darkDropdownContent,
+                             maxHeight ? { maxHeight } : undefined,
+                           ]}
+                         >
                 {searchable && (
-                  <View style={styles.searchContainer}>
+                  <View style={[styles.searchContainer, darkMode && styles.darkSearchContainer]}>
                     <TextInput
-                      style={styles.searchInput}
-                      placeholder="Search..."
+                      style={[styles.searchInput, darkMode && styles.darkSearchInput]}
+                      placeholder={searchPlaceholder}
+                      placeholderTextColor={darkMode ? '#9ca3af' : '#999'}
                       value={searchText}
                       onChangeText={setSearchText}
                       autoCapitalize="none"
@@ -115,12 +136,15 @@ const SelectorField: React.FC<SelectorFieldProps> = ({
                     <TouchableOpacity
                       style={[
                         styles.optionItem,
-                        item.id === value && styles.selectedOption
+                        darkMode && styles.darkOptionItem,
+                        item.id === value && styles.selectedOption,
+                        item.id === value && darkMode && styles.darkSelectedOption,
                       ]}
                       onPress={() => handleSelect(item)}
                     >
                       <Text style={[
                         styles.optionText,
+                        darkMode && styles.darkPrimaryText,
                         item.id === value && styles.selectedOptionText
                       ]}>
                         {item.name}
@@ -132,6 +156,11 @@ const SelectorField: React.FC<SelectorFieldProps> = ({
                   )}
                   showsVerticalScrollIndicator={false}
                   style={styles.optionsList}
+                  ListEmptyComponent={
+                    <Text style={[styles.noResultsText, darkMode && styles.darkSecondaryText]}>
+                      {noResultsLabel}
+                    </Text>
+                  }
                 />
               </View>
           </View>
@@ -153,6 +182,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1a1a1a',
   },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
   selector: {
     borderWidth: 1,
     borderColor: '#ddd',
@@ -164,6 +196,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  darkSelector: {
+    backgroundColor: '#1f2937',
+    borderColor: '#4b5563',
+  },
   selectorError: {
     borderColor: '#ff3b30',
   },
@@ -171,6 +207,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
     borderColor: '#ddd',
     opacity: 0.6,
+  },
+  darkSelectorDisabled: {
+    backgroundColor: '#273244',
+    borderColor: '#4b5563',
   },
   selectorText: {
     fontSize: 16,
@@ -180,12 +220,18 @@ const styles = StyleSheet.create({
   selectorTextDisabled: {
     color: '#999',
   },
+  darkPlaceholderText: {
+    color: '#9ca3af',
+  },
   placeholderText: {
     color: '#999',
   },
   arrow: {
     fontSize: 12,
     color: '#666',
+  },
+  darkArrow: {
+    color: '#cbd5e1',
   },
   arrowDisabled: {
     color: '#ccc',
@@ -216,10 +262,16 @@ const styles = StyleSheet.create({
     elevation: 8,
     overflow: 'hidden',
   },
+  darkDropdownContent: {
+    backgroundColor: '#111827',
+  },
   searchContainer: {
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
+  },
+  darkSearchContainer: {
+    borderBottomColor: '#374151',
   },
   searchInput: {
     borderWidth: 1,
@@ -229,6 +281,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     fontSize: 14,
     backgroundColor: '#f8f9fa',
+  },
+  darkSearchInput: {
+    backgroundColor: '#1f2937',
+    borderColor: '#4b5563',
+    color: '#f3f4f6',
   },
   optionsList: {
     maxHeight: 400,
@@ -243,8 +300,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
   },
+  darkOptionItem: {
+    borderBottomColor: '#374151',
+  },
   selectedOption: {
     backgroundColor: '#f0f8ff',
+  },
+  darkSelectedOption: {
+    backgroundColor: '#1d3b60',
   },
   optionText: {
     fontSize: 16,
@@ -254,6 +317,14 @@ const styles = StyleSheet.create({
   selectedOptionText: {
     color: '#007AFF',
     fontWeight: '600',
+  },
+  noResultsText: {
+    padding: 20,
+    textAlign: 'center',
+    color: '#666',
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   checkmark: {
     fontSize: 16,

@@ -22,6 +22,7 @@ import CarCard from '../components/CarCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
 import CarService from '../services/CarService';
+import VehiclePhotoStorageService from '../services/VehiclePhotoStorageService';
 import NotificationModal from '../components/NotificationModal';
 import NotificationService from '../services/NotificationService';
 import TransferService from '../services/TransferService';
@@ -86,6 +87,18 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
     try {
       await CarService.deleteCar(carId);
       setCars(prevCars => prevCars.filter(car => car.guid !== carId));
+      if (user?.id) {
+        try {
+          await VehiclePhotoStorageService.removePhoto(user.id, carId);
+        } catch (photoError) {
+          console.error('Vehicle was deleted but its local photo could not be removed:', photoError);
+          const details = photoError instanceof Error ? ` ${photoError.message}` : '';
+          Alert.alert(
+            t('common.error'),
+            `${t('dashboard.photoCleanupError')}${details}`,
+          );
+        }
+      }
     } catch (error) {
       const message =
         error instanceof Error
@@ -106,7 +119,9 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       }
       setCarsError(null);
       const carsData = await CarService.getAllCars();
-      setCars(carsData);
+      setCars(user?.id
+        ? await VehiclePhotoStorageService.attachPhotos(user.id, carsData)
+        : carsData);
     } catch {
       setCarsError(t('dashboard.loadCarsError'));
     } finally {

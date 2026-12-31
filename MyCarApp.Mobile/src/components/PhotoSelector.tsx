@@ -9,20 +9,26 @@ import {
   Modal,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useTranslation } from 'react-i18next';
+import { VehicleCategory } from '../constants/vehicleOptions';
 import { PhotoOption } from '../types';
 
 interface PhotoSelectorProps {
   photo?: string;
   onPhotoChange: (photo?: string) => void;
-  brand?: string;
+  vehicleType?: VehicleCategory;
+  darkMode?: boolean;
 }
 
 const PhotoSelector: React.FC<PhotoSelectorProps> = ({
   photo,
   onPhotoChange,
-  brand,
+  vehicleType = 'Car',
+  darkMode = false,
 }) => {
+  const { t } = useTranslation();
   const [showOptions, setShowOptions] = useState(false);
+  const vehicleIcon = vehicleType === 'Motorcycle' ? '🏍️' : '🚗';
 
   const requestPermissions = async (): Promise<boolean> => {
     const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
@@ -30,9 +36,9 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
     
     if (cameraStatus !== 'granted' || mediaStatus !== 'granted') {
       Alert.alert(
-        'Permissions Required',
-        'Camera and photo library permissions are required to add photos.',
-        [{ text: 'OK' }]
+        t('addCar.permissionsRequired'),
+        t('addCar.photoPermissionsMessage'),
+        [{ text: t('common.ok') }]
       );
       return false;
     }
@@ -45,7 +51,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
 
     try {
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
@@ -55,7 +61,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
         onPhotoChange(result.assets[0].uri);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to take photo. Please try again.');
+      Alert.alert(t('common.error'), t('addCar.takePhotoError'));
     }
     setShowOptions(false);
   };
@@ -66,7 +72,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
 
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
@@ -76,7 +82,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
         onPhotoChange(result.assets[0].uri);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to pick photo from gallery. Please try again.');
+      Alert.alert(t('common.error'), t('addCar.choosePhotoError'));
     }
     setShowOptions(false);
   };
@@ -88,11 +94,11 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
 
   const removePhoto = () => {
     Alert.alert(
-      'Remove Photo',
-      'Are you sure you want to remove the current photo?',
+      t('addCar.removePhoto'),
+      t('addCar.removePhotoConfirmation'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => onPhotoChange(undefined) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('addCar.remove'), style: 'destructive', onPress: () => onPhotoChange(undefined) },
       ]
     );
   };
@@ -100,20 +106,20 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
   const photoOptions: PhotoOption[] = [
     {
       id: 'camera',
-      label: 'Take Photo',
+      label: t('addCar.takePhoto'),
       icon: '📷',
       action: takePhoto,
     },
     {
       id: 'gallery',
-      label: 'Choose from Gallery',
+      label: t('addCar.chooseFromGallery'),
       icon: '🖼️',
       action: pickFromGallery,
     },
     {
       id: 'default',
-      label: 'Use Vehicle Placeholder',
-      icon: '🚗',
+      label: t('addCar.usePlaceholder'),
+      icon: vehicleIcon,
       action: useDefaultPhoto,
     },
   ];
@@ -121,22 +127,31 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.labelContainer}>
-        <Text style={styles.label}>Car Photo</Text>
-        <Text style={styles.optionalText}>(Optional)</Text>
+        <Text style={[styles.label, darkMode && styles.darkPrimaryText]}>
+          {t('addCar.photoLabel')}
+        </Text>
+        <Text style={[styles.optionalText, darkMode && styles.darkSecondaryText]}>
+          {t('addCar.optional')}
+        </Text>
       </View>
 
       <View style={styles.photoContainer}>
         {photo ? (
           <View style={styles.photoWrapper}>
-            <Image source={{ uri: photo }} style={styles.photo} />
+            <Image source={{ uri: photo }} style={[styles.photo, darkMode && styles.darkPhoto]} />
             <TouchableOpacity style={styles.removeButton} onPress={removePhoto}>
               <Text style={styles.removeButtonText}>×</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <TouchableOpacity style={styles.addPhotoButton} onPress={() => setShowOptions(true)}>
-            <Text style={styles.addPhotoIcon}>📷</Text>
-            <Text style={styles.addPhotoText}>Add Photo</Text>
+          <TouchableOpacity
+            style={[styles.addPhotoButton, darkMode && styles.darkAddPhotoButton]}
+            onPress={() => setShowOptions(true)}
+          >
+            <Text style={styles.addPhotoIcon}>{vehicleIcon}</Text>
+            <Text style={[styles.addPhotoText, darkMode && styles.darkSecondaryText]}>
+              {t('addCar.addPhoto')}
+            </Text>
           </TouchableOpacity>
         )}
       </View>
@@ -152,17 +167,21 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
           activeOpacity={1}
           onPress={() => setShowOptions(false)}
         >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Select Photo Source</Text>
+          <View style={[styles.modalContent, darkMode && styles.darkModalContent]}>
+            <Text style={[styles.modalTitle, darkMode && styles.darkPrimaryText]}>
+              {t('addCar.selectPhotoSource')}
+            </Text>
             
             {photoOptions.map((option) => (
               <TouchableOpacity
                 key={option.id}
-                style={styles.optionButton}
+                style={[styles.optionButton, darkMode && styles.darkOptionButton]}
                 onPress={option.action}
               >
                 <Text style={styles.optionIcon}>{option.icon}</Text>
-                <Text style={styles.optionLabel}>{option.label}</Text>
+                <Text style={[styles.optionLabel, darkMode && styles.darkPrimaryText]}>
+                  {option.label}
+                </Text>
               </TouchableOpacity>
             ))}
 
@@ -170,7 +189,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
               style={styles.cancelButton}
               onPress={() => setShowOptions(false)}
             >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+              <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -193,11 +212,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1a1a1a',
   },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
   optionalText: {
     fontSize: 12,
     color: '#666',
     marginLeft: 8,
     fontStyle: 'italic',
+  },
+  darkSecondaryText: {
+    color: '#9ca3af',
   },
   photoContainer: {
     alignItems: 'center',
@@ -211,6 +236,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 2,
     borderColor: '#ddd',
+  },
+  darkPhoto: {
+    borderColor: '#4b5563',
   },
   removeButton: {
     position: 'absolute',
@@ -239,6 +267,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#f8f9fa',
   },
+  darkAddPhotoButton: {
+    backgroundColor: '#1f2937',
+    borderColor: '#4b5563',
+  },
   addPhotoIcon: {
     fontSize: 24,
     marginBottom: 4,
@@ -260,6 +292,9 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
+  darkModalContent: {
+    backgroundColor: '#111827',
+  },
   modalTitle: {
     fontSize: 18,
     fontWeight: '600',
@@ -274,6 +309,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
+  },
+  darkOptionButton: {
+    borderBottomColor: '#374151',
   },
   optionIcon: {
     fontSize: 24,

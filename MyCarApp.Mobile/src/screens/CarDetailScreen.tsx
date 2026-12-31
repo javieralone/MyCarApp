@@ -11,12 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
 import { MainStackNavigationProp } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
 import { Car, RepairHistory, VehicleAppointment } from '../types';
 import HeaderBar from '../components/HeaderBar';
 import CarMenu from '../components/CarMenu';
 import CarService from '../services/CarService';
+import VehiclePhotoStorageService from '../services/VehiclePhotoStorageService';
 import TransferService from '../services/TransferService';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -28,6 +31,8 @@ interface CarDetailScreenProps {
 
 const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) => {
   const { car: initialCar } = route.params;
+  const { user } = useAuth();
+  const { t } = useTranslation();
   const [car, setCar] = useState(initialCar);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
@@ -45,8 +50,11 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           CarService.getAppointments(car.guid),
         ]);
         if (updatedCar) {
-          setCar(updatedCar);
-          setCurrentPhoto(updatedCar.photo);
+          const carWithLocalPhoto = user
+            ? await VehiclePhotoStorageService.attachPhoto(user.id, updatedCar)
+            : updatedCar;
+          setCar(carWithLocalPhoto);
+          setCurrentPhoto(carWithLocalPhoto.photo);
         }
         setRepairHistory(history);
         setAppointments(vehicleAppointments);
@@ -56,7 +64,7 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
     });
 
     return unsubscribe;
-  }, [navigation, car.guid]);
+  }, [navigation, car.guid, user?.id]);
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -89,7 +97,11 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           try {
             await TransferService.cancelTransfer(car.pendingTransferId!);
             const updatedCar = await CarService.getCarByGuid(car.guid);
-            if (updatedCar) setCar(updatedCar);
+            if (updatedCar) {
+              setCar(user
+                ? await VehiclePhotoStorageService.attachPhoto(user.id, updatedCar)
+                : updatedCar);
+            }
           } catch (error) {
             Alert.alert('Error', error instanceof Error ? error.message : 'Failed to cancel transfer');
           }
@@ -179,13 +191,32 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
     
     if (cameraStatus !== 'granted' || mediaStatus !== 'granted') {
       Alert.alert(
-        'Permissions Required',
-        'Camera and photo library permissions are required to change photos.',
-        [{ text: 'OK' }]
+        t('carDetail.photoPermissionsRequired'),
+        t('carDetail.photoPermissionsMessage'),
+        [{ text: t('common.ok') }]
       );
       return false;
     }
     return true;
+  };
+
+  const saveLocalPhoto = async (sourceUri: string): Promise<void> => {
+    try {
+      if (!user?.id) {
+        throw new Error(t('carDetail.photoStorageIdentityError'));
+      }
+
+      const photoUri = await VehiclePhotoStorageService.savePhoto(user.id, car.guid, sourceUri);
+      setCurrentPhoto(photoUri);
+      setCar(prevCar => ({ ...prevCar, photo: photoUri }));
+      Alert.alert(t('common.success'), t('carDetail.photoSaveSuccess'));
+    } catch (error) {
+      console.error('Error saving car photo on this device:', error);
+      Alert.alert(
+        t('common.error'),
+        error instanceof Error ? error.message : t('carDetail.photoSaveError'),
+      );
+    }
   };
 
   const takePhoto = async () => {
@@ -194,25 +225,17 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
 
     try {
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
       });
 
       if (!result.canceled && result.assets[0]) {
-        try {
-          const photoUrl = await CarService.uploadPhoto(car.guid, result.assets[0].uri);
-          setCurrentPhoto(photoUrl);
-          setCar(prevCar => ({ ...prevCar, photo: photoUrl }));
-          Alert.alert('Success', 'Photo updated successfully!');
-        } catch (error) {
-          console.error('Error updating car photo:', error);
-          Alert.alert('Error', 'Failed to save photo to database.');
-        }
+        await saveLocalPhoto(result.assets[0].uri);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to take photo. Please try again.');
+      Alert.alert(t('common.error'), t('carDetail.takePhotoError'));
     }
     setShowPhotoOptions(false);
   };
@@ -223,38 +246,35 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
 
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
       });
 
       if (!result.canceled && result.assets[0]) {
-        try {
-          const photoUrl = await CarService.uploadPhoto(car.guid, result.assets[0].uri);
-          setCurrentPhoto(photoUrl);
-          setCar(prevCar => ({ ...prevCar, photo: photoUrl }));
-          Alert.alert('Success', 'Photo updated successfully!');
-        } catch (error) {
-          console.error('Error updating car photo:', error);
-          Alert.alert('Error', 'Failed to save photo to database.');
-        }
+        await saveLocalPhoto(result.assets[0].uri);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to pick photo from gallery. Please try again.');
+      Alert.alert(t('common.error'), t('carDetail.choosePhotoError'));
     }
     setShowPhotoOptions(false);
   };
 
   const useDefaultPhoto = async () => {
     try {
-      if (car.photo) {
-        await CarService.removePhoto(car.guid, car.photo);
+      if (user?.id) {
+        await VehiclePhotoStorageService.removePhoto(user.id, car.guid);
+      } else {
+        throw new Error(t('carDetail.photoStorageIdentityError'));
       }
       setCurrentPhoto(undefined);
       setCar(prevCar => ({ ...prevCar, photo: undefined }));
     } catch (error) {
-      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to remove vehicle photo');
+      Alert.alert(
+        t('common.error'),
+        error instanceof Error ? error.message : t('carDetail.photoRemoveError'),
+      );
     } finally {
       setShowPhotoOptions(false);
     }
@@ -262,23 +282,29 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
 
   const removePhoto = () => {
     Alert.alert(
-      'Remove Photo',
-      'Are you sure you want to remove the current photo?',
+      t('carDetail.removePhotoTitle'),
+      t('carDetail.removePhotoConfirmation'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         { 
-          text: 'Remove', 
+          text: t('carDetail.removePhotoAction'),
           style: 'destructive', 
           onPress: async () => {
             try {
               if (!car.photo) return;
-              await CarService.removePhoto(car.guid, car.photo);
+              if (!user?.id) {
+                throw new Error(t('carDetail.photoStorageIdentityError'));
+              }
+              await VehiclePhotoStorageService.removePhoto(user.id, car.guid);
               setCurrentPhoto(undefined);
               setCar(prevCar => ({ ...prevCar, photo: undefined }));
-              Alert.alert('Success', 'Photo removed successfully!');
+              Alert.alert(t('common.success'), t('carDetail.photoRemoveSuccess'));
             } catch (error) {
               console.error('Error removing car photo:', error);
-              Alert.alert('Error', 'Failed to remove photo from database.');
+              Alert.alert(
+                t('common.error'),
+                error instanceof Error ? error.message : t('carDetail.photoRemoveError'),
+              );
             }
           }
         },
@@ -447,7 +473,7 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           },
           {
             id: 'photo',
-            label: 'Change Photo',
+            label: t('carDetail.changePhoto'),
             icon: '📷',
             onPress: handleChangePhoto,
           },
@@ -479,27 +505,27 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
            onPress={() => setShowPhotoOptions(false)}
          >
            <View style={styles.modalContent}>
-             <Text style={styles.modalTitle}>Select Photo Source</Text>
+             <Text style={styles.modalTitle}>{t('addCar.selectPhotoSource')}</Text>
              
              <TouchableOpacity style={styles.optionButton} onPress={takePhoto}>
                <Text style={styles.optionIcon}>📷</Text>
-               <Text style={styles.optionLabel}>Take Photo</Text>
+               <Text style={styles.optionLabel}>{t('addCar.takePhoto')}</Text>
              </TouchableOpacity>
              
              <TouchableOpacity style={styles.optionButton} onPress={pickFromGallery}>
                <Text style={styles.optionIcon}>🖼️</Text>
-               <Text style={styles.optionLabel}>Choose from Gallery</Text>
+               <Text style={styles.optionLabel}>{t('addCar.chooseFromGallery')}</Text>
              </TouchableOpacity>
              
              <TouchableOpacity style={styles.optionButton} onPress={useDefaultPhoto}>
                <Text style={styles.optionIcon}>🚗</Text>
-               <Text style={styles.optionLabel}>Use Default</Text>
+               <Text style={styles.optionLabel}>{t('addCar.usePlaceholder')}</Text>
              </TouchableOpacity>
              
              {currentPhoto && (
                <TouchableOpacity style={styles.optionButton} onPress={removePhoto}>
                  <Text style={styles.optionIcon}>🗑️</Text>
-                 <Text style={styles.optionLabel}>Remove Photo</Text>
+                 <Text style={styles.optionLabel}>{t('addCar.removePhoto')}</Text>
                </TouchableOpacity>
              )}
 
@@ -507,7 +533,7 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
                style={styles.cancelButton}
                onPress={() => setShowPhotoOptions(false)}
              >
-               <Text style={styles.cancelButtonText}>Cancel</Text>
+               <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
              </TouchableOpacity>
            </View>
          </TouchableOpacity>

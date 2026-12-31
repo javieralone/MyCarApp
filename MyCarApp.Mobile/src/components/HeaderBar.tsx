@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  StyleSheet,
 } from 'react-native';
 import { TopBarStyles } from '../constants/styles';
 
@@ -14,6 +15,7 @@ interface HeaderBarProps {
   rightComponent?: React.ReactNode;
   onMenuPress?: () => void;
   showMenuButton?: boolean;
+  darkMode?: boolean;
 }
 
 const HeaderBar: React.FC<HeaderBarProps> = ({ 
@@ -23,10 +25,11 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
   backLabel = 'Back',
   rightComponent,
   onMenuPress,
-  showMenuButton = false
+  showMenuButton = false,
+  darkMode = false,
 }) => {
   return (
-    <View style={TopBarStyles.container}>
+    <View style={[TopBarStyles.container, darkMode && styles.darkContainer]}>
       <View style={TopBarStyles.leftSection}>
         {showBackButton && onBackPress && (
           <TouchableOpacity onPress={onBackPress}>
@@ -50,5 +53,12 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  darkContainer: {
+    backgroundColor: '#1f2937',
+    borderBottomColor: '#111827',
+  },
+});
 
 export default HeaderBar; 

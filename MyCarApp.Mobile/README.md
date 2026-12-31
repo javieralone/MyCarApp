@@ -209,6 +209,7 @@ MyCarApp.Mobile/
 │   │   ├── realAuthService.ts
 │   │   ├── ReminderService.ts
 │   │   ├── storageService.ts
+│   │   ├── VehiclePhotoStorageService.ts
 │   │   └── WorkshopService.ts
 │   ├── types/                       # TypeScript type definitions
 │   │   ├── index.ts
@@ -1223,8 +1224,9 @@ const showErrorAlert = (title: string, message: string) => {
 5. Update UI state → DashboardScreen
 6. Display in CarCard components
 
-The add-car photo selection is currently stored only in the local cache; vehicle creation does not upload photos to the API.
-Deleting a car sends authenticated `DELETE /api/v1/vehicles/{id}` and removes it from the local cache after the API succeeds.
+Vehicle photos are stored only in the app's private device storage. `VehiclePhotoStorageService` copies selected photos into the app document directory and stores only the local file URI in AsyncStorage, keyed by the signed-in user ID and vehicle ID. Photo files are not sent to the API or stored in the backend database. Dashboard and vehicle details resolve photos from this local mapping; replacing or removing a photo updates the local file and reference.
+
+When a vehicle is deleted, the app first sends authenticated `DELETE /api/v1/vehicles/{id}` and then removes its local photo. Photos are device-specific: they do not synchronize to another device or transfer to another account with the vehicle. Uninstalling the app may remove its private photo files. Existing photos already stored by older app versions on the server are not automatically deleted.
 
 ### Notification Flow
 1. Service creates notification → NotificationService

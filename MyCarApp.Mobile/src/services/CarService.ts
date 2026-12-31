@@ -39,17 +39,6 @@ interface RepairResponse extends RepairSummaryResponse {
 
 interface AppointmentResponse extends VehicleAppointment {}
 
-interface VehiclePhotoResponse {
-  id: string;
-  photoPath: string;
-}
-
-interface UploadPhotoResponse {
-  photoId: string;
-  url: string;
-  isDefault: boolean;
-}
-
 const api = createApiService();
 
 const mapVehicle = (response: VehicleResponse): Car => ({
@@ -61,7 +50,7 @@ const mapVehicle = (response: VehicleResponse): Car => ({
   alias: response.alias ?? undefined,
   lastupdate: response.lastUpdate ?? undefined,
   licensePlate: response.licensePlate,
-  photo: response.photo ?? undefined,
+  photo: undefined,
   status: response.activeRepair ? 'repair' : response.status.toLowerCase() === 'transfering'
     ? 'transferring'
     : response.status.toLowerCase() === 'unavailable'
@@ -152,32 +141,6 @@ class CarService {
 
   async getAppointments(vehicleId: string): Promise<VehicleAppointment[]> {
     return api.get<AppointmentResponse[]>(`/vehicles/${vehicleId}/appointments`);
-  }
-
-  async uploadPhoto(vehicleId: string, uri: string): Promise<string> {
-    const response = await fetch(uri);
-    if (!response.ok) {
-      throw new Error('Unable to read the selected vehicle photo');
-    }
-
-    const photo = await response.blob();
-    const formData = new FormData();
-    formData.append('file', photo, 'vehicle.jpg');
-    const uploaded = await api.post<UploadPhotoResponse>(
-      `/vehicles/${vehicleId}/photos`,
-      formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } },
-    );
-    return uploaded.url;
-  }
-
-  async removePhoto(vehicleId: string, photoPath: string): Promise<void> {
-    const photos = await api.get<VehiclePhotoResponse[]>(`/vehicles/${vehicleId}/photos`);
-    const photo = photos.find(item => item.photoPath === photoPath);
-    if (!photo) {
-      throw new Error('Vehicle photo not found');
-    }
-    await api.delete<void>(`/vehicles/${vehicleId}/photos/${photo.id}`);
   }
 
   validateCarData(carData: AddCarFormData): { isValid: boolean; errors: string[] } {
