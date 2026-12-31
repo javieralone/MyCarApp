@@ -24,9 +24,33 @@ public class ListVehicleAppointmentsQueryHandler
               AND a.IsDeleted = 0
             ORDER BY a.AppointmentDate DESC, a.TimeSlot DESC";
 
-        return await _db.QueryAsync<VehicleAppointmentResponse>(
+        IEnumerable<AppointmentRow> rows = await _db.QueryAsync<AppointmentRow>(
             sql,
             new { request.VehicleId, UserId = request.UserId.ToString() },
             cancellationToken);
+
+        return rows.Select(row => new VehicleAppointmentResponse(
+            row.Id,
+            row.WorkshopId,
+            row.WorkshopName,
+            DateOnly.FromDateTime(row.AppointmentDate),
+            row.TimeSlot,
+            row.ServiceType,
+            row.Status,
+            row.Notes,
+            row.EstimatedCompletionDate));
+    }
+
+    private sealed class AppointmentRow
+    {
+        public Guid Id { get; set; }
+        public Guid WorkshopId { get; set; }
+        public string WorkshopName { get; set; } = string.Empty;
+        public DateTime AppointmentDate { get; set; }
+        public string TimeSlot { get; set; } = string.Empty;
+        public string ServiceType { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public string? Notes { get; set; }
+        public DateTime? EstimatedCompletionDate { get; set; }
     }
 }

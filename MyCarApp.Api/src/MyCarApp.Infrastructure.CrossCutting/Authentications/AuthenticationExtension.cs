@@ -30,18 +30,6 @@ public static class AuthenticationExtension
                 ClockSkew = TimeSpan.Zero
             };
 
-            options.Events = new JwtBearerEvents
-            {
-                OnChallenge = context =>
-                {
-                    if (context.AuthenticateFailure == null)
-                    {
-                        throw new AuthenticationException("Authentication token is not present");
-                    }
-
-                    throw new AuthenticationException("Authentication token validation failed: " + context.AuthenticateFailure.Message);
-                }
-            };
         });
     }
 }

@@ -4,6 +4,7 @@ import { AuthService, MockAuthService } from '../services/authService';
 import { RealAuthService } from '../services/realAuthService';
 import { AsyncStorageService } from '../services/storageService';
 import { createApiService } from '../config/api';
+import { subscribeToAuthExpiration } from '../services/apiService';
 
 interface AuthContextType {
   user: User | null;
@@ -31,6 +32,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => subscribeToAuthExpiration(() => {
+    setUser(null);
+    setError('Your session has expired. Please sign in again.');
+  }), []);
 
   // Initialize auth service based on configuration
   const authService: AuthService = useMemo(() => {
