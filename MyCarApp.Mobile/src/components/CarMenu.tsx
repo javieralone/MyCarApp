@@ -19,9 +19,15 @@ interface CarMenuProps {
   isVisible: boolean;
   onClose: () => void;
   menuItems: MenuItem[];
+  darkMode?: boolean;
 }
 
-const CarMenu: React.FC<CarMenuProps> = ({ isVisible, onClose, menuItems }) => {
+const CarMenu: React.FC<CarMenuProps> = ({
+  isVisible,
+  onClose,
+  menuItems,
+  darkMode = false,
+}) => {
   const handleMenuItemPress = (onPress: () => void) => {
     onPress();
     onClose();
@@ -37,7 +43,7 @@ const CarMenu: React.FC<CarMenuProps> = ({ isVisible, onClose, menuItems }) => {
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback>
-            <View style={styles.menuContainer}>
+            <View style={[styles.menuContainer, darkMode && styles.darkMenuContainer]}>
               {menuItems.map((item) => (
                 <TouchableOpacity
                   key={item.id}
@@ -46,7 +52,7 @@ const CarMenu: React.FC<CarMenuProps> = ({ isVisible, onClose, menuItems }) => {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.menuIcon}>{item.icon}</Text>
-                  <Text style={styles.menuLabel}>{item.label}</Text>
+                  <Text style={[styles.menuLabel, darkMode && styles.darkMenuLabel]}>{item.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -78,6 +84,9 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
+  darkMenuContainer: {
+    backgroundColor: '#111827',
+  },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -95,6 +104,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#1e293b',
     fontWeight: '500',
+  },
+  darkMenuLabel: {
+    color: '#f3f4f6',
   },
 });
 

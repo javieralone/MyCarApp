@@ -32,7 +32,9 @@ interface CarDetailScreenProps {
 const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) => {
   const { car: initialCar } = route.params;
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const darkMode = user?.darkMode ?? false;
+  const locale = i18n.language.startsWith('es') ? 'es-AR' : 'en-US';
   const [car, setCar] = useState(initialCar);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
@@ -59,12 +61,15 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
         setRepairHistory(history);
         setAppointments(vehicleAppointments);
       } catch (error) {
-        Alert.alert('Error', error instanceof Error ? error.message : 'Failed to load vehicle data');
+        Alert.alert(
+          t('common.error'),
+          error instanceof Error ? error.message : t('carDetail.loadError'),
+        );
       }
     });
 
     return unsubscribe;
-  }, [navigation, car.guid, user?.id]);
+  }, [navigation, car.guid, user?.id, t]);
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -88,10 +93,10 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
 
   const handleCancelTransfer = () => {
     if (!car.pendingTransferId) return;
-    Alert.alert('Cancel transfer request', 'The vehicle will remain in your garage.', [
-      { text: 'Keep request', style: 'cancel' },
+    Alert.alert(t('carDetail.cancelTransferTitle'), t('carDetail.cancelTransferMessage'), [
+      { text: t('carDetail.keepTransferRequest'), style: 'cancel' },
       {
-        text: 'Cancel request',
+        text: t('carDetail.cancelTransferAction'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -103,7 +108,10 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
                 : updatedCar);
             }
           } catch (error) {
-            Alert.alert('Error', error instanceof Error ? error.message : 'Failed to cancel transfer');
+            Alert.alert(
+              t('common.error'),
+              error instanceof Error ? error.message : t('carDetail.cancelTransferError'),
+            );
           }
         },
       },
@@ -130,7 +138,7 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
         ),
       );
       const formatCurrency = (amount: number) =>
-        new Intl.NumberFormat('es-AR', {
+        new Intl.NumberFormat(locale, {
           style: 'currency',
           currency: 'ARS',
           currencyDisplay: 'symbol',
@@ -161,19 +169,31 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
             th { background: #f1f5f9; }
           </style></head>
           <body>
-            <h1>Vehicle Repair History</h1>
+            <h1>${escapeHtml(t('carDetail.pdfTitle'))}</h1>
             <p>${escapeHtml(`${car.brand} ${car.model} · ${car.licensePlate}`)}</p>
-            <table><thead><tr><th>Date</th><th>Workshop</th><th>Service</th><th>Cost</th><th>Notes</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="5">No repairs recorded.</td></tr>'}</tbody></table>
+            <table><thead><tr>
+              <th>${escapeHtml(t('carDetail.date'))}</th>
+              <th>${escapeHtml(t('carDetail.workshop'))}</th>
+              <th>${escapeHtml(t('carDetail.service'))}</th>
+              <th>${escapeHtml(t('carDetail.cost'))}</th>
+              <th>${escapeHtml(t('carDetail.notes'))}</th>
+            </tr></thead>
+            <tbody>${rows || `<tr><td colspan="5">${escapeHtml(t('carDetail.noRepairHistory'))}</td></tr>`}</tbody></table>
           </body>
         </html>`;
       const file = await Print.printToFileAsync({ html: document });
       if (!await Sharing.isAvailableAsync()) {
-        throw new Error('PDF sharing is not available on this device');
+        throw new Error(t('carDetail.pdfSharingUnavailable'));
       }
-      await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: 'Vehicle repair history' });
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'application/pdf',
+        dialogTitle: t('carDetail.pdfTitle'),
+      });
     } catch (error) {
-      Alert.alert('Download failed', error instanceof Error ? error.message : 'Could not create the repair history PDF.');
+      Alert.alert(
+        t('carDetail.downloadFailed'),
+        error instanceof Error ? error.message : t('carDetail.pdfCreateError'),
+      );
     }
   };
 
@@ -312,95 +332,118 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
     );
   };
 
-  const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return 'No service recorded';
-    return new Date(dateString).toLocaleDateString();
+  const formatDate = (dateString: string | Date | undefined) => {
+    if (!dateString) return t('carDetail.noServiceRecorded');
+    return new Date(dateString).toLocaleDateString(locale);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
       <HeaderBar
-        title="Car Details"
+        title={t('carDetail.title')}
+        backLabel={t('common.back')}
         onBackPress={handleBackPress}
         showBackButton={true}
         showMenuButton={true}
         onMenuPress={toggleMenu}
+        darkMode={darkMode}
       />
       
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={[styles.scrollView, darkMode && styles.darkContainer]}
+        showsVerticalScrollIndicator={false}
+      >
                  {/* Car Photo Section */}
-         <View style={styles.photoSection}>
+         <View style={[styles.photoSection, darkMode && styles.darkPhotoSection]}>
            {currentPhoto ? (
              <Image source={{ uri: currentPhoto }} style={styles.carImage} />
            ) : (
-             <View style={styles.placeholderImage}>
+             <View style={[styles.placeholderImage, darkMode && styles.darkPlaceholderImage]}>
                <Text style={styles.placeholderText}>🚗</Text>
              </View>
            )}
          </View>
 
         {/* Car Information Section */}
-        <View style={styles.infoSection}>
-          <Text style={styles.sectionTitle}>Vehicle Details</Text>
+        <View style={[styles.infoSection, darkMode && styles.darkSection]}>
+          <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
+            {t('carDetail.vehicleDetails')}
+          </Text>
           
           <View style={styles.infoGrid}>
             <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>Brand</Text>
-              <Text style={styles.infoValue}>{car.brand}</Text>
+              <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>{t('addCar.brand')}</Text>
+              <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>{car.brand}</Text>
             </View>
             
             <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>Model</Text>
-              <Text style={styles.infoValue}>{car.model}</Text>
+              <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>{t('addCar.model')}</Text>
+              <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>{car.model}</Text>
             </View>
             
             <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>Year</Text>
-              <Text style={styles.infoValue}>{car.year}</Text>
+              <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>{t('carDetail.year')}</Text>
+              <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>{car.year}</Text>
             </View>
             
             <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>Mileage</Text>
-              <Text style={styles.infoValue}>{car.mileage.toLocaleString()} km</Text>
+              <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>{t('carDetail.mileage')}</Text>
+              <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>
+                {new Intl.NumberFormat(locale).format(car.mileage)} {t('carDetail.kilometers')}
+              </Text>
             </View>
             
             <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>License Plate</Text>
-              <Text style={styles.infoValue}>{car.licensePlate}</Text>
+              <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>
+                {t('addCar.licensePlate')}
+              </Text>
+              <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>{car.licensePlate}</Text>
             </View>
             
             {car.alias && (
               <View style={styles.infoItem}>
-                <Text style={styles.infoLabel}>Alias</Text>
-                <Text style={styles.infoValue}>{car.alias}</Text>
+                <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>
+                  {t('editInfo.alias')}
+                </Text>
+                <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>{car.alias}</Text>
               </View>
             )}
             
             <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>Last Service</Text>
-              <Text style={styles.infoValue}>
-                {car.lastupdate ? formatDate(car.lastupdate) : 'No service recorded'}
+              <Text style={[styles.infoLabel, darkMode && styles.darkSecondaryText]}>
+                {t('carDetail.lastService')}
+              </Text>
+              <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>
+                {formatDate(car.lastupdate)}
               </Text>
             </View>
           </View>
         </View>
 
-        <View style={styles.infoSection}>
-          <Text style={styles.sectionTitle}>Repair Status</Text>
+        <View style={[styles.infoSection, darkMode && styles.darkSection]}>
+          <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
+            {t('carDetail.repairStatus')}
+          </Text>
           {appointments.length === 0 ? (
-            <Text style={styles.infoValue}>No repair appointments</Text>
+            <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>
+              {t('carDetail.noAppointments')}
+            </Text>
           ) : appointments.map(appointment => (
-            <View key={appointment.id} style={styles.repairItem}>
-              <Text style={styles.workshopName}>{appointment.workshopName}</Text>
-              <Text style={styles.repairSummary}>
-                {appointment.serviceType} · {appointment.status}
+            <View key={appointment.id} style={[styles.repairItem, darkMode && styles.darkRepairItem]}>
+              <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
+                {appointment.workshopName}
               </Text>
-              <Text style={styles.repairDate}>
-                {formatDate(appointment.appointmentDate)} at {appointment.timeSlot}
+              <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
+                {t(`carDetail.serviceTypes.${appointment.serviceType}`, { defaultValue: appointment.serviceType })}
+                {' · '}
+                {t(`carDetail.appointmentStatuses.${appointment.status}`, { defaultValue: appointment.status })}
+              </Text>
+              <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                {formatDate(appointment.appointmentDate)} {t('carDetail.at')} {appointment.timeSlot}
               </Text>
               {appointment.estimatedCompletionDate ? (
-                <Text style={styles.repairDate}>
-                  Estimated completion: {formatDate(appointment.estimatedCompletionDate)}
+                <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                  {t('carDetail.estimatedCompletion')}: {formatDate(appointment.estimatedCompletionDate)}
                 </Text>
               ) : null}
             </View>
@@ -408,34 +451,44 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
         </View>
 
         {/* Repair History Section */}
-        <View style={styles.historySection}>
+        <View style={[styles.historySection, darkMode && styles.darkSection]}>
           <TouchableOpacity 
             style={styles.historyHeader} 
             onPress={toggleHistory}
             activeOpacity={0.7}
           >
-            <Text style={styles.sectionTitle}>Repair History</Text>
-            <Text style={styles.expandIcon}>
+            <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
+              {t('carDetail.repairHistory')}
+            </Text>
+            <Text style={[styles.expandIcon, darkMode && styles.darkSecondaryText]}>
               {isHistoryExpanded ? '▼' : '▶'}
             </Text>
           </TouchableOpacity>
           
           {isHistoryExpanded && (
-             <View style={styles.historyContent}>
+             <View style={[styles.historyContent, darkMode && styles.darkHistoryContent]}>
                {repairHistory.length === 0 ? (
-                 <Text style={styles.repairSummary}>No repair history recorded.</Text>
+                 <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
+                   {t('carDetail.noRepairHistory')}
+                 </Text>
                ) : repairHistory.map((repair) => (
                  <TouchableOpacity
                    key={repair.id}
-                   style={styles.repairItem}
+                   style={[styles.repairItem, darkMode && styles.darkRepairItem]}
                    onPress={() => handleRepairPress(repair)}
                    activeOpacity={0.7}
                  >
                    <View style={styles.repairHeader}>
-                     <Text style={styles.workshopName}>{repair.workshopName}</Text>
-                     <Text style={styles.repairDate}>{formatDate(repair.date)}</Text>
+                     <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
+                       {repair.workshopName}
+                     </Text>
+                     <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                       {formatDate(repair.date)}
+                     </Text>
                    </View>
-                   <Text style={styles.repairSummary}>{repair.summary}</Text>
+                   <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
+                     {repair.summary}
+                   </Text>
                  </TouchableOpacity>
                ))}
              </View>
@@ -446,28 +499,29 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
       <CarMenu
         isVisible={isMenuVisible}
         onClose={handleMenuClose}
+        darkMode={darkMode}
         menuItems={[
           {
             id: 'transfer',
-            label: 'Transfer',
+            label: t('carDetail.transfer'),
             icon: '🔄',
             onPress: handleTransfer,
           },
           ...(car.pendingTransferId ? [{
             id: 'cancel-transfer',
-            label: 'Cancel Transfer',
+            label: t('carDetail.cancelTransfer'),
             icon: '✖️',
             onPress: handleCancelTransfer,
           }] : []),
           {
             id: 'reminders',
-            label: 'Reminders',
+            label: t('carDetail.reminders'),
             icon: '⏰',
             onPress: handleReminders,
           },
           {
             id: 'edit',
-            label: 'Edit Information',
+            label: t('carDetail.editInformation'),
             icon: '✏️',
             onPress: handleEditInfo,
           },
@@ -479,13 +533,13 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           },
           {
             id: 'download',
-            label: 'Download History',
+            label: t('carDetail.downloadHistory'),
             icon: '📥',
             onPress: handleDownloadHistory,
           },
           {
             id: 'info',
-            label: 'Additional Information',
+            label: t('carDetail.additionalInformation'),
             icon: 'ℹ️',
             onPress: handleAdditionalInfo,
           },
@@ -504,28 +558,50 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
            activeOpacity={1}
            onPress={() => setShowPhotoOptions(false)}
          >
-           <View style={styles.modalContent}>
-             <Text style={styles.modalTitle}>{t('addCar.selectPhotoSource')}</Text>
+           <View style={[styles.modalContent, darkMode && styles.darkModalContent]}>
+             <Text style={[styles.modalTitle, darkMode && styles.darkPrimaryText]}>
+               {t('addCar.selectPhotoSource')}
+             </Text>
              
-             <TouchableOpacity style={styles.optionButton} onPress={takePhoto}>
+             <TouchableOpacity
+               style={[styles.optionButton, darkMode && styles.darkOptionButton]}
+               onPress={takePhoto}
+             >
                <Text style={styles.optionIcon}>📷</Text>
-               <Text style={styles.optionLabel}>{t('addCar.takePhoto')}</Text>
+               <Text style={[styles.optionLabel, darkMode && styles.darkPrimaryText]}>
+                 {t('addCar.takePhoto')}
+               </Text>
              </TouchableOpacity>
              
-             <TouchableOpacity style={styles.optionButton} onPress={pickFromGallery}>
+             <TouchableOpacity
+               style={[styles.optionButton, darkMode && styles.darkOptionButton]}
+               onPress={pickFromGallery}
+             >
                <Text style={styles.optionIcon}>🖼️</Text>
-               <Text style={styles.optionLabel}>{t('addCar.chooseFromGallery')}</Text>
+               <Text style={[styles.optionLabel, darkMode && styles.darkPrimaryText]}>
+                 {t('addCar.chooseFromGallery')}
+               </Text>
              </TouchableOpacity>
              
-             <TouchableOpacity style={styles.optionButton} onPress={useDefaultPhoto}>
+             <TouchableOpacity
+               style={[styles.optionButton, darkMode && styles.darkOptionButton]}
+               onPress={useDefaultPhoto}
+             >
                <Text style={styles.optionIcon}>🚗</Text>
-               <Text style={styles.optionLabel}>{t('addCar.usePlaceholder')}</Text>
+               <Text style={[styles.optionLabel, darkMode && styles.darkPrimaryText]}>
+                 {t('addCar.usePlaceholder')}
+               </Text>
              </TouchableOpacity>
              
              {currentPhoto && (
-               <TouchableOpacity style={styles.optionButton} onPress={removePhoto}>
+               <TouchableOpacity
+                 style={[styles.optionButton, darkMode && styles.darkOptionButton]}
+                 onPress={removePhoto}
+               >
                  <Text style={styles.optionIcon}>🗑️</Text>
-                 <Text style={styles.optionLabel}>{t('addCar.removePhoto')}</Text>
+                 <Text style={[styles.optionLabel, darkMode && styles.darkPrimaryText]}>
+                   {t('addCar.removePhoto')}
+                 </Text>
                </TouchableOpacity>
              )}
 
@@ -547,6 +623,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f7fa',
   },
+  darkContainer: {
+    backgroundColor: '#111827',
+  },
   scrollView: {
     flex: 1,
   },
@@ -563,6 +642,9 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
+  darkPhotoSection: {
+    backgroundColor: '#1f2937',
+  },
   carImage: {
     width: '100%',
     height: '100%',
@@ -574,6 +656,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#f8f9fa',
+  },
+  darkPlaceholderImage: {
+    backgroundColor: '#1f2937',
   },
   placeholderText: {
     fontSize: 72,
@@ -594,12 +679,21 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+  darkSection: {
+    backgroundColor: '#1f2937',
+  },
   sectionTitle: {
     fontSize: 22,
     fontWeight: '700',
     color: '#1a1a1a',
     marginBottom: 10,
     letterSpacing: -0.5,
+  },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   infoGrid: {
     flexDirection: 'row',
@@ -656,10 +750,16 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#f0f2f5',
   },
+  darkHistoryContent: {
+    borderTopColor: '#374151',
+  },
   repairItem: {
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f2f5',
+  },
+  darkRepairItem: {
+    borderBottomColor: '#374151',
   },
   repairHeader: {
     flexDirection: 'row',
@@ -696,6 +796,9 @@ const styles = StyleSheet.create({
      padding: 20,
      paddingBottom: 40,
    },
+   darkModalContent: {
+     backgroundColor: '#111827',
+   },
    modalTitle: {
      fontSize: 18,
      fontWeight: '600',
@@ -710,6 +813,9 @@ const styles = StyleSheet.create({
      paddingHorizontal: 20,
      borderBottomWidth: 1,
      borderBottomColor: '#f0f0f0',
+   },
+   darkOptionButton: {
+     borderBottomColor: '#374151',
    },
    optionIcon: {
      fontSize: 24,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,275 +9,275 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MainStackNavigationProp, MainStackRouteProp } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
+import { MainStackNavigationProp, MainStackParamList } from '../types/navigation';
+import { Car } from '../types';
 import HeaderBar from '../components/HeaderBar';
 import FormField from '../components/FormField';
 import ActionButton from '../components/ActionButton';
 import SelectorField from '../components/SelectorField';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { getBrands, getModelsByBrand, CarBrand, CarModel } from '../constants/carData';
+import { getVehicleBrands, getVehicleModels, VehicleCategory } from '../constants/vehicleOptions';
 import CarService from '../services/CarService';
 
 interface EditInfoScreenProps {
   navigation: MainStackNavigationProp;
-  route: RouteProp<{ EditInfo: { car: any } }, 'EditInfo'>;
+  route: RouteProp<MainStackParamList, 'EditInfo'>;
 }
+
+type ValidationError =
+  | 'brandRequired'
+  | 'modelRequired'
+  | 'licensePlateRequired'
+  | 'yearMustBeNumber'
+  | 'mileageMustBeNumber';
+
+interface EditInfoFormData {
+  brand: string;
+  model: string;
+  alias: string;
+  licensePlate: string;
+  year: string;
+  mileage: string;
+  vehicleType: VehicleCategory;
+}
+
+const getVehicleCategory = (vehicleType?: string): VehicleCategory =>
+  vehicleType?.toLowerCase() === 'motorcycle' ? 'Motorcycle' : 'Car';
+
+const createInitialFormData = (car: Car): EditInfoFormData => ({
+  brand: car.brand ?? '',
+  model: car.model ?? '',
+  alias: car.alias ?? '',
+  licensePlate: car.licensePlate ?? '',
+  year: car.year > 0 ? String(car.year) : '',
+  mileage: car.mileage > 0 ? String(car.mileage) : '',
+  vehicleType: getVehicleCategory(car.vehicleType),
+});
 
 const EditInfoScreen: React.FC<EditInfoScreenProps> = ({ navigation, route }) => {
   const { car } = route.params;
-  
-  const [formData, setFormData] = useState({
-    brand: '',
-    model: '',
-    alias: '',
-    licensePlate: '',
-    year: '',
-    mileage: '',
-    vehicleType: '',
-  });
+  const { user } = useAuth();
+  const { t } = useTranslation();
+  const darkMode = user?.darkMode ?? false;
+  const [formData, setFormData] = useState(() => createInitialFormData(car));
+  const [errors, setErrors] = useState<ValidationError[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const [errors, setErrors] = useState<string[]>([]);
-  const [availableModels, setAvailableModels] = useState<CarModel[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const brands = getBrands();
   const vehicleTypes = [
-    { id: 'car', name: 'Car' },
-    { id: 'motorcycle', name: 'Motorcycle' },
+    { id: 'Car', name: t('addCar.car') },
+    { id: 'Motorcycle', name: t('addCar.motorcycle') },
   ];
+  const brandOptions = getVehicleBrands(formData.vehicleType).map(brand => ({
+    id: brand,
+    name: brand,
+  }));
+  if (formData.brand && !brandOptions.some(option => option.id === formData.brand)) {
+    brandOptions.unshift({ id: formData.brand, name: formData.brand });
+  }
 
-  // Load car data when component mounts
-  useEffect(() => {
-    if (car) {
-      setFormData({
-        brand: car.brand || '',
-        model: car.model || '',
-        alias: car.alias || '',
-        licensePlate: car.licensePlate || '',
-        year: car.year ? car.year.toString() : '',
-        mileage: car.mileage ? car.mileage.toString() : '',
-        vehicleType: 'car', // Default to car since we don't have this field in Car type
-      });
-      
-      // Set available models for the brand
-      if (car.brand) {
-        const models = getModelsByBrand(car.brand);
-        setAvailableModels(models);
+  const modelOptions = getVehicleModels(formData.vehicleType, formData.brand).map(model => ({
+    id: model,
+    name: model,
+  }));
+  if (formData.model && !modelOptions.some(option => option.id === formData.model)) {
+    modelOptions.unshift({ id: formData.model, name: formData.model });
+  }
+
+  const updateFormData = (field: keyof EditInfoFormData, value: string) => {
+    setFormData(previous => {
+      if (field === 'vehicleType') {
+        return {
+          ...previous,
+          vehicleType: value === 'Motorcycle' ? 'Motorcycle' : 'Car',
+          brand: '',
+          model: '',
+        };
       }
-    }
-    setIsLoading(false);
-  }, [car]);
-
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
-
-  const updateFormData = (field: keyof typeof formData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    
-    // If brand changes, reset model and update available models
-    if (field === 'brand') {
-      setFormData(prev => ({ 
-        ...prev, 
-        brand: value,
-        model: '' // Reset model when brand changes
-      }));
-      const models = getModelsByBrand(value);
-      setAvailableModels(models);
-    }
-    
-    // Clear field-specific error when user starts typing
-    if (errors.length > 0) {
-      setErrors([]);
-    }
+      if (field === 'brand') {
+        return { ...previous, brand: value, model: '' };
+      }
+      return { ...previous, [field]: value };
+    });
+    setErrors([]);
   };
 
   const validateForm = (): boolean => {
-    const newErrors: string[] = [];
-
-    if (!formData.brand.trim()) {
-      newErrors.push('Brand is required');
+    const validationErrors: ValidationError[] = [];
+    if (!formData.brand.trim()) validationErrors.push('brandRequired');
+    if (!formData.model.trim()) validationErrors.push('modelRequired');
+    if (!formData.licensePlate.trim()) validationErrors.push('licensePlateRequired');
+    if (formData.year.trim() && Number.isNaN(Number(formData.year))) {
+      validationErrors.push('yearMustBeNumber');
+    }
+    if (formData.mileage.trim() && Number.isNaN(Number(formData.mileage))) {
+      validationErrors.push('mileageMustBeNumber');
     }
 
-    if (!formData.model.trim()) {
-      newErrors.push('Model is required');
-    }
-
-    if (!formData.licensePlate.trim()) {
-      newErrors.push('License plate is required');
-    }
-
-    // Only validate year if it has a value
-    if (formData.year.trim() && isNaN(Number(formData.year))) {
-      newErrors.push('Year must be a number');
-    }
-
-    // Only validate mileage if it has a value
-    if (formData.mileage.trim() && isNaN(Number(formData.mileage))) {
-      newErrors.push('Mileage must be a number');
-    }
-
-    setErrors(newErrors);
-    return newErrors.length === 0;
+    setErrors(validationErrors);
+    return validationErrors.length === 0;
   };
 
   const handleSaveChanges = async () => {
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     try {
-      setIsLoading(true);
-      
-      const updatedCarData = {
+      setIsSaving(true);
+      await CarService.updateCar(car.guid, {
         brand: formData.brand,
         model: formData.model,
         alias: formData.alias || undefined,
         licensePlate: formData.licensePlate,
-        year: formData.year.trim() ? parseInt(formData.year) : 0,
-        mileage: formData.mileage.trim() ? parseInt(formData.mileage) : 0,
-        // Note: vehicleType is not part of the Car interface, so we don't save it
-      };
+        year: formData.year.trim() ? Number(formData.year) : 0,
+        mileage: formData.mileage.trim() ? Number(formData.mileage) : 0,
+        vehicleType: formData.vehicleType,
+      });
 
-      const updatedCar = await CarService.updateCar(car.guid, updatedCarData);
-      
-      if (updatedCar) {
-        Alert.alert(
-          'Success!',
-          'Vehicle information has been updated successfully.',
-          [
-            {
-              text: 'OK',
-              onPress: () => navigation.goBack(),
-            },
-          ]
-        );
-      } else {
-        Alert.alert('Error', 'Failed to update vehicle information. Please try again.');
-      }
+      Alert.alert(t('common.success'), t('editInfo.saved'), [
+        { text: t('common.ok'), onPress: () => navigation.goBack() },
+      ]);
     } catch (error) {
-      console.error('Error updating car:', error);
-      Alert.alert('Error', 'Failed to update vehicle information. Please try again.');
+      console.error('Error updating vehicle information:', error);
+      Alert.alert(
+        t('common.error'),
+        error instanceof Error ? error.message : t('editInfo.saveError'),
+      );
     } finally {
-      setIsLoading(false);
+      setIsSaving(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <HeaderBar
-          title="Edit Information"
-          onBackPress={handleBackPress}
-          showBackButton={true}
-        />
-        <View style={styles.loadingContainer}>
-          <LoadingSpinner size="large" />
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const errorMessage = (error: ValidationError): string => t(`editInfo.validation.${error}`);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
       <HeaderBar
-        title="Edit Information"
-        onBackPress={handleBackPress}
-        showBackButton={true}
+        title={t('editInfo.title')}
+        backLabel={t('common.back')}
+        onBackPress={() => navigation.goBack()}
+        showBackButton
+        darkMode={darkMode}
       />
-      
+
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.content}>
-            <Text style={styles.title}>Edit Vehicle Information</Text>
-            <Text style={styles.subtitle}>
-              Update your vehicle details and specifications.
+            <Text style={[styles.title, darkMode && styles.darkPrimaryText]}>
+              {t('editInfo.formTitle')}
+            </Text>
+            <Text style={[styles.subtitle, darkMode && styles.darkSecondaryText]}>
+              {t('editInfo.formSubtitle')}
             </Text>
 
-            <View style={styles.form}>
+            <View style={[styles.form, darkMode && styles.darkForm]}>
               <SelectorField
-                label="Brand"
+                label={t('addCar.vehicleType')}
+                value={formData.vehicleType}
+                onValueChange={value => updateFormData('vehicleType', value)}
+                options={vehicleTypes}
+                placeholder={t('addCar.selectVehicleType')}
+                darkMode={darkMode}
+              />
+
+              <SelectorField
+                label={t('addCar.brand')}
                 value={formData.brand}
-                onValueChange={(value) => updateFormData('brand', value)}
-                options={brands.map(brand => ({ id: brand.id, name: brand.name }))}
-                placeholder="Select a brand"
-                error={errors.includes('Brand is required') ? 'Brand is required' : undefined}
-                searchable={true}
+                onValueChange={value => updateFormData('brand', value)}
+                options={brandOptions}
+                placeholder={t('addCar.selectBrand')}
+                error={errors.includes('brandRequired') ? errorMessage('brandRequired') : undefined}
+                searchable
+                searchPlaceholder={t('addCar.search')}
+                noResultsLabel={t('addCar.noSearchResults')}
+                darkMode={darkMode}
               />
 
               <SelectorField
-                label="Model"
+                label={t('addCar.model')}
                 value={formData.model}
-                onValueChange={(value) => updateFormData('model', value)}
-                options={availableModels.map(model => ({ id: model.id, name: model.name }))}
-                placeholder={formData.brand ? "Select a model" : "Select a brand first"}
-                error={errors.includes('Model is required') ? 'Model is required' : undefined}
-                searchable={true}
+                onValueChange={value => updateFormData('model', value)}
+                options={modelOptions}
+                placeholder={formData.brand ? t('addCar.selectModel') : t('addCar.selectBrandFirst')}
+                error={errors.includes('modelRequired') ? errorMessage('modelRequired') : undefined}
+                searchable
                 disabled={!formData.brand}
+                searchPlaceholder={t('addCar.search')}
+                noResultsLabel={t('addCar.noSearchResults')}
+                darkMode={darkMode}
               />
 
               <FormField
-                label="Alias (Optional)"
+                label={t('editInfo.alias')}
                 value={formData.alias}
-                onChangeText={(value) => updateFormData('alias', value)}
-                placeholder="Enter vehicle alias"
+                onChangeText={value => updateFormData('alias', value)}
+                placeholder={t('editInfo.aliasPlaceholder')}
+                isOptional
+                optionalLabel={t('addCar.optional')}
+                darkMode={darkMode}
               />
 
               <FormField
-                label="License Plate"
+                label={t('addCar.licensePlate')}
                 value={formData.licensePlate}
-                onChangeText={(value) => updateFormData('licensePlate', value)}
-                placeholder="Enter license plate"
-                error={errors.includes('License plate is required') ? 'License plate is required' : undefined}
+                onChangeText={value => updateFormData('licensePlate', value)}
+                placeholder={t('editInfo.licensePlatePlaceholder')}
+                error={errors.includes('licensePlateRequired')
+                  ? errorMessage('licensePlateRequired')
+                  : undefined}
+                autoCapitalize="characters"
+                darkMode={darkMode}
               />
 
               <FormField
-                label="Year (Optional)"
+                label={t('editInfo.year')}
                 value={formData.year}
-                onChangeText={(value) => updateFormData('year', value)}
-                placeholder="Enter year (e.g., 2020)"
+                onChangeText={value => updateFormData('year', value)}
+                placeholder={t('editInfo.yearPlaceholder')}
+                isOptional
+                optionalLabel={t('addCar.optional')}
                 keyboardType="numeric"
-                error={errors.includes('Year must be a number') ? 'Year must be a number' : undefined}
+                error={errors.includes('yearMustBeNumber') ? errorMessage('yearMustBeNumber') : undefined}
+                darkMode={darkMode}
               />
 
               <FormField
-                label="Mileage (Optional)"
+                label={t('editInfo.mileage')}
                 value={formData.mileage}
-                onChangeText={(value) => updateFormData('mileage', value)}
-                placeholder="Enter mileage"
+                onChangeText={value => updateFormData('mileage', value)}
+                placeholder={t('editInfo.mileagePlaceholder')}
+                isOptional
+                optionalLabel={t('addCar.optional')}
                 keyboardType="numeric"
-                error={errors.includes('Mileage must be a number') ? 'Mileage must be a number' : undefined}
+                error={errors.includes('mileageMustBeNumber')
+                  ? errorMessage('mileageMustBeNumber')
+                  : undefined}
+                darkMode={darkMode}
               />
-
-                             <SelectorField
-                 label="Vehicle Type (Optional)"
-                 value={formData.vehicleType}
-                 onValueChange={(value) => updateFormData('vehicleType', value)}
-                 options={vehicleTypes.map(type => ({ id: type.id, name: type.name }))}
-                 placeholder="Select vehicle type"
-                 searchable={false}
-                 maxHeight={120}
-               />
 
               {errors.length > 0 && (
                 <View style={styles.errorContainer}>
-                  {errors.map((error, index) => (
-                    <Text key={index} style={styles.errorText}>
-                      • {error}
+                  {errors.map(error => (
+                    <Text key={error} style={styles.errorText}>
+                      • {errorMessage(error)}
                     </Text>
                   ))}
                 </View>
               )}
 
               <ActionButton
-                title="Save Changes"
+                title={t('editInfo.saveChanges')}
                 onPress={handleSaveChanges}
-                variant="primary"
-                isLoading={isLoading}
+                isLoading={isSaving}
+                disabled={isSaving}
               />
             </View>
           </View>
@@ -292,16 +292,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f7fa',
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  darkContainer: {
+    backgroundColor: '#111827',
   },
   keyboardAvoidingView: {
     flex: 1,
   },
   scrollView: {
     flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 32,
   },
   content: {
     padding: 20,
@@ -313,11 +314,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     letterSpacing: -0.5,
   },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
   subtitle: {
     fontSize: 16,
     color: '#64748b',
     marginBottom: 32,
     lineHeight: 24,
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   form: {
     backgroundColor: '#fff',
@@ -332,8 +339,11 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
+  darkForm: {
+    backgroundColor: '#1f2937',
+  },
   errorContainer: {
-    marginTop: 16,
+    marginTop: 4,
     marginBottom: 16,
   },
   errorText: {
@@ -341,7 +351,6 @@ const styles = StyleSheet.create({
     color: '#dc2626',
     marginBottom: 4,
   },
-
 });
 
-export default EditInfoScreen; 
+export default EditInfoScreen;
