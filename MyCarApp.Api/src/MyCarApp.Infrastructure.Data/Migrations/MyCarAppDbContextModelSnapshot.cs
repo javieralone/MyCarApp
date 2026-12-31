@@ -130,9 +130,15 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("Type");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("UserId");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Notifications", (string)null);
                 });
@@ -239,6 +245,11 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("Description");
+
+                    b.Property<string>("InvoiceImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("InvoiceImageUrl");
 
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
@@ -476,9 +487,17 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("Password");
 
+                    b.Property<string>("UserType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Customer")
+                        .HasColumnName("UserType");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
+                    b.HasIndex("Email", "UserType")
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);
@@ -829,6 +848,10 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("time")
                         .HasColumnName("OpeningTime");
 
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("OwnerUserId");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -852,6 +875,10 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnName("SupportedServices");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId")
+                        .IsUnique()
+                        .HasFilter("[OwnerUserId] IS NOT NULL");
 
                     b.ToTable("Workshops", (string)null);
                 });
@@ -902,6 +929,87 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("WorkshopAvailableSlots", (string)null);
+                });
+
+            modelBuilder.Entity("MyCarApp.Domain.Entities.WorkshopVehicleEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Id");
+
+                    b.Property<DateTime?>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("EnteredAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("EnteredAt");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Status");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("VehicleId");
+
+                    b.Property<Guid>("WorkshopId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("WorkshopId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VehicleId");
+
+                    b.HasIndex("WorkshopId", "VehicleId")
+                        .IsUnique();
+
+                    b.ToTable("WorkshopVehicleEntries", (string)null);
+                });
+
+            modelBuilder.Entity("MyCarApp.Domain.Entities.Workshop", b =>
+                {
+                    b.HasOne("MyCarApp.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("MyCarApp.Domain.Entities.WorkshopVehicleEntry", b =>
+                {
+                    b.HasOne("MyCarApp.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyCarApp.Domain.Entities.Workshop", "Workshop")
+                        .WithMany()
+                        .HasForeignKey("WorkshopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Vehicle");
+
+                    b.Navigation("Workshop");
                 });
 #pragma warning restore 612, 618
         }

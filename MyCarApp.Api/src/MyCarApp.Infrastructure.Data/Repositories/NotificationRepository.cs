@@ -23,7 +23,7 @@ public class NotificationRepository : INotificationRepository
     public async Task<IEnumerable<Notification>> GetByUserIdAsync(Guid userId, CancellationToken ct)
     {
         return await _dbContext.Notifications
-            .Where(n => n.Id == userId && !n.IsDeleted)
+            .Where(n => n.UserId == userId && !n.IsDeleted)
             .OrderByDescending(n => n.CreationTime)
             .ToListAsync(ct);
     }
@@ -31,13 +31,13 @@ public class NotificationRepository : INotificationRepository
     public async Task<int> GetUnreadCountAsync(Guid userId, CancellationToken ct)
     {
         return await _dbContext.Notifications
-            .CountAsync(n => n.Id == userId && !n.IsRead && !n.IsDeleted, ct);
+            .CountAsync(n => n.UserId == userId && !n.IsRead && !n.IsDeleted, ct);
     }
 
     public async Task MarkAsReadAsync(Guid id, Guid userId, CancellationToken ct)
     {
         Notification? notification = await _dbContext.Notifications
-            .FirstOrDefaultAsync(n => n.Id == id && n.Id == userId && !n.IsDeleted, ct);
+            .FirstOrDefaultAsync(n => n.Id == id && n.UserId == userId && !n.IsDeleted, ct);
 
         if (notification is not null)
         {
@@ -49,7 +49,7 @@ public class NotificationRepository : INotificationRepository
     public async Task MarkAllAsReadAsync(Guid userId, CancellationToken ct)
     {
         List<Notification> notifications = await _dbContext.Notifications
-            .Where(n => n.Id == userId && !n.IsRead && !n.IsDeleted)
+            .Where(n => n.UserId == userId && !n.IsRead && !n.IsDeleted)
             .ToListAsync(ct);
 
         foreach (Notification notification in notifications)

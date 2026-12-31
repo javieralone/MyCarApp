@@ -29,7 +29,8 @@ public class DeleteVehiclePhotoCommandHandler : IRequestHandler<DeleteVehiclePho
             throw new KeyNotFoundException($"Photo {request.PhotoId} not found.");
         }
 
-        
+        if (photo.VehicleId != request.VehicleId || photo.UserId != request.UserId)
+            throw new UnauthorizedAccessException("You do not have permission to delete this photo.");
 
         await _photoStorageService.DeleteAsync(photo.FileName, photo.VehicleId, cancellationToken);
         await _vehiclePhotoRepository.DeleteAsync(photo, cancellationToken);

@@ -1,5 +1,4 @@
 using MediatR;
-using MyCarApp.Domain.Enumerations;
 using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Vehicles.List;
@@ -35,7 +34,7 @@ public class ListVehiclesQueryHandler : IRequestHandler<ListVehiclesQuery, IEnum
             LicensePlate: row.LicensePlate,
             Photo: row.Photo,
             Status: row.Status,
-            Type: ((VehicleType)row.Type).ToString(),
+            Type: row.Type,
             NextAppointment: null,
             PendingTransferId: row.PendingTransferId,
             ActiveRepair: null));
@@ -43,6 +42,6 @@ public class ListVehiclesQueryHandler : IRequestHandler<ListVehiclesQuery, IEnum
 
     private record VehicleRow(
         Guid Id, string Brand, string Model, int Year, int Mileage,
-        string? Alias, string LicensePlate, string? Photo, string Status, int Type,
+        string? Alias, string LicensePlate, string? Photo, string Status, string Type,
         Guid? PendingTransferId);
 }

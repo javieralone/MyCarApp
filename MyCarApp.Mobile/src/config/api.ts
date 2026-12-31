@@ -1,9 +1,16 @@
 import { ApiService } from '../services/apiService';
 import { AsyncStorageService } from '../services/storageService';
+import { Platform } from 'react-native';
+
+const API_ORIGIN =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Platform.OS === 'android'
+    ? 'http://10.0.2.2:51852'
+    : 'http://localhost:51852');
 
 // API Configuration
 export const API_CONFIG = {
-  BASE_URL: 'http://192.168.0.141:54287/api/v1',
+  BASE_URL: `${API_ORIGIN.replace(/\/+$/, '')}/api/v1`,
   TIMEOUT: 10000,
   RETRY_ATTEMPTS: 3,
 } as const;
@@ -17,18 +24,12 @@ export const createApiService = (): ApiService => {
 // API Endpoints
 export const API_ENDPOINTS = {
   AUTH: {
-    LOGIN: '/auth/login',
-    LOGOUT: '/auth/logout',
-    ME: '/auth/me',
-    REFRESH: '/auth/refresh',
+    LOGIN: '/login',
+    LOGOUT: '/login/revoke',
+    ME: '/users/me',
+    REFRESH: '/login/refresh',
   },
   USER: {
-    PROFILE: '/user/profile',
-    UPDATE: '/user/update',
-    SETTINGS: '/user/settings',
-  },
-  DASHBOARD: {
-    DATA: '/dashboard/data',
-    STATS: '/dashboard/stats',
+    PROFILE: '/users/me',
   },
 } as const; 

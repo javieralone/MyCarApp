@@ -34,7 +34,7 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
   navigation, 
   route 
 }) => {
-  const { workshop } = route.params;
+  const { workshop, vehicleId, serviceType } = route.params;
   const [workshopDetail, setWorkshopDetail] = useState<WorkshopDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +43,7 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [markedDates, setMarkedDates] = useState({});
+  const [isBooking, setIsBooking] = useState(false);
 
   useEffect(() => {
     loadWorkshopDetail();
@@ -59,12 +60,10 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
     setError(null);
 
     try {
-      // Simulate API call to get detailed workshop information
-      const detail = await WorkshopService.getWorkshopDetail(workshop.id);
+      const detail = await WorkshopService.getWorkshopDetail(workshop);
       setWorkshopDetail(detail);
     } catch (err) {
-      setError('Failed to load workshop details. Please try again.');
-      console.error('Error loading workshop details:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load workshop details. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -154,23 +153,32 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
     setShowConfirmationModal(true);
   };
 
-  const handleConfirmAppointment = () => {
-    if (selectedDate && selectedTime) {
-      Alert.alert(
-        'Appointment Confirmed',
-        `Your appointment has been confirmed for ${selectedDate} at ${selectedTime}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              setShowConfirmationModal(false);
-              setSelectedDate(null);
-              setSelectedTime(null);
-              navigation.goBack();
-            },
-          },
-        ]
+  const handleConfirmAppointment = async () => {
+    if (!selectedDate || !selectedTime || !vehicleId || !serviceType) {
+      setError('Select a vehicle and service before booking an appointment.');
+      return;
+    }
+
+    setIsBooking(true);
+    try {
+      await WorkshopService.createAppointment(
+        workshop.id,
+        vehicleId,
+        selectedDate,
+        selectedTime,
+        serviceType,
       );
+      setShowConfirmationModal(false);
+      Alert.alert(
+        'Appointment requested',
+        `Your ${serviceType} appointment is scheduled for ${selectedDate} at ${selectedTime}.`,
+        [{ text: 'OK', onPress: () => navigation.popToTop() }],
+      );
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not create the appointment. Please choose another time.');
+      setShowConfirmationModal(false);
+    } finally {
+      setIsBooking(false);
     }
   };
 
@@ -293,6 +301,16 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
 
   const renderCalendar = () => {
     if (!workshopDetail) return null;
+    if (!vehicleId || !serviceType) {
+      return (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Book Appointment</Text>
+          <Text style={styles.calendarSubtitle}>
+            Select a vehicle from your garage and a service type before booking.
+          </Text>
+        </View>
+      );
+    }
 
     return (
       <View style={styles.section}>
@@ -328,7 +346,7 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
               textDayHeaderFontSize: 14,
             }}
             minDate={new Date().toISOString().split('T')[0]}
-            maxDate={new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+            maxDate={new Date(Date.now() + 28 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
             hideExtraDays={true}
             disableMonthChange={false}
             firstDay={1}
@@ -455,8 +473,9 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
               <TouchableOpacity
                 style={styles.confirmButton}
                 onPress={handleConfirmAppointment}
+                disabled={isBooking}
               >
-                <Text style={styles.confirmButtonText}>Confirm</Text>
+                <Text style={styles.confirmButtonText}>{isBooking ? 'Booking...' : 'Confirm'}</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -20,7 +20,7 @@ public class GetNotificationsQueryHandler : IRequestHandler<GetNotificationsQuer
 
         return await _db.QueryAsync<NotificationResponse>(
             sql,
-            new { UserId = request.UserId.ToString() },
+            new { request.UserId },
             cancellationToken);
     }
 }

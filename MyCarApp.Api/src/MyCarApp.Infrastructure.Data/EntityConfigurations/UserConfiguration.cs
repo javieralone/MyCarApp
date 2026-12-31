@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Enumerations;
 
 namespace MyCarApp.Infrastructure.Data.EntityConfigurations;
 
@@ -14,7 +15,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Name).HasColumnName("Name").IsRequired().HasMaxLength(200);
         builder.Property(u => u.Email).HasColumnName("Email").IsRequired().HasMaxLength(200);
         builder.Property(u => u.Password).HasColumnName("Password").IsRequired().HasMaxLength(500);
+        builder.Property(u => u.UserType).HasColumnName("UserType").HasConversion<string>()
+            .HasMaxLength(30).HasDefaultValue(UserType.Customer);
         builder.Property(u => u.IsDeleted).HasColumnName("IsDeleted").HasDefaultValue(false);
-        builder.HasIndex(u => u.Email).IsUnique();
+        builder.HasIndex(u => new { u.Email, u.UserType }).IsUnique();
     }
 }

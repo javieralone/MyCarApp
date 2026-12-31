@@ -35,6 +35,9 @@ public class TransferVehicleCommandHandler : IRequestHandler<TransferVehicleComm
             throw new KeyNotFoundException($"Vehicle {request.VehicleId} not found.");
         }
 
+        if (vehicle.Status != VehicleStatus.Available)
+            throw new InvalidOperationException("Only an available vehicle can be transferred.");
+
         if (!string.Equals(vehicle.LicensePlate, request.Request.LicensePlate, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("License plate does not match the vehicle.");

@@ -47,7 +47,7 @@ const RemindersScreen: React.FC<RemindersScreenProps> = ({ navigation, route }) 
           });
         }
       } catch (error) {
-        console.error('Error loading reminders:', error);
+        Alert.alert('Error', error instanceof Error ? error.message : 'Failed to load reminders');
       } finally {
         setIsLoading(false);
       }
@@ -70,28 +70,9 @@ const RemindersScreen: React.FC<RemindersScreenProps> = ({ navigation, route }) 
   };
 
   const validateForm = (): boolean => {
-    const newErrors: string[] = [];
-
-    if (!formData.oilServiceInterval.trim()) {
-      newErrors.push('Oil service interval is required');
-    } else if (isNaN(Number(formData.oilServiceInterval))) {
-      newErrors.push('Oil service interval must be a number');
-    }
-
-    if (!formData.vehicleInspectionInterval.trim()) {
-      newErrors.push('Vehicle inspection interval is required');
-    } else if (isNaN(Number(formData.vehicleInspectionInterval))) {
-      newErrors.push('Vehicle inspection interval must be a number');
-    }
-
-    if (!formData.updateMileageInterval.trim()) {
-      newErrors.push('Update mileage interval is required');
-    } else if (isNaN(Number(formData.updateMileageInterval))) {
-      newErrors.push('Update mileage interval must be a number');
-    }
-
-    setErrors(newErrors);
-    return newErrors.length === 0;
+    const validation = ReminderService.validateReminderData(formData);
+    setErrors(validation.errors);
+    return validation.isValid;
   };
 
   const handleSaveReminders = async () => {
@@ -158,19 +139,19 @@ const RemindersScreen: React.FC<RemindersScreenProps> = ({ navigation, route }) 
 
             <View style={styles.form}>
               <FormField
-                label="Oil Service Interval (miles)"
+                label="Oil Service Interval (km)"
                 value={formData.oilServiceInterval}
                 onChangeText={(value) => updateFormData('oilServiceInterval', value)}
-                placeholder="Enter miles (e.g., 5000)"
+                placeholder="Enter kilometers (e.g., 8000)"
                 keyboardType="numeric"
                 error={errors.includes('Oil service interval is required') ? 'Oil service interval is required' : errors.includes('Oil service interval must be a number') ? 'Oil service interval must be a number' : undefined}
               />
 
               <FormField
-                label="Vehicle Inspection Interval (miles)"
+                label="Vehicle Inspection Interval (km)"
                 value={formData.vehicleInspectionInterval}
                 onChangeText={(value) => updateFormData('vehicleInspectionInterval', value)}
-                placeholder="Enter miles (e.g., 10000)"
+                placeholder="Enter kilometers (e.g., 16000)"
                 keyboardType="numeric"
                 error={errors.includes('Vehicle inspection interval is required') ? 'Vehicle inspection interval is required' : errors.includes('Vehicle inspection interval must be a number') ? 'Vehicle inspection interval must be a number' : undefined}
               />

@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User } from '../types';
+import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
+import { User, UserType } from '../types';
 import { AuthService, MockAuthService } from '../services/authService';
 import { RealAuthService } from '../services/realAuthService';
 import { AsyncStorageService } from '../services/storageService';
@@ -20,21 +20,25 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 interface AuthProviderProps {
   children: ReactNode;
   useRealAuth?: boolean; // Flag to switch between mock and real auth
+  userType?: UserType;
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ 
   children, 
-  useRealAuth = false 
+  useRealAuth = false,
+  userType = 'Customer',
 }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   // Initialize auth service based on configuration
-  const storageService = new AsyncStorageService();
-  const authService: AuthService = useRealAuth 
-    ? new RealAuthService(createApiService(), storageService)
-    : new MockAuthService(storageService);
+  const authService: AuthService = useMemo(() => {
+    const storageService = new AsyncStorageService();
+    return useRealAuth
+      ? new RealAuthService(createApiService(), storageService, userType)
+      : new MockAuthService(storageService);
+  }, [useRealAuth, userType]);
 
   useEffect(() => {
     // Initialize authentication on app startup

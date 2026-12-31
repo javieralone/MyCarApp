@@ -36,11 +36,6 @@ public class AcceptTransferCommandHandler : IRequestHandler<AcceptTransferComman
             throw new InvalidOperationException("This transfer is no longer pending.");
         }
 
-        if (!string.Equals(transfer.LicensePlate, request.Request.LicensePlate, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("License plate does not match the transfer.");
-        }
-
         Vehicle? vehicle = await _vehicleRepository.GetByIdAsync(
             transfer.VehicleId, transfer.FromUserId, cancellationToken);
 
@@ -48,6 +43,9 @@ public class AcceptTransferCommandHandler : IRequestHandler<AcceptTransferComman
         {
             throw new KeyNotFoundException($"Vehicle {transfer.VehicleId} not found.");
         }
+
+        if (!string.Equals(vehicle.LicensePlate, transfer.LicensePlate, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The vehicle license plate changed after the transfer was requested.");
 
         vehicle.Transfer(transfer.ToUserId);
         await _vehicleRepository.UpdateAsync(vehicle, cancellationToken);

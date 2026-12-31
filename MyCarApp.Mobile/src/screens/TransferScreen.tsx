@@ -11,21 +11,27 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainStackNavigationProp } from '../types/navigation';
+import { RouteProp } from '@react-navigation/native';
 import HeaderBar from '../components/HeaderBar';
 import FormField from '../components/FormField';
 import ActionButton from '../components/ActionButton';
+import TransferService from '../services/TransferService';
+import { Car } from '../types';
 
 interface TransferScreenProps {
   navigation: MainStackNavigationProp;
+  route: RouteProp<{ Transfer: { car: Car } }, 'Transfer'>;
 }
 
-const TransferScreen: React.FC<TransferScreenProps> = ({ navigation }) => {
+const TransferScreen: React.FC<TransferScreenProps> = ({ navigation, route }) => {
+  const { car } = route.params;
   const [formData, setFormData] = useState({
     userId: '',
-    confirmLicensePlate: '',
+    confirmLicensePlate: car.licensePlate,
   });
 
   const [errors, setErrors] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -55,34 +61,29 @@ const TransferScreen: React.FC<TransferScreenProps> = ({ navigation }) => {
     return newErrors.length === 0;
   };
 
-  const handleTransfer = () => {
+  const handleTransfer = async () => {
     if (!validateForm()) {
       return;
     }
 
-    Alert.alert(
-      'Confirm Transfer',
-      `Are you sure you want to transfer this vehicle to user ${formData.userId}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Transfer',
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert(
-              'Success!',
-              'Vehicle has been transferred successfully.',
-              [
-                {
-                  text: 'OK',
-                  onPress: () => navigation.goBack(),
-                },
-              ]
-            );
-          },
-        },
-      ]
-    );
+    if (formData.confirmLicensePlate.trim().toUpperCase() !== car.licensePlate.toUpperCase()) {
+      setErrors(['License plate does not match this vehicle']);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await TransferService.requestTransfer(car.guid, formData.userId.trim(), formData.confirmLicensePlate.trim());
+      Alert.alert(
+        'Transfer request sent',
+        'The vehicle will transfer after the recipient accepts the request.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error) {
+      Alert.alert('Transfer failed', error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -101,7 +102,7 @@ const TransferScreen: React.FC<TransferScreenProps> = ({ navigation }) => {
           <View style={styles.content}>
             <Text style={styles.title}>Transfer Vehicle</Text>
             <Text style={styles.subtitle}>
-              Enter the user ID and confirm the license plate to transfer this vehicle.
+            Enter the recipient's user ID and confirm the license plate for {car.brand} {car.model}.
             </Text>
 
             <View style={styles.form}>
@@ -135,6 +136,8 @@ const TransferScreen: React.FC<TransferScreenProps> = ({ navigation }) => {
                 title="Transfer"
                 onPress={handleTransfer}
                 variant="primary"
+                isLoading={isLoading}
+                disabled={isLoading}
               />
             </View>
           </View>

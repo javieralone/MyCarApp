@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MyCarApp.Commands.Tokens.Models;
+using MyCarApp.Domain.Enumerations;
 using MyCarApp.Domain.Exceptions;
 using MyCarApp.Domain.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
@@ -31,20 +32,22 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginCommandRes
 
     public async Task<LoginCommandResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        UserEntity? user = await _userRepository.GetByEmailAsync(request.User, cancellationToken);
+        UserEntity? user = await _userRepository.GetByEmailAndTypeAsync(
+            request.User, request.UserType, cancellationToken);
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.Password))
         {
             throw new LoginException();
         }
 
-        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email);
+        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email, user.UserType);
         string refreshToken = await GenerateAndPersistRefreshToken(user.Id, cancellationToken);
 
-        return new LoginCommandResponse(accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email);
+        return new LoginCommandResponse(
+            accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email, user.UserType.ToString());
     }
 
-    private string GenerateAccessToken(string userId, string email)
+    private string GenerateAccessToken(string userId, string email, UserType userType)
     {
         SymmetricSecurityKey mySecurityKey = new(Encoding.ASCII.GetBytes(_bearerAuthenticationConfiguration.SecurityKey));
 
@@ -55,6 +58,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginCommandRes
             {
                 new Claim(ClaimTypes.NameIdentifier, userId),
                 new Claim(ClaimTypes.Email, email),
+                new Claim(ClaimTypes.Role, userType.ToString()),
             }),
             Expires = DateTime.UtcNow.AddMinutes(15),
             Issuer = _bearerAuthenticationConfiguration.Issuer,

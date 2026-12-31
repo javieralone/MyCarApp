@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "MyCarApp Workshop",
+    "slug": "mycarapp-workshop",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.mycarapp.workshop",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.mycarapp.workshop",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "web": {},
+    "plugins": [
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MyCarApp Workshop needs camera access to photograph license plates and invoices.",
+          "photosPermission": "MyCarApp Workshop needs photo library access to attach invoices."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MyCarApp Workshop uses your location to save your workshop address."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      "expo-sharing"
+    ]
+  }
+}

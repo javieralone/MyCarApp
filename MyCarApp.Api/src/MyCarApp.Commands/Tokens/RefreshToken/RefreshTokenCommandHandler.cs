@@ -4,8 +4,9 @@ using Microsoft.IdentityModel.Tokens;
 using MyCarApp.Commands.Tokens.Models;
 using MyCarApp.Commands.Tokens.RefreshToken.Models;
 using MyCarApp.Domain.Entities;
-using MyCarApp.Domain.Exceptions;
 using MyCarApp.Domain.Interfaces;
+using MyCarApp.Domain.Enumerations;
+using MyCarApp.Domain.Exceptions;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -57,12 +58,12 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
 
         await _refreshTokenRepository.AddAsync(newRefreshToken, cancellationToken);
 
-        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email);
+        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email, user.UserType);
 
         return new RefreshTokenCommandResponse(accessToken, newRefreshTokenValue);
     }
 
-    private string GenerateAccessToken(string userId, string email)
+    private string GenerateAccessToken(string userId, string email, UserType userType)
     {
         SymmetricSecurityKey mySecurityKey = new(Encoding.ASCII.GetBytes(_bearerAuthenticationConfiguration.SecurityKey));
 
@@ -73,6 +74,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             {
                 new Claim(ClaimTypes.NameIdentifier, userId),
                 new Claim(ClaimTypes.Email, email),
+                new Claim(ClaimTypes.Role, userType.ToString()),
             }),
             Expires = DateTime.UtcNow.AddMinutes(15),
             Issuer = _bearerAuthenticationConfiguration.Issuer,

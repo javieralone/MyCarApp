@@ -23,6 +23,7 @@ import ErrorMessage from '../components/ErrorMessage';
 import CarService from '../services/CarService';
 import NotificationModal from '../components/NotificationModal';
 import NotificationService from '../services/NotificationService';
+import TransferService from '../services/TransferService';
 
 interface DashboardScreenProps {
   navigation: MainStackNavigationProp;
@@ -47,6 +48,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isNotificationModalVisible, setIsNotificationModalVisible] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
 
   const handleOutsidePress = (): void => {
     if (isMenuVisible) {
@@ -115,27 +117,50 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
 
   const loadNotifications = async () => {
     try {
+      setNotificationsError(null);
       const notificationsData = await NotificationService.getAllNotifications();
       setNotifications(notificationsData);
       
       const unreadCountData = await NotificationService.getUnreadCount();
       setUnreadCount(unreadCountData);
     } catch (error) {
-      console.error('Error loading notifications:', error);
+      setNotificationsError(error instanceof Error ? error.message : 'Failed to load notifications');
     }
   };
 
   const handleNotificationPress = (notification: Notification) => {
-    // Handle notification press - could navigate to specific car or service
-    console.log('Notification pressed:', notification);
-    
-    // Mark as read
-    if (!notification.isRead) {
-      NotificationService.markAsRead(notification.id);
-      setNotifications(prev => 
-        prev.map(n => n.id === notification.id ? { ...n, isRead: true } : n)
+    if (notification.type === 'transfer' && notification.transferId) {
+      Alert.alert(
+        'Vehicle transfer request',
+        notification.message,
+        [
+          {
+            text: 'Reject',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await TransferService.rejectTransfer(notification.transferId!);
+                await loadNotifications();
+              } catch (error) {
+                Alert.alert('Error', error instanceof Error ? error.message : 'Could not reject transfer');
+              }
+            },
+          },
+          {
+            text: 'Accept',
+            onPress: async () => {
+              try {
+                await TransferService.acceptTransfer(notification.transferId!);
+                await Promise.all([loadNotifications(), loadCars(true)]);
+                Alert.alert('Transfer accepted', 'The vehicle is now in your garage.');
+              } catch (error) {
+                Alert.alert('Error', error instanceof Error ? error.message : 'Could not accept transfer');
+              }
+            },
+          },
+          { text: 'Cancel', style: 'cancel' },
+        ],
       );
-      setUnreadCount(prev => Math.max(0, prev - 1));
     }
   };
 
@@ -147,7 +172,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      setNotificationsError(error instanceof Error ? error.message : 'Failed to mark notification as read');
     }
   };
 
@@ -159,20 +184,14 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
       );
       setUnreadCount(0);
     } catch (error) {
-      console.error('Error marking all notifications as read:', error);
+      setNotificationsError(error instanceof Error ? error.message : 'Failed to mark notifications as read');
     }
   };
 
   useEffect(() => {
     loadCars();
     
-    // Generate exactly 2 unread notifications for testing (remove this in production)
-    const initializeNotifications = async () => {
-      await NotificationService.generateTwoUnreadNotifications();
-      await loadNotifications();
-    };
-    
-    initializeNotifications();
+    loadNotifications();
   }, []);
 
   // Refresh cars when screen comes into focus
@@ -231,6 +250,12 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
           <ErrorMessage 
             message={carsError} 
             onDismiss={() => setCarsError(null)}
+          />
+        ) : null}
+        {notificationsError ? (
+          <ErrorMessage
+            message={notificationsError}
+            onDismiss={() => setNotificationsError(null)}
           />
         ) : null}
 

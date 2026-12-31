@@ -8,6 +8,7 @@ public class TransferVehicleCommandValidator : AbstractValidator<TransferVehicle
     {
         RuleFor(x => x.VehicleId).NotEmpty();
         RuleFor(x => x.Request.TargetUserId).NotEmpty();
+        RuleFor(x => x.Request.TargetUserId).NotEqual(x => x.UserId);
         RuleFor(x => x.Request.LicensePlate).NotEmpty().MaximumLength(20);
     }
 }

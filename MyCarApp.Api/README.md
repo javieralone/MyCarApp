@@ -56,3 +56,24 @@ Each collection will have a Name of the Collection (example: Student) and the Pa
 - [Problem Details](https://github.com/khellang/Middleware)
 - [Scrutor](https://github.com/khellang/Scrutor)
 - [Specication Pattern to Cosmos DB](https://github.com/ardalis/Specification)
+
+# Workshop mobile API
+
+## Account types
+
+Accounts are registered as `Customer`, `Workshop`, or `Shop`. The API stores these enum values as strings, and email addresses are unique within each type, so the same email can be used for separate customer and workshop accounts. Registration and login requests that omit `userType` continue to use `Customer`.
+
+Apply the `AddUserTypes` migration to add the account type column and composite unique index. Existing accounts are migrated as `Customer`.
+
+## Workshop mobile API
+
+The MyCarApp Taller mobile app uses the authenticated workshop routes below. A workshop profile is linked to the signed-in user; vehicles are looked up by license plate from the existing vehicle database and added to that workshop with status `Entered`.
+
+- `GET /api/v1/workshops/me` — get the signed-in user's workshop profile (`204 No Content` when it has not been created yet).
+- `PUT /api/v1/workshops/me` — create or update the workshop profile; the registration email is taken from the signed-in account. `features` accepts `Towing`, `CreditCards`, `InvoiceTypeA`, and `MercadoPago`.
+- `GET /api/v1/workshops/me/vehicles` — list vehicles currently entered at the workshop.
+- `POST /api/v1/workshops/me/vehicles/intake` — add a registered vehicle by `{ "licensePlate": "..." }`.
+- `GET /api/v1/workshops/me/vehicles/{vehicleId}/repairs` — list repairs recorded by this workshop for the vehicle.
+- `POST /api/v1/workshops/me/vehicles/{vehicleId}/repairs` — add a repair as multipart form data; `invoiceImage` is an optional JPEG, PNG, or WebP image (maximum 5 MB).
+
+Apply the `AddWorkshopVehicleIntake` and `AddUserTypes` EF Core migrations before using these routes.

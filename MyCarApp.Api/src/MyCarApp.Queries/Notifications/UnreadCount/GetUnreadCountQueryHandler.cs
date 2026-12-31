@@ -17,7 +17,7 @@ public class GetUnreadCountQueryHandler : IRequestHandler<GetUnreadCountQuery, i
 
         return await _db.ExecuteScalarAsync(
             sql,
-            new { UserId = request.UserId.ToString() },
+            new { request.UserId },
             cancellationToken);
     }
 }

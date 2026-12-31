@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Enumerations;
 using MyCarApp.Domain.Interfaces;
 using MyCarApp.Infrastructure.Data.Persistence;
 
@@ -20,10 +21,10 @@ public class UserRepository : IUserRepository
             .FirstOrDefaultAsync(u => u.Id == userId && !u.IsDeleted, ct);
     }
 
-    public async Task<User?> GetByEmailAsync(string email, CancellationToken ct)
+    public async Task<User?> GetByEmailAndTypeAsync(string email, UserType userType, CancellationToken ct)
     {
         return await _dbContext.Users
-            .FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted, ct);
+            .FirstOrDefaultAsync(u => u.Email == email && u.UserType == userType && !u.IsDeleted, ct);
     }
 
     public async Task AddAsync(User user, CancellationToken ct)

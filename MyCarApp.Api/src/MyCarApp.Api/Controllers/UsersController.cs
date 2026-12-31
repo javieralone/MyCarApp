@@ -1,5 +1,6 @@
 using MyCarApp.Infrastructure.CrossCutting.Authentications;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Queries.Users.GetProfile;
 using System.Net;
@@ -9,6 +10,7 @@ namespace MyCarApp.Api.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
+[Authorize]
 public class UsersController : CommonControllerBase
 {
     private readonly IMediator _mediator;

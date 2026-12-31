@@ -1,4 +1,4 @@
-import { User } from '../types';
+import { User, UserType } from '../types';
 import { AuthService } from './authService';
 import { ApiService } from './apiService';
 import { StorageService } from './storageService';
@@ -9,22 +9,41 @@ interface AuthResponse {
   userId: string;
   name: string;
   email: string;
+  userType: UserType;
+}
+
+interface UserProfileResponse {
+  id: string;
+  name: string;
+  email: string;
+  userType: UserType;
 }
 
 export class RealAuthService implements AuthService {
   private apiService: ApiService;
   private storageService: StorageService;
+  private userType: UserType;
 
-  constructor(apiService: ApiService, storageService: StorageService) {
+  constructor(apiService: ApiService, storageService: StorageService, userType: UserType = 'Customer') {
     this.apiService = apiService;
     this.storageService = storageService;
+    this.userType = userType;
   }
 
   async login(email: string, password: string): Promise<User> {
     try {
-      const response = await this.apiService.post<AuthResponse>('/login', { user: email, password });
+      const response = await this.apiService.post<AuthResponse>('/login', {
+        user: email,
+        password,
+        userType: this.userType,
+      });
 
-      const loggedUser: User = { id: response.userId, email: response.email, name: response.name };
+      const loggedUser: User = {
+        id: response.userId,
+        email: response.email,
+        name: response.name,
+        userType: response.userType,
+      };
 
       await this.storageService.saveUser(loggedUser);
       await this.storageService.saveAuthToken(response.accessToken);
@@ -39,9 +58,19 @@ export class RealAuthService implements AuthService {
 
   async register(name: string, email: string, password: string): Promise<User> {
     try {
-      const response = await this.apiService.post<AuthResponse>('/register', { name, email, password });
+      const response = await this.apiService.post<AuthResponse>('/register', {
+        name,
+        email,
+        password,
+        userType: this.userType,
+      });
 
-      const registeredUser: User = { id: response.userId, email: response.email, name: response.name };
+      const registeredUser: User = {
+        id: response.userId,
+        email: response.email,
+        name: response.name,
+        userType: response.userType,
+      };
 
       await this.storageService.saveUser(registeredUser);
       await this.storageService.saveAuthToken(response.accessToken);
@@ -77,10 +106,18 @@ export class RealAuthService implements AuthService {
     const user = await this.storageService.getUser();
     const token = await this.storageService.getAuthToken();
 
-    if (user && token) {
-      return user;
+    if (!user || !token) {
+      return null;
     }
 
-    return null;
+    const profile = await this.apiService.get<UserProfileResponse>('/users/me');
+    const currentUser: User = {
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      userType: profile.userType,
+    };
+    await this.storageService.saveUser(currentUser);
+    return currentUser;
   }
 }

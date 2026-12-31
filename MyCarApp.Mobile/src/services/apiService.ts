@@ -4,13 +4,7 @@ import { StorageService } from './storageService';
 export interface ApiError {
   message: string;
   code?: string;
-  details?: any;
-}
-
-export interface ApiError {
-  message: string;
-  code?: string;
-  details?: any;
+  details?: unknown;
 }
 
 export class ApiService {
@@ -56,27 +50,45 @@ export class ApiService {
     );
   }
 
-  private handleApiError(error: any): ApiError {
+  private handleApiError(error: unknown): ApiError {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'message' in error &&
+      typeof error.message === 'string'
+    ) {
+      return {
+        message: error.message,
+        code: 'code' in error && typeof error.code === 'string' ? error.code : 'UNKNOWN_ERROR',
+        details: 'details' in error ? error.details : undefined,
+      };
+    }
+
+    if (!axios.isAxiosError(error)) {
+      return {
+        message: error instanceof Error ? error.message : 'Unknown error occurred',
+        code: 'UNKNOWN_ERROR',
+      };
+    }
+
     if (error.response) {
       // Server responded with error status
       return {
-        message: error.response.data?.message || 'Server error',
+        message: error.response.data?.detail || error.response.data?.title || error.response.data?.message || 'Server error',
         code: error.response.status.toString(),
         details: error.response.data,
       };
-    } else if (error.request) {
+    }
+
+    if (error.request) {
       // Network error
       return {
         message: 'Network error - please check your connection',
         code: 'NETWORK_ERROR',
       };
-    } else {
-      // Other error
-      return {
-        message: error.message || 'Unknown error occurred',
-        code: 'UNKNOWN_ERROR',
-      };
     }
+
+    return { message: error.message, code: 'UNKNOWN_ERROR' };
   }
 
   async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
@@ -88,7 +100,7 @@ export class ApiService {
     }
   }
 
-  async post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+  async post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     try {
       const response = await this.api.post<T>(url, data, config);
       return response.data;
@@ -97,7 +109,7 @@ export class ApiService {
     }
   }
 
-  async put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+  async put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     try {
       const response = await this.api.put<T>(url, data, config);
       return response.data;
@@ -115,7 +127,7 @@ export class ApiService {
     }
   }
 
-  async patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+  async patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     try {
       const response = await this.api.patch<T>(url, data, config);
       return response.data;

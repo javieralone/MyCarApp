@@ -37,6 +37,8 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
         return '⚠️';
       case 'info':
         return 'ℹ️';
+      case 'transfer':
+        return '🔄';
       default:
         return '📢';
     }
@@ -57,7 +59,8 @@ const NotificationModal: React.FC<NotificationModalProps> = ({
     }
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return 'Recently';
     const date = new Date(dateString);
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - date.getTime());

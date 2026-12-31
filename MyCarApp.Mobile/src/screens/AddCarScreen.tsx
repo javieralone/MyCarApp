@@ -31,6 +31,9 @@ const AddCarScreen: React.FC<AddCarScreenProps> = ({ navigation }) => {
     model: '',
     alias: '',
     licensePlate: '',
+    year: '',
+    mileage: '',
+    vehicleType: 'Car',
     photo: undefined,
   });
 
@@ -40,6 +43,10 @@ const AddCarScreen: React.FC<AddCarScreenProps> = ({ navigation }) => {
   const [availableModels, setAvailableModels] = useState<CarModel[]>([]);
 
   const brands = getBrands();
+  const vehicleTypes = [
+    { id: 'Car', name: 'Car' },
+    { id: 'Motorcycle', name: 'Motorcycle' },
+  ];
 
   const updateFormData = (field: keyof AddCarFormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -67,8 +74,15 @@ const AddCarScreen: React.FC<AddCarScreenProps> = ({ navigation }) => {
 
   const validateForm = (): boolean => {
     const validation = CarService.validateCarData(formData);
-    setErrors(validation.errors);
-    return validation.isValid;
+    const formErrors = [...validation.errors];
+    if (formData.year?.trim() && (!Number.isInteger(Number(formData.year)) || Number(formData.year) < 1886)) {
+      formErrors.push('Year must be a valid whole number');
+    }
+    if (formData.mileage?.trim() && (!Number.isInteger(Number(formData.mileage)) || Number(formData.mileage) < 0)) {
+      formErrors.push('Mileage must be a non-negative whole number');
+    }
+    setErrors(formErrors);
+    return formErrors.length === 0;
   };
 
   const handleAddCar = async () => {
@@ -81,10 +95,20 @@ const AddCarScreen: React.FC<AddCarScreenProps> = ({ navigation }) => {
 
     try {
       const newCar = await CarService.addCar(formData);
+      let successMessage = `Car "${newCar.brand} ${newCar.model}" has been added successfully.`;
+      if (formData.photo && !formData.photo.startsWith('http')) {
+        try {
+          await CarService.uploadPhoto(newCar.guid, formData.photo);
+        } catch (photoError) {
+          successMessage += ` The car was saved, but its photo could not be uploaded: ${
+            photoError instanceof Error ? photoError.message : 'Please try again from car details.'
+          }`;
+        }
+      }
       
       Alert.alert(
         'Success!',
-        `Car "${newCar.brand} ${newCar.model}" has been added successfully.`,
+        successMessage,
         [
           {
             text: 'OK',
@@ -206,6 +230,34 @@ const AddCarScreen: React.FC<AddCarScreenProps> = ({ navigation }) => {
               placeholder="e.g., ABC-1234"
               error={errors.find(e => e.includes('License plate'))}
               autoCapitalize="none"
+            />
+
+            <FormField
+              label="Year"
+              value={formData.year ?? ''}
+              onChangeText={(text) => updateFormData('year', text)}
+              placeholder="e.g., 2020"
+              keyboardType="numeric"
+              error={errors.find(e => e.startsWith('Year'))}
+              isOptional={true}
+            />
+
+            <FormField
+              label="Mileage (km)"
+              value={formData.mileage ?? ''}
+              onChangeText={(text) => updateFormData('mileage', text)}
+              placeholder="e.g., 50000"
+              keyboardType="numeric"
+              error={errors.find(e => e.startsWith('Mileage'))}
+              isOptional={true}
+            />
+
+            <SelectorField
+              label="Vehicle Type"
+              value={formData.vehicleType ?? 'Car'}
+              onValueChange={(value) => updateFormData('vehicleType', value)}
+              options={vehicleTypes}
+              placeholder="Select vehicle type"
             />
 
             <View style={styles.buttonContainer}>

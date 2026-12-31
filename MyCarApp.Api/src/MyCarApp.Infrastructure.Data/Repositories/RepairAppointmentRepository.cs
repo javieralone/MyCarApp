@@ -1,6 +1,7 @@
 using MyCarApp.Domain.Entities;
 using MyCarApp.Domain.Interfaces;
 using MyCarApp.Infrastructure.Data.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace MyCarApp.Infrastructure.Data.Repositories;
 
@@ -11,6 +12,29 @@ public class RepairAppointmentRepository : IRepairAppointmentRepository
     public RepairAppointmentRepository(MyCarAppDbContext dbContext)
     {
         _dbContext = dbContext;
+    }
+
+    public async Task<bool> IsSlotAvailableAsync(
+        Guid workshopId, DateOnly appointmentDate, string timeSlot, CancellationToken ct)
+    {
+        bool slotExists = await _dbContext.WorkshopAvailableSlots.AnyAsync(
+            slot => slot.WorkshopId == workshopId
+                && slot.Date == appointmentDate
+                && slot.TimeSlot == timeSlot
+                && !slot.IsDeleted,
+            ct);
+
+        if (!slotExists)
+            return false;
+
+        return !await _dbContext.RepairAppointments.AnyAsync(
+            appointment => appointment.WorkshopId == workshopId
+                && appointment.AppointmentDate == appointmentDate
+                && appointment.TimeSlot == timeSlot
+                && !appointment.IsDeleted
+                && appointment.Status != MyCarApp.Domain.Enumerations.AppointmentStatus.Cancelled
+                && appointment.Status != MyCarApp.Domain.Enumerations.AppointmentStatus.Rejected,
+            ct);
     }
 
     public async Task AddAsync(RepairAppointment appointment, CancellationToken ct)

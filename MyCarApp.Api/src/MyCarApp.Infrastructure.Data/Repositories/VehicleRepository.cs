@@ -20,6 +20,12 @@ public class VehicleRepository : IVehicleRepository
             .FirstOrDefaultAsync(v => v.Id == id && v.UserId == userId && !v.IsDeleted, ct);
     }
 
+    public async Task<Vehicle?> GetByLicensePlateAsync(string licensePlate, CancellationToken ct)
+    {
+        return await _dbContext.Vehicles
+            .FirstOrDefaultAsync(v => v.LicensePlate == licensePlate && !v.IsDeleted, ct);
+    }
+
     public async Task<IEnumerable<Vehicle>> GetAllByUserIdAsync(Guid userId, CancellationToken ct)
     {
         return await _dbContext.Vehicles

@@ -4,6 +4,7 @@ namespace MyCarApp.Domain.Entities;
 
 public class Workshop : EntityBase
 {
+    public Guid? OwnerUserId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public string PhoneNumber { get; set; } = string.Empty;
@@ -20,10 +21,11 @@ public class Workshop : EntityBase
     private Workshop() { }
 
     public static Workshop Create(string name, string address, string phoneNumber, string email,
-        double latitude, double longitude)
+        double latitude, double longitude, Guid? ownerUserId = null)
     {
         Workshop workshop = new();
         workshop.Id = Guid.NewGuid();
+        workshop.OwnerUserId = ownerUserId;
         workshop.Name = name;
         workshop.Address = address;
         workshop.PhoneNumber = phoneNumber;
@@ -35,12 +37,15 @@ public class Workshop : EntityBase
         return workshop;
     }
 
-    public void UpdateDetails(string name, string address, string phoneNumber, string email)
+    public void UpdateDetails(string name, string address, string phoneNumber, string email,
+        double latitude, double longitude)
     {
         Name = name;
         Address = address;
         PhoneNumber = phoneNumber;
         Email = email;
+        Latitude = latitude;
+        Longitude = longitude;
         LastModificationTime = DateTime.UtcNow;
     }
 }

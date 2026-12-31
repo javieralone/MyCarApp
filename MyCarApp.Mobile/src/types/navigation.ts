@@ -15,14 +15,18 @@ export type MainStackParamList = {
   Profile: undefined;
   AddCar: undefined;
   CarDetail: { car: Car };
-  Transfer: undefined;
+  Transfer: { car: Car };
   Reminders: { car: Car };
   EditInfo: { car: Car };
   AdditionalInfo: { car: Car };
-  RepairDetail: { repair: RepairHistory };
+  RepairDetail: { repair: RepairHistory; vehicleId: string };
   FindWorkshop: undefined;
-  WorkshopResults: { formData: FindWorkshopFormData };
-  WorkshopDetail: { workshop: WorkshopSearchResult };
+  WorkshopResults: { formData: FindWorkshopFormData; location: { latitude: number; longitude: number } };
+  WorkshopDetail: {
+    workshop: WorkshopSearchResult;
+    vehicleId?: string;
+    serviceType?: string;
+  };
 };
 
 // Root Stack

@@ -1,5 +1,6 @@
 using MyCarApp.Infrastructure.CrossCutting.Authentications;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Transfers.Accept;
 using MyCarApp.Commands.Transfers.Cancel;
@@ -11,6 +12,7 @@ namespace MyCarApp.Api.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
+[Authorize]
 public class TransfersController : CommonControllerBase
 {
     private readonly IMediator _mediator;
@@ -28,11 +30,10 @@ public class TransfersController : CommonControllerBase
     [Produces("application/json")]
     public async Task<IActionResult> Accept(
         [FromRoute] Guid id,
-        [FromBody] AcceptTransferCommandRequest request,
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        await _mediator.Send(new AcceptTransferCommand(id, userId, request), cancellationToken);
+        await _mediator.Send(new AcceptTransferCommand(id, userId), cancellationToken);
         return NoContent();
     }
 

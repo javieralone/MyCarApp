@@ -11,6 +11,7 @@ public class WorkshopConfiguration : IEntityTypeConfiguration<Workshop>
         builder.ToTable("Workshops");
         builder.HasKey(w => w.Id);
         builder.Property(w => w.Id).HasColumnName("Id").ValueGeneratedNever();
+        builder.Property(w => w.OwnerUserId).HasColumnName("OwnerUserId");
         builder.Property(w => w.Name).HasColumnName("Name").IsRequired().HasMaxLength(200);
         builder.Property(w => w.Address).HasColumnName("Address").IsRequired().HasMaxLength(500);
         builder.Property(w => w.PhoneNumber).HasColumnName("PhoneNumber").IsRequired().HasMaxLength(50);
@@ -26,5 +27,7 @@ public class WorkshopConfiguration : IEntityTypeConfiguration<Workshop>
         builder.Property(w => w.CreationTime).HasColumnName("CreationTime");
         builder.Property(w => w.LastModificationTime).HasColumnName("LastModificationTime");
         builder.Property(w => w.IsDeleted).HasColumnName("IsDeleted").HasDefaultValue(false);
+        builder.HasIndex(w => w.OwnerUserId).IsUnique().HasFilter("[OwnerUserId] IS NOT NULL");
+        builder.HasOne<User>().WithMany().HasForeignKey(w => w.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

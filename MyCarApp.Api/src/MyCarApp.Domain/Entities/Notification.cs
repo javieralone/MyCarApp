@@ -4,6 +4,7 @@ namespace MyCarApp.Domain.Entities;
 
 public class Notification : EntityBase
 {
+    public Guid UserId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
@@ -23,6 +24,7 @@ public class Notification : EntityBase
     {
         Notification notification = new();
         notification.Id = Guid.NewGuid(); 
+        notification.UserId = userId;
         notification.Title = title;
         notification.Message = message;
         notification.Type = type;

@@ -13,6 +13,7 @@ using MyCarApp.Commands.Vehicles.Photos.SetDefault;
 using MyCarApp.Commands.Vehicles.Photos.Upload;
 using MyCarApp.Queries.Repairs.Get;
 using MyCarApp.Queries.Repairs.List;
+using MyCarApp.Queries.Appointments.List;
 using MyCarApp.Queries.VehicleDetails.Get;
 using MyCarApp.Queries.VehicleReminders.Get;
 using MyCarApp.Queries.Vehicles;
@@ -173,6 +174,18 @@ public class VehiclesController : CommonControllerBase
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         IEnumerable<RepairSummaryResponse> result = await _mediator.Send(new ListVehicleRepairsQuery(id, userId), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/appointments")]
+    [ProducesResponseType(typeof(IEnumerable<VehicleAppointmentResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [Produces("application/json")]
+    public async Task<IActionResult> GetAppointments([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        IEnumerable<VehicleAppointmentResponse> result = await _mediator.Send(
+            new ListVehicleAppointmentsQuery(id, userId), cancellationToken);
         return Ok(result);
     }
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MyCarApp.Commands.Tokens.Models;
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Enumerations;
 using MyCarApp.Domain.Exceptions;
 using MyCarApp.Domain.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
@@ -30,7 +31,8 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
 
     public async Task<RegisterCommandResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        User? existing = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
+        User? existing = await _userRepository.GetByEmailAndTypeAsync(
+            request.Email, request.UserType, cancellationToken);
         if (existing is not null)
             throw new UserAlreadyExistsException();
 
@@ -39,18 +41,20 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
             Name = request.Name,
             Email = request.Email,
             Password = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            UserType = request.UserType,
             CreationTime = DateTime.UtcNow,
         };
 
         await _userRepository.AddAsync(user, cancellationToken);
 
-        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email);
+        string accessToken = GenerateAccessToken(user.Id.ToString(), user.Email, user.UserType);
         string refreshToken = await GenerateAndPersistRefreshToken(user.Id, cancellationToken);
 
-        return new RegisterCommandResponse(accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email);
+        return new RegisterCommandResponse(
+            accessToken, refreshToken, user.Id.ToString(), user.Name, user.Email, user.UserType.ToString());
     }
 
-    private string GenerateAccessToken(string userId, string email)
+    private string GenerateAccessToken(string userId, string email, UserType userType)
     {
         SymmetricSecurityKey securityKey = new(Encoding.ASCII.GetBytes(_bearerConfig.SecurityKey));
 
@@ -61,6 +65,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterC
             {
                 new Claim(ClaimTypes.NameIdentifier, userId),
                 new Claim(ClaimTypes.Email, email),
+                new Claim(ClaimTypes.Role, userType.ToString()),
             }),
             Expires = DateTime.UtcNow.AddMinutes(15),
             Issuer = _bearerConfig.Issuer,

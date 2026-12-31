@@ -49,12 +49,10 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
-        base64: true,
       });
 
       if (!result.canceled && result.assets[0]) {
-        const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
-        onPhotoChange(base64Image);
+        onPhotoChange(result.assets[0].uri);
       }
     } catch (error) {
       Alert.alert('Error', 'Failed to take photo. Please try again.');
@@ -72,12 +70,10 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
-        base64: true,
       });
 
       if (!result.canceled && result.assets[0]) {
-        const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
-        onPhotoChange(base64Image);
+        onPhotoChange(result.assets[0].uri);
       }
     } catch (error) {
       Alert.alert('Error', 'Failed to pick photo from gallery. Please try again.');
@@ -86,9 +82,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
   };
 
   const useDefaultPhoto = () => {
-    // Use a default car icon based on brand or generic car
-    const defaultPhoto = 'https://cdn-icons-png.flaticon.com/512/3774/3774278.png';
-    onPhotoChange(defaultPhoto);
+    onPhotoChange(undefined);
     setShowOptions(false);
   };
 
@@ -118,7 +112,7 @@ const PhotoSelector: React.FC<PhotoSelectorProps> = ({
     },
     {
       id: 'default',
-      label: 'Use Default',
+      label: 'Use Vehicle Placeholder',
       icon: '🚗',
       action: useDefaultPhoto,
     },

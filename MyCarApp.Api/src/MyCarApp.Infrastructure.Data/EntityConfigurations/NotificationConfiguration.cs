@@ -11,6 +11,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.ToTable("Notifications");
         builder.HasKey(n => n.Id);
         builder.Property(n => n.Id).HasColumnName("Id").ValueGeneratedNever();
+        builder.Property(n => n.UserId).HasColumnName("UserId").IsRequired();
         builder.Property(n => n.Title).HasColumnName("Title").IsRequired().HasMaxLength(200);
         builder.Property(n => n.Message).HasColumnName("Message").IsRequired().HasMaxLength(1000);
         builder.Property(n => n.Type).HasColumnName("Type").IsRequired().HasMaxLength(20);
@@ -21,5 +22,6 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(n => n.LastModificationTime).HasColumnName("LastModificationTime");
         builder.Property(n => n.IsDeleted).HasColumnName("IsDeleted").HasDefaultValue(false);
         builder.HasIndex(n => n.Id);
+        builder.HasIndex(n => n.UserId);
     }
 }

@@ -12,6 +12,7 @@ public class Repair : EntityBase
     public string Description { get; set; } = string.Empty;
     public double Cost { get; set; }
     public string? Notes { get; set; }
+    public string? InvoiceImageUrl { get; set; }
 
     private Repair() { }
 

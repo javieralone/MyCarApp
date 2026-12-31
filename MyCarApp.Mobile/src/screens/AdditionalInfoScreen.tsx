@@ -56,7 +56,7 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
           });
         }
       } catch (error) {
-        console.error('Error loading additional info:', error);
+        Alert.alert('Error', error instanceof Error ? error.message : 'Failed to load vehicle details');
       } finally {
         setIsLoading(false);
       }
@@ -66,10 +66,9 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
   }, [car.guid]);
 
   const oilTypes = [
-    { id: 'synthetic', name: 'Synthetic' },
-    { id: 'conventional', name: 'Conventional' },
-    { id: 'semi-synthetic', name: 'Semi-Synthetic' },
-    { id: 'high-mileage', name: 'High-Mileage' },
+    { id: 'Synthetic', name: 'Synthetic' },
+    { id: 'SemiSynthetic', name: 'Semi-Synthetic' },
+    { id: 'Mineral', name: 'Mineral' },
   ];
 
   const oilSAEGrades = [
@@ -157,6 +156,13 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
           title="Additional Information"
           onBackPress={handleBackPress}
           showBackButton={true}
+        />
+
+        <FormField
+          label="A/C Refrigerant Code"
+          value={formData.acRefrigerantCode ?? ''}
+          onChangeText={(value) => updateFormData('acRefrigerantCode', value)}
+          placeholder="Enter refrigerant code"
         />
         <View style={styles.loadingContainer}>
           <LoadingSpinner size="large" />

@@ -1,7 +1,10 @@
+export type UserType = 'Customer' | 'Workshop' | 'Shop';
+
 export interface User {
   id: string;
   email: string;
   name: string;
+  userType?: UserType;
 }
 
 export interface MenuItem {
@@ -53,8 +56,17 @@ export interface Car {
   lastupdate?: string; // Optional - only set when there's actual service
   licensePlate: string;
   photo?: string; // Base64 or URI of the car photo
-  status?: 'available' | 'repair'; // Car status
+  status?: 'available' | 'repair' | 'transferring' | 'unavailable';
   nextAppointment?: string; // ISO date string for next appointment
+  pendingTransferId?: string;
+  vehicleType?: string;
+  activeRepair?: {
+    workshopName: string;
+    workshopAddress: string;
+    workshopPhone: string;
+    status: string;
+    estimatedCompletionDate?: string | null;
+  };
 }
 
 export interface AddCarFormData {
@@ -63,6 +75,9 @@ export interface AddCarFormData {
   alias?: string;
   licensePlate: string;
   photo?: string;
+  year?: string;
+  mileage?: string;
+  vehicleType?: string;
 }
 
 export interface PhotoOption {
@@ -79,16 +94,30 @@ export interface RepairHistory {
   date: string;
   cost?: number;
   notes?: string;
+  description?: string;
+}
+
+export interface VehicleAppointment {
+  id: string;
+  workshopId: string;
+  workshopName: string;
+  appointmentDate: string;
+  timeSlot: string;
+  serviceType: string;
+  status: string;
+  notes?: string;
+  estimatedCompletionDate?: string;
 }
 
 export interface Notification {
   id: string;
   title: string;
   message: string;
-  type: 'reminder' | 'service' | 'warning' | 'info';
+  type: 'reminder' | 'service' | 'warning' | 'info' | 'transfer';
   carId?: string;
   carName?: string;
-  date: string;
+  transferId?: string;
+  date?: string;
   isRead: boolean;
 }
 

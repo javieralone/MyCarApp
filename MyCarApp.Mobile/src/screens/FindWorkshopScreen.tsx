@@ -21,7 +21,8 @@ import ErrorMessage from '../components/ErrorMessage';
 import CarService from '../services/CarService';
 import WorkshopService from '../services/WorkshopService';
 import { getBrands, getModelsByBrand, CarBrand, CarModel } from '../constants/carData';
-import { getAllServiceTypes } from '../constants/workshopServices';
+import * as Location from 'expo-location';
+import { WorkshopServiceType } from '../types';
 
 interface FindWorkshopScreenProps {
   navigation: MainStackNavigationProp;
@@ -41,12 +42,13 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   const [isLoadingCars, setIsLoadingCars] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [availableModels, setAvailableModels] = useState<CarModel[]>([]);
+  const [serviceTypes, setServiceTypes] = useState<WorkshopServiceType[]>([]);
 
   const brands = getBrands();
-  const serviceTypes = getAllServiceTypes();
 
   useEffect(() => {
     loadCars();
+    loadServiceTypes();
   }, []);
 
   const loadCars = async () => {
@@ -59,6 +61,14 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
       setError('Failed to load cars');
     } finally {
       setIsLoadingCars(false);
+    }
+  };
+
+  const loadServiceTypes = async () => {
+    try {
+      setServiceTypes(await WorkshopService.getServiceTypes());
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Failed to load service types');
     }
   };
 
@@ -120,11 +130,23 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
     setError(null);
 
     try {
-      // Navigate to the results screen with the form data
-      navigation.navigate('WorkshopResults', { formData });
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        throw new Error('Location permission is required to search workshops within 5 km.');
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      navigation.navigate('WorkshopResults', {
+        formData,
+        location: {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        },
+      });
     } catch (err) {
-      setError('Failed to search workshops. Please try again.');
-      console.error('Error searching workshops:', err);
+      setError(err instanceof Error ? err.message : 'Failed to search workshops. Please try again.');
     } finally {
       setIsLoading(false);
     }

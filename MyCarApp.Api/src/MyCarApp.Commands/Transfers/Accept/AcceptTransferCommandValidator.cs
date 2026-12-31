@@ -7,6 +7,5 @@ public class AcceptTransferCommandValidator : AbstractValidator<AcceptTransferCo
     public AcceptTransferCommandValidator()
     {
         RuleFor(x => x.TransferId).NotEmpty();
-        RuleFor(x => x.Request.LicensePlate).NotEmpty().MaximumLength(20);
     }
 }

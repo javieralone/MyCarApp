@@ -31,7 +31,7 @@ const WorkshopResultsScreen: React.FC<WorkshopResultsScreenProps> = ({
   navigation, 
   route 
 }) => {
-  const { formData } = route.params;
+  const { formData, location } = route.params;
   const [searchResults, setSearchResults] = useState<WorkshopSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ const WorkshopResultsScreen: React.FC<WorkshopResultsScreenProps> = ({
     setError(null);
 
     try {
-      const results = await WorkshopService.searchWorkshops(formData);
+      const results = await WorkshopService.searchWorkshops(formData, location);
       setSearchResults(results);
       
       if (results.length === 0) {
@@ -56,8 +56,7 @@ const WorkshopResultsScreen: React.FC<WorkshopResultsScreenProps> = ({
         );
       }
     } catch (err) {
-      setError('Failed to search workshops. Please try again.');
-      console.error('Error searching workshops:', err);
+      setError(err instanceof Error ? err.message : 'Failed to search workshops. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -67,10 +66,14 @@ const WorkshopResultsScreen: React.FC<WorkshopResultsScreenProps> = ({
     navigation.goBack();
   };
 
-  const handleMarkerPress = (marker: any) => {
+  const handleMarkerPress = (marker: { id: string }) => {
     const workshop = searchResults.find(w => w.id === marker.id);
     if (workshop) {
-      navigation.navigate('WorkshopDetail', { workshop });
+      navigation.navigate('WorkshopDetail', {
+        workshop,
+        vehicleId: formData.selectedCarId,
+        serviceType: formData.serviceType,
+      });
     }
   };
 
@@ -122,7 +125,11 @@ const WorkshopResultsScreen: React.FC<WorkshopResultsScreenProps> = ({
         <TouchableOpacity
           key={workshop.id}
           style={styles.workshopCard}
-          onPress={() => navigation.navigate('WorkshopDetail', { workshop })}
+          onPress={() => navigation.navigate('WorkshopDetail', {
+            workshop,
+            vehicleId: formData.selectedCarId,
+            serviceType: formData.serviceType,
+          })}
         >
           <View style={styles.workshopHeader}>
             <Text style={styles.workshopName}>{workshop.name}</Text>

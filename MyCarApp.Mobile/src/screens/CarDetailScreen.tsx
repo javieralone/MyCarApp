@@ -13,10 +13,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { MainStackNavigationProp } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
-import { Car, RepairHistory } from '../types';
+import { Car, RepairHistory, VehicleAppointment } from '../types';
 import HeaderBar from '../components/HeaderBar';
 import CarMenu from '../components/CarMenu';
 import CarService from '../services/CarService';
+import TransferService from '../services/TransferService';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 
 interface CarDetailScreenProps {
   navigation: MainStackNavigationProp;
@@ -30,18 +33,25 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
   const [currentPhoto, setCurrentPhoto] = useState(initialCar.photo);
+  const [repairHistory, setRepairHistory] = useState<RepairHistory[]>([]);
+  const [appointments, setAppointments] = useState<VehicleAppointment[]>([]);
 
-  // Refresh car data when screen comes into focus (e.g., after editing)
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', async () => {
       try {
-        const updatedCar = await CarService.getCarByGuid(car.guid);
+        const [updatedCar, history, vehicleAppointments] = await Promise.all([
+          CarService.getCarByGuid(car.guid),
+          CarService.getRepairHistory(car.guid),
+          CarService.getAppointments(car.guid),
+        ]);
         if (updatedCar) {
           setCar(updatedCar);
           setCurrentPhoto(updatedCar.photo);
         }
+        setRepairHistory(history);
+        setAppointments(vehicleAppointments);
       } catch (error) {
-        console.error('Error refreshing car data:', error);
+        Alert.alert('Error', error instanceof Error ? error.message : 'Failed to load vehicle data');
       }
     });
 
@@ -65,7 +75,27 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
   };
 
   const handleTransfer = () => {
-    navigation.navigate('Transfer');
+    navigation.navigate('Transfer', { car });
+  };
+
+  const handleCancelTransfer = () => {
+    if (!car.pendingTransferId) return;
+    Alert.alert('Cancel transfer request', 'The vehicle will remain in your garage.', [
+      { text: 'Keep request', style: 'cancel' },
+      {
+        text: 'Cancel request',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await TransferService.cancelTransfer(car.pendingTransferId!);
+            const updatedCar = await CarService.getCarByGuid(car.guid);
+            if (updatedCar) setCar(updatedCar);
+          } catch (error) {
+            Alert.alert('Error', error instanceof Error ? error.message : 'Failed to cancel transfer');
+          }
+        },
+      },
+    ]);
   };
 
   const handleReminders = () => {
@@ -80,8 +110,59 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
     setShowPhotoOptions(true);
   };
 
-  const handleDownloadHistory = () => {
-    Alert.alert('Download History', 'Download history functionality coming soon!');
+  const handleDownloadHistory = async () => {
+    try {
+      const history = await Promise.all(
+        (await CarService.getRepairHistory(car.guid)).map(repair =>
+          CarService.getRepair(car.guid, repair.id),
+        ),
+      );
+      const formatCurrency = (amount: number) =>
+        new Intl.NumberFormat('es-AR', {
+          style: 'currency',
+          currency: 'ARS',
+          currencyDisplay: 'symbol',
+        }).format(amount);
+      const escapeHtml = (value: string) =>
+        value.replace(/[&<>"']/g, character => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        })[character] ?? character);
+      const rows = history.map(repair => `
+        <tr>
+          <td>${escapeHtml(formatDate(repair.date))}</td>
+          <td>${escapeHtml(repair.workshopName)}</td>
+          <td>${escapeHtml(repair.summary)}</td>
+          <td>${escapeHtml(formatCurrency(repair.cost ?? 0))}</td>
+          <td>${escapeHtml(repair.notes ?? repair.description ?? '')}</td>
+        </tr>`).join('');
+      const document = `
+        <html>
+          <head><meta charset="utf-8"><style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
+            h1 { margin-bottom: 4px; } p { color: #64748b; }
+            table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+            th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+            th { background: #f1f5f9; }
+          </style></head>
+          <body>
+            <h1>Vehicle Repair History</h1>
+            <p>${escapeHtml(`${car.brand} ${car.model} · ${car.licensePlate}`)}</p>
+            <table><thead><tr><th>Date</th><th>Workshop</th><th>Service</th><th>Cost</th><th>Notes</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5">No repairs recorded.</td></tr>'}</tbody></table>
+          </body>
+        </html>`;
+      const file = await Print.printToFileAsync({ html: document });
+      if (!await Sharing.isAvailableAsync()) {
+        throw new Error('PDF sharing is not available on this device');
+      }
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: 'Vehicle repair history' });
+    } catch (error) {
+      Alert.alert('Download failed', error instanceof Error ? error.message : 'Could not create the repair history PDF.');
+    }
   };
 
   const handleAdditionalInfo = () => {
@@ -89,7 +170,7 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
   };
 
   const handleRepairPress = (repair: RepairHistory) => {
-    navigation.navigate('RepairDetail', { repair });
+    navigation.navigate('RepairDetail', { repair, vehicleId: car.guid });
   };
 
   const requestPermissions = async (): Promise<boolean> => {
@@ -117,17 +198,13 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
-        base64: true,
       });
 
       if (!result.canceled && result.assets[0]) {
-        const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
-        setCurrentPhoto(base64Image);
-        
-        // Update car photo in database
         try {
-          await CarService.updateCar(car.guid, { photo: base64Image });
-          setCar(prevCar => ({ ...prevCar, photo: base64Image }));
+          const photoUrl = await CarService.uploadPhoto(car.guid, result.assets[0].uri);
+          setCurrentPhoto(photoUrl);
+          setCar(prevCar => ({ ...prevCar, photo: photoUrl }));
           Alert.alert('Success', 'Photo updated successfully!');
         } catch (error) {
           console.error('Error updating car photo:', error);
@@ -150,17 +227,13 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
-        base64: true,
       });
 
       if (!result.canceled && result.assets[0]) {
-        const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
-        setCurrentPhoto(base64Image);
-        
-        // Update car photo in database
         try {
-          await CarService.updateCar(car.guid, { photo: base64Image });
-          setCar(prevCar => ({ ...prevCar, photo: base64Image }));
+          const photoUrl = await CarService.uploadPhoto(car.guid, result.assets[0].uri);
+          setCurrentPhoto(photoUrl);
+          setCar(prevCar => ({ ...prevCar, photo: photoUrl }));
           Alert.alert('Success', 'Photo updated successfully!');
         } catch (error) {
           console.error('Error updating car photo:', error);
@@ -174,19 +247,17 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
   };
 
   const useDefaultPhoto = async () => {
-    const defaultPhoto = 'https://cdn-icons-png.flaticon.com/512/3774/3774278.png';
-    setCurrentPhoto(defaultPhoto);
-    
-    // Update car photo in database
     try {
-      await CarService.updateCar(car.guid, { photo: defaultPhoto });
-      setCar(prevCar => ({ ...prevCar, photo: defaultPhoto }));
-      Alert.alert('Success', 'Default photo applied successfully!');
+      if (car.photo) {
+        await CarService.removePhoto(car.guid, car.photo);
+      }
+      setCurrentPhoto(undefined);
+      setCar(prevCar => ({ ...prevCar, photo: undefined }));
     } catch (error) {
-      console.error('Error updating car photo:', error);
-      Alert.alert('Error', 'Failed to save photo to database.');
+      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to remove vehicle photo');
+    } finally {
+      setShowPhotoOptions(false);
     }
-    setShowPhotoOptions(false);
   };
 
   const removePhoto = () => {
@@ -199,11 +270,10 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           text: 'Remove', 
           style: 'destructive', 
           onPress: async () => {
-            setCurrentPhoto(undefined);
-            
-            // Update car photo in database
             try {
-              await CarService.updateCar(car.guid, { photo: undefined });
+              if (!car.photo) return;
+              await CarService.removePhoto(car.guid, car.photo);
+              setCurrentPhoto(undefined);
               setCar(prevCar => ({ ...prevCar, photo: undefined }));
               Alert.alert('Success', 'Photo removed successfully!');
             } catch (error) {
@@ -215,34 +285,6 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
       ]
     );
   };
-
-  // Mock repair history data
-  const repairHistory: RepairHistory[] = [
-    {
-      id: '1',
-      workshopName: 'AutoFix Pro',
-      summary: 'Oil change and filter replacement',
-      date: '2024-01-15',
-      cost: 85.50,
-      notes: 'Used synthetic oil for better performance. Filter was in good condition but replaced as per maintenance schedule.',
-    },
-    {
-      id: '2',
-      workshopName: 'Quick Service Center',
-      summary: 'Brake pad replacement and brake fluid check',
-      date: '2023-12-10',
-      cost: 320.00,
-      notes: 'Front brake pads were completely worn. Rear pads still have 40% life remaining. Brake fluid was topped up.',
-    },
-    {
-      id: '3',
-      workshopName: 'Premium Auto Care',
-      summary: 'Tire rotation and alignment',
-      date: '2023-11-05',
-      cost: 65.00,
-      notes: 'Tires rotated as per manufacturer recommendation. Alignment was slightly off and has been corrected.',
-    },
-  ];
 
   const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'No service recorded';
@@ -317,6 +359,28 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           </View>
         </View>
 
+        <View style={styles.infoSection}>
+          <Text style={styles.sectionTitle}>Repair Status</Text>
+          {appointments.length === 0 ? (
+            <Text style={styles.infoValue}>No repair appointments</Text>
+          ) : appointments.map(appointment => (
+            <View key={appointment.id} style={styles.repairItem}>
+              <Text style={styles.workshopName}>{appointment.workshopName}</Text>
+              <Text style={styles.repairSummary}>
+                {appointment.serviceType} · {appointment.status}
+              </Text>
+              <Text style={styles.repairDate}>
+                {formatDate(appointment.appointmentDate)} at {appointment.timeSlot}
+              </Text>
+              {appointment.estimatedCompletionDate ? (
+                <Text style={styles.repairDate}>
+                  Estimated completion: {formatDate(appointment.estimatedCompletionDate)}
+                </Text>
+              ) : null}
+            </View>
+          ))}
+        </View>
+
         {/* Repair History Section */}
         <View style={styles.historySection}>
           <TouchableOpacity 
@@ -330,9 +394,11 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
             </Text>
           </TouchableOpacity>
           
-                     {isHistoryExpanded && (
+          {isHistoryExpanded && (
              <View style={styles.historyContent}>
-               {repairHistory.map((repair) => (
+               {repairHistory.length === 0 ? (
+                 <Text style={styles.repairSummary}>No repair history recorded.</Text>
+               ) : repairHistory.map((repair) => (
                  <TouchableOpacity
                    key={repair.id}
                    style={styles.repairItem}
@@ -361,6 +427,12 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
             icon: '🔄',
             onPress: handleTransfer,
           },
+          ...(car.pendingTransferId ? [{
+            id: 'cancel-transfer',
+            label: 'Cancel Transfer',
+            icon: '✖️',
+            onPress: handleCancelTransfer,
+          }] : []),
           {
             id: 'reminders',
             label: 'Reminders',

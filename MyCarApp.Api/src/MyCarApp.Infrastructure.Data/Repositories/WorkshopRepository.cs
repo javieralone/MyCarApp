@@ -26,4 +26,22 @@ public class WorkshopRepository : IWorkshopRepository
         return await _dbContext.Workshops
             .FirstOrDefaultAsync(w => w.Id == id && !w.IsDeleted, ct);
     }
+
+    public async Task<Workshop?> GetByOwnerUserIdAsync(Guid userId, CancellationToken ct)
+    {
+        return await _dbContext.Workshops
+            .FirstOrDefaultAsync(w => w.OwnerUserId == userId && !w.IsDeleted, ct);
+    }
+
+    public async Task AddAsync(Workshop workshop, CancellationToken ct)
+    {
+        _dbContext.Workshops.Add(workshop);
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task UpdateAsync(Workshop workshop, CancellationToken ct)
+    {
+        _dbContext.Workshops.Update(workshop);
+        await _dbContext.SaveChangesAsync(ct);
+    }
 }

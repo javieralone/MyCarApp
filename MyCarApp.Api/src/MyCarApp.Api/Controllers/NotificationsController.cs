@@ -1,5 +1,6 @@
 using MyCarApp.Infrastructure.CrossCutting.Authentications;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Notifications.MarkAllRead;
 using MyCarApp.Commands.Notifications.MarkRead;
@@ -12,6 +13,7 @@ namespace MyCarApp.Api.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
+[Authorize]
 public class NotificationsController : CommonControllerBase
 {
     private readonly IMediator _mediator;

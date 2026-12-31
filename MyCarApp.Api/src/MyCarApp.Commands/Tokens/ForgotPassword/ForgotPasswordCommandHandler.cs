@@ -25,7 +25,8 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     public async Task Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
     {
         // Always return success — never reveal whether the email exists
-        User? user = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
+        User? user = await _userRepository.GetByEmailAndTypeAsync(
+            request.Email, request.UserType, cancellationToken);
         if (user is null)
             return;
 
