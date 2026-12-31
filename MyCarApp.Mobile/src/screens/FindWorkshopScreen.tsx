@@ -11,24 +11,27 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MainStackNavigationProp } from '../types/navigation';
-import { FindWorkshopFormData, Car, WorkshopSearchResult } from '../types';
+import { FindWorkshopFormData, Car, WorkshopServiceType } from '../types';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
 import HeaderBar from '../components/HeaderBar';
-import FormField from '../components/FormField';
 import ActionButton from '../components/ActionButton';
 import SelectorField from '../components/SelectorField';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
 import CarService from '../services/CarService';
-import WorkshopService from '../services/WorkshopService';
-import { getBrands, getModelsByBrand, CarBrand, CarModel } from '../constants/carData';
+import WorkshopService, { WorkshopSearchValidationError } from '../services/WorkshopService';
+import { getBrands, getModelsByBrand, CarModel } from '../constants/carData';
 import * as Location from 'expo-location';
-import { WorkshopServiceType } from '../types';
 
 interface FindWorkshopScreenProps {
   navigation: MainStackNavigationProp;
 }
 
 const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) => {
+  const { user } = useAuth();
+  const { t } = useTranslation();
+  const darkMode = user?.darkMode ?? false;
   const [formData, setFormData] = useState<FindWorkshopFormData>({
     selectedCarId: undefined,
     brand: '',
@@ -37,7 +40,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   });
 
   const [cars, setCars] = useState<Car[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<WorkshopSearchValidationError[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingCars, setIsLoadingCars] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +61,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
       setCars(carsData);
     } catch (error) {
       console.error('Error loading cars:', error);
-      setError('Failed to load cars');
+      setError(t('findWorkshop.loadCarsError'));
     } finally {
       setIsLoadingCars(false);
     }
@@ -68,28 +71,18 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
     try {
       setServiceTypes(await WorkshopService.getServiceTypes());
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Failed to load service types');
+      setError(error instanceof Error ? error.message : t('findWorkshop.loadServiceTypesError'));
     }
   };
 
   const updateFormData = (field: keyof FindWorkshopFormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    
-    // If brand changes, reset model and update available models
     if (field === 'brand') {
-      setFormData(prev => ({ 
-        ...prev, 
-        brand: value,
-        model: '' // Reset model when brand changes
-      }));
-      const models = getModelsByBrand(value);
-      setAvailableModels(models);
+      setFormData(previous => ({ ...previous, brand: value, model: '' }));
+      setAvailableModels(getModelsByBrand(value));
+    } else {
+      setFormData(previous => ({ ...previous, [field]: value }));
     }
-    
-    // Clear field-specific error when user starts typing
-    if (errors.length > 0) {
-      setErrors([]);
-    }
+    if (errors.length > 0) setErrors([]);
   };
 
   const handleCarSelection = (carId: string) => {
@@ -132,7 +125,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== 'granted') {
-        throw new Error('Location permission is required to search workshops within 5 km.');
+        throw new Error(t('findWorkshop.locationPermissionError'));
       }
 
       const position = await Location.getCurrentPositionAsync({
@@ -146,7 +139,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
         },
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to search workshops. Please try again.');
+      setError(err instanceof Error ? err.message : t('findWorkshop.searchError'));
     } finally {
       setIsLoading(false);
     }
@@ -158,23 +151,27 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
-      <Text style={styles.headerTitle}>Find the Perfect Workshop</Text>
-      <Text style={styles.headerSubtitle}>
-        Tell us about your vehicle and service needs to find the best workshops nearby
+      <Text style={[styles.headerTitle, darkMode && styles.darkPrimaryText]}>
+        {t('findWorkshop.headerTitle')}
+      </Text>
+      <Text style={[styles.headerSubtitle, darkMode && styles.darkSecondaryText]}>
+        {t('findWorkshop.headerSubtitle')}
       </Text>
     </View>
   );
 
   const renderCarSelection = () => (
-    <View style={styles.card}>
+    <View style={[styles.card, darkMode && styles.darkCard]}>
       <View style={styles.cardHeader}>
-        <View style={styles.cardIcon}>
+        <View style={[styles.cardIcon, darkMode && styles.darkCardIcon]}>
           <Text style={styles.iconText}>🚗</Text>
         </View>
         <View style={styles.cardTitleContainer}>
-          <Text style={styles.cardTitle}>Vehicle Information</Text>
-          <Text style={styles.cardSubtitle}>
-            Choose from your saved cars or enter details manually
+          <Text style={[styles.cardTitle, darkMode && styles.darkPrimaryText]}>
+            {t('findWorkshop.vehicleInformation')}
+          </Text>
+          <Text style={[styles.cardSubtitle, darkMode && styles.darkSecondaryText]}>
+            {t('findWorkshop.vehicleInformationSubtitle')}
           </Text>
         </View>
       </View>
@@ -182,14 +179,17 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
       {cars.length > 0 ? (
         <View style={styles.fieldContainer}>
           <SelectorField
-            label="Saved Cars"
+            label={t('findWorkshop.savedCars')}
             value={formData.selectedCarId || ''}
             onValueChange={handleCarSelection}
             options={cars.map(car => ({ 
               id: car.guid, 
               name: `${car.brand} ${car.model}${car.alias ? ` (${car.alias})` : ''}` 
             }))}
-            placeholder="Select a saved car"
+            placeholder={t('findWorkshop.selectSavedCar')}
+            darkMode={darkMode}
+            searchPlaceholder={t('addCar.search')}
+            noResultsLabel={t('addCar.noSearchResults')}
           />
         </View>
       ) : null}
@@ -197,10 +197,12 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
       {formData.selectedCarId ? (
         <View style={styles.clearButtonContainer}>
           <TouchableOpacity
-            style={styles.clearButton}
+            style={[styles.clearButton, darkMode && styles.darkClearButton]}
             onPress={handleClearCarSelection}
           >
-            <Text style={styles.clearButtonText}>Clear Selection</Text>
+            <Text style={[styles.clearButtonText, darkMode && styles.darkSecondaryText]}>
+              {t('findWorkshop.clearSelection')}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -208,74 +210,88 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   );
 
   const renderBrandAndModel = () => (
-    <View style={styles.card}>
+    <View style={[styles.card, darkMode && styles.darkCard]}>
       <View style={styles.cardHeader}>
-        <View style={styles.cardIcon}>
+        <View style={[styles.cardIcon, darkMode && styles.darkCardIcon]}>
           <Text style={styles.iconText}>🔧</Text>
         </View>
         <View style={styles.cardTitleContainer}>
-          <Text style={styles.cardTitle}>Car Details</Text>
-          <Text style={styles.cardSubtitle}>
-            Enter your car's brand and model
+          <Text style={[styles.cardTitle, darkMode && styles.darkPrimaryText]}>
+            {t('findWorkshop.vehicleDetails')}
+          </Text>
+          <Text style={[styles.cardSubtitle, darkMode && styles.darkSecondaryText]}>
+            {t('findWorkshop.vehicleDetailsSubtitle')}
           </Text>
         </View>
       </View>
 
       <View style={styles.fieldContainer}>
         <SelectorField
-          label="Brand"
+          label={t('addCar.brand')}
           value={formData.brand}
           onValueChange={(value) => updateFormData('brand', value)}
           options={brands.map(brand => ({ id: brand.id, name: brand.name }))}
-          placeholder="Select a brand"
-          error={errors.find(e => e.includes('Brand'))}
+          placeholder={t('addCar.selectBrand')}
+          error={errors.includes('brandRequired') ? t('findWorkshop.brandRequired') : undefined}
           searchable={true}
           disabled={!!formData.selectedCarId}
+          searchPlaceholder={t('addCar.search')}
+          noResultsLabel={t('addCar.noSearchResults')}
+          darkMode={darkMode}
         />
       </View>
 
       <View style={styles.fieldContainer}>
         <SelectorField
-          label="Model"
+          label={t('addCar.model')}
           value={formData.model}
           onValueChange={(value) => updateFormData('model', value)}
           options={availableModels.map(model => ({ id: model.id, name: model.name }))}
-          placeholder={formData.brand ? "Select a model" : "Select a brand first"}
-          error={errors.find(e => e.includes('Model'))}
+          placeholder={formData.brand ? t('addCar.selectModel') : t('addCar.selectBrandFirst')}
+          error={errors.includes('modelRequired') ? t('findWorkshop.modelRequired') : undefined}
           searchable={true}
           disabled={!formData.brand || !!formData.selectedCarId}
+          searchPlaceholder={t('addCar.search')}
+          noResultsLabel={t('addCar.noSearchResults')}
+          darkMode={darkMode}
         />
       </View>
     </View>
   );
 
   const renderServiceSelection = () => (
-    <View style={styles.card}>
+    <View style={[styles.card, darkMode && styles.darkCard]}>
       <View style={styles.cardHeader}>
-        <View style={styles.cardIcon}>
+        <View style={[styles.cardIcon, darkMode && styles.darkCardIcon]}>
           <Text style={styles.iconText}>⚙️</Text>
         </View>
         <View style={styles.cardTitleContainer}>
-          <Text style={styles.cardTitle}>Service Type</Text>
-          <Text style={styles.cardSubtitle}>
-            What service do you need for your vehicle?
+          <Text style={[styles.cardTitle, darkMode && styles.darkPrimaryText]}>
+            {t('findWorkshop.serviceTypeTitle')}
+          </Text>
+          <Text style={[styles.cardSubtitle, darkMode && styles.darkSecondaryText]}>
+            {t('findWorkshop.serviceTypeSubtitle')}
           </Text>
         </View>
       </View>
 
       <View style={styles.fieldContainer}>
         <SelectorField
-          label="Service Type"
+          label={t('findWorkshop.serviceType')}
           value={formData.serviceType}
           onValueChange={(value) => updateFormData('serviceType', value)}
-          options={serviceTypes.map(service => ({ 
-            id: service.id, 
-            name: service.name,
-            description: service.description 
+          options={serviceTypes.map(service => ({
+            id: service.id,
+            name: t(`findWorkshop.serviceTypes.${service.id}`, { defaultValue: service.name }),
           }))}
-          placeholder="Select a service type"
-          error={errors.find(e => e.includes('Service type'))}
+          placeholder={t('findWorkshop.selectServiceType')}
+          error={errors.includes('serviceTypeRequired')
+            ? t('findWorkshop.serviceTypeRequired')
+            : undefined}
           searchable={true}
+          searchPlaceholder={t('addCar.search')}
+          noResultsLabel={t('addCar.noSearchResults')}
+          darkMode={darkMode}
         />
       </View>
     </View>
@@ -284,22 +300,24 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   const renderSearchButton = () => (
     <View style={styles.searchButtonContainer}>
       <ActionButton
-        title="Search Workshops"
+        title={t('findWorkshop.searchWorkshops')}
         onPress={handleSearch}
         isLoading={isLoading}
         disabled={isLoading}
       />
-      <Text style={styles.searchButtonSubtext}>
-        We'll find the best workshops for your needs
+      <Text style={[styles.searchButtonSubtext, darkMode && styles.darkSecondaryText]}>
+        {t('findWorkshop.searchButtonSubtext')}
       </Text>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
       <HeaderBar
-        title="Find Workshop"
+        title={t('findWorkshop.title')}
+        backLabel={t('common.back')}
         onBackPress={handleBackPress}
+        darkMode={darkMode}
       />
 
       <KeyboardAvoidingView
@@ -307,7 +325,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView 
-          style={styles.scrollView}
+          style={[styles.scrollView, darkMode && styles.darkContainer]}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -316,14 +334,18 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
             <ErrorMessage 
               message={error} 
               onDismiss={() => setError(null)}
+              darkMode={darkMode}
+              dismissLabel={t('common.dismiss')}
             />
           ) : null}
 
           <View style={styles.content}>
             {isLoadingCars ? (
               <View style={styles.loadingContainer}>
-                <LoadingSpinner />
-                <Text style={styles.loadingText}>Loading your cars...</Text>
+                <LoadingSpinner color={darkMode ? '#f3f4f6' : undefined} />
+                <Text style={[styles.loadingText, darkMode && styles.darkSecondaryText]}>
+                  {t('findWorkshop.loadingCars')}
+                </Text>
               </View>
             ) : (
               <>
@@ -338,7 +360,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {isLoading ? <LoadingSpinner /> : null}
+      {isLoading ? <LoadingSpinner color={darkMode ? '#f3f4f6' : undefined} /> : null}
     </SafeAreaView>
   );
 };
@@ -347,6 +369,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  darkContainer: {
+    backgroundColor: '#111827',
   },
   keyboardAvoidingView: {
     flex: 1,
@@ -369,10 +394,16 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     marginBottom: 6,
   },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
   headerSubtitle: {
     fontSize: 14,
     color: '#666',
     lineHeight: 20,
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
   card: {
     backgroundColor: '#fff',
@@ -388,6 +419,9 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4,
   },
+  darkCard: {
+    backgroundColor: '#1f2937',
+  },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -401,6 +435,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
+  },
+  darkCardIcon: {
+    backgroundColor: '#374151',
   },
   iconText: {
     fontSize: 18,
@@ -433,6 +470,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#e0e0e0',
+  },
+  darkClearButton: {
+    backgroundColor: '#374151',
+    borderColor: '#4b5563',
   },
   clearButtonText: {
     fontSize: 12,

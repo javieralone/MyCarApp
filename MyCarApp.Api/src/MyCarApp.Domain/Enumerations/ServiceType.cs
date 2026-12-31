@@ -2,18 +2,15 @@
 
 public enum ServiceType
 {
+    GeneralMechanics,
     OilChange,
-    TireRotation,
-    BrakeInspection,
-    EngineTuneUp,
-    TransmissionService,
+    FrontEndSuspension,
+    Engine,
+    AlignmentAndBalancing,
+    ElectricalWork,
     BatteryReplacement,
-    AirFilterReplacement,
-    FuelSystemCleaning,
-    WheelAlignment,
-    ExhaustSystemRepair,
-    SuspensionService,
-    CoolingSystemService,
-    ElectricalSystemDiagnostics,
-    GeneralMaintenance
+    RadiatorCleaning,
+    AutomaticTransmissionService,
+    PerformanceTuning,
+    ExhaustSystemReplacement
 }

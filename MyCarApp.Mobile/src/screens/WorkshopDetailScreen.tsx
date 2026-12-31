@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, DateData } from 'react-native-calendars';
+import { useTranslation } from 'react-i18next';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { MainStackParamList } from '../types/navigation';
@@ -35,6 +36,7 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
   route 
 }) => {
   const { workshop, vehicleId, serviceType } = route.params;
+  const { t } = useTranslation();
   const [workshopDetail, setWorkshopDetail] = useState<WorkshopDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -170,9 +172,13 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
       );
       setShowConfirmationModal(false);
       Alert.alert(
-        'Appointment requested',
-        `Your ${serviceType} appointment is scheduled for ${selectedDate} at ${selectedTime}.`,
-        [{ text: 'OK', onPress: () => navigation.popToTop() }],
+        t('workshopDetail.appointmentRequested'),
+        t('workshopDetail.appointmentScheduled', {
+          serviceType: t(`findWorkshop.serviceTypes.${serviceType}`, { defaultValue: serviceType }),
+          date: selectedDate,
+          time: selectedTime,
+        }),
+        [{ text: t('common.ok'), onPress: () => navigation.popToTop() }],
       );
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not create the appointment. Please choose another time.');

@@ -434,7 +434,9 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
                 {appointment.workshopName}
               </Text>
               <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
-                {t(`carDetail.serviceTypes.${appointment.serviceType}`, { defaultValue: appointment.serviceType })}
+                {t(`findWorkshop.serviceTypes.${appointment.serviceType}`, {
+                  defaultValue: appointment.serviceType,
+                })}
                 {' · '}
                 {t(`carDetail.appointmentStatuses.${appointment.status}`, { defaultValue: appointment.status })}
               </Text>

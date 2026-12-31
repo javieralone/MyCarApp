@@ -107,7 +107,7 @@ Soft deletes via `CreationTime` / `LastModificationTime` / `IsDeleted` on all en
 | `VehicleStatus` | Available, Transfering, Unavailable |
 | `VehicleType` | (defined in domain) |
 | `OilType` | Synthetic, SemiSynthetic, Mineral |
-| `ServiceType` | OilChange, TireRotation, BrakeInspection, EngineTuneUp, TransmissionService, BatteryReplacement, AirFilterReplacement, FuelSystemCleaning, WheelAlignment, ExhaustSystemRepair, SuspensionService, CoolingSystemService, ElectricalSystemDiagnostics, GeneralMaintenance |
+| `ServiceType` | GeneralMechanics, OilChange, FrontEndSuspension, Engine, AlignmentAndBalancing, ElectricalWork, BatteryReplacement, RadiatorCleaning, AutomaticTransmissionService, PerformanceTuning, ExhaustSystemReplacement |
 | `WorkshopServices` | Towing, CreditCards, InvoiceTypeA, MercadoPago |
 | `AppointmentStatus` | Scheduled, CheckedIn, InRepair, RepairCompleted, PartsOrdered, PartsReceived, ReadyForPickup, PickedUp, Cancelled, Rejected |
 

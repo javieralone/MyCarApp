@@ -7,6 +7,11 @@ import {
 } from '../types';
 import { createApiService } from '../config/api';
 
+export type WorkshopSearchValidationError =
+  | 'brandRequired'
+  | 'modelRequired'
+  | 'serviceTypeRequired';
+
 interface ApiWorkshopSearchResult {
   id: string;
   name: string;
@@ -130,14 +135,14 @@ class WorkshopService {
     });
   }
 
-  validateSearchForm(formData: FindWorkshopFormData): { isValid: boolean; errors: string[] } {
-    const errors: string[] = [];
-    if (!formData.brand || !formData.model) {
-      errors.push('Select a vehicle from your garage');
-    }
-    if (!formData.serviceType) {
-      errors.push('Service type is required');
-    }
+  validateSearchForm(formData: FindWorkshopFormData): {
+    isValid: boolean;
+    errors: WorkshopSearchValidationError[];
+  } {
+    const errors: WorkshopSearchValidationError[] = [];
+    if (!formData.brand) errors.push('brandRequired');
+    if (!formData.model) errors.push('modelRequired');
+    if (!formData.serviceType) errors.push('serviceTypeRequired');
     return { isValid: errors.length === 0, errors };
   }
 }
