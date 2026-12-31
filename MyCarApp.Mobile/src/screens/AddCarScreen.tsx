@@ -93,7 +93,13 @@ const AddCarScreen: React.FC<AddCarScreenProps> = ({ navigation }) => {
         ]
       );
     } catch (err) {
-      setError('Failed to add car. Please try again.');
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
+            ? err.message
+            : 'Failed to add car. Please try again.';
+      setError(message);
       console.error('Error adding car:', err);
     } finally {
       setIsLoading(false);

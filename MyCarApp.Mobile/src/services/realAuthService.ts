@@ -20,9 +20,9 @@ export class RealAuthService implements AuthService {
     this.storageService = storageService;
   }
 
-  async login(user: string, password: string): Promise<User> {
+  async login(email: string, password: string): Promise<User> {
     try {
-      const response = await this.apiService.post<AuthResponse>('/login', { user, password });
+      const response = await this.apiService.post<AuthResponse>('/login', { user: email, password });
 
       const loggedUser: User = { id: response.userId, email: response.email, name: response.name };
 
@@ -37,9 +37,9 @@ export class RealAuthService implements AuthService {
     }
   }
 
-  async register(name: string, user: string, password: string): Promise<User> {
+  async register(name: string, email: string, password: string): Promise<User> {
     try {
-      const response = await this.apiService.post<AuthResponse>('/register', { name, email: user, password });
+      const response = await this.apiService.post<AuthResponse>('/register', { name, email, password });
 
       const registeredUser: User = { id: response.userId, email: response.email, name: response.name };
 

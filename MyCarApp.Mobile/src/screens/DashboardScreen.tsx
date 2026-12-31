@@ -79,14 +79,16 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
 
   const handleDeleteCar = async (carId: string) => {
     try {
-      const success = await CarService.deleteCar(carId);
-      if (success) {
-        setCars(prevCars => prevCars.filter(car => car.guid !== carId));
-      } else {
-        Alert.alert('Error', 'Failed to delete car. Please try again.');
-      }
+      await CarService.deleteCar(carId);
+      setCars(prevCars => prevCars.filter(car => car.guid !== carId));
     } catch (error) {
-      Alert.alert('Error', 'Failed to delete car. Please try again.');
+      const message =
+        error instanceof Error
+          ? error.message
+          : typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
+            ? error.message
+            : 'Failed to delete car. Please try again.';
+      Alert.alert('Error', message);
     }
   };
 

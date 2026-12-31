@@ -20,14 +20,14 @@ type RegisterNavigationProp = StackNavigationProp<AuthStackParamList, 'Register'
 
 const RegisterScreen = (): React.JSX.Element => {
   const [name, setName] = useState('');
-  const [user, setUser] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const { register, isLoading } = useAuth();
   const navigation = useNavigation<RegisterNavigationProp>();
 
   const handleRegister = async (): Promise<void> => {
-    if (!name || !user || !password || !confirmPassword) {
+    if (!name || !email || !password || !confirmPassword) {
       Alert.alert('Error', 'Please complete all fields');
       return;
     }
@@ -41,7 +41,7 @@ const RegisterScreen = (): React.JSX.Element => {
     }
 
     try {
-      const success = await register(name, user, password);
+      const success = await register(name, email, password);
       if (!success) {
         Alert.alert('Error', 'An error occurred during registration');
       }
@@ -79,13 +79,13 @@ const RegisterScreen = (): React.JSX.Element => {
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>User</Text>
+              <Text style={styles.label}>Email</Text>
               <TextInput
                 style={styles.input}
-                placeholder="username"
-                value={user}
-                onChangeText={setUser}
-                keyboardType="default"
+                placeholder="you@example.com"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
               />

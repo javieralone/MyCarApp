@@ -51,7 +51,7 @@ export class ApiService {
           await this.storageService.removeUser();
           await this.storageService.removeAuthToken();
         }
-        return Promise.reject(this.handleApiError(error));
+        return Promise.reject(error);
       }
     );
   }

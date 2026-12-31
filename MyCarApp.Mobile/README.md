@@ -51,6 +51,9 @@ cd MyCarApp.Mobile
 # Install dependencies
 npm install
 
+# Configure the API URL for a physical device in .env.local:
+# EXPO_PUBLIC_API_URL=http://<computer-LAN-IP>:51852
+
 # Start the development server
 npx expo start
 ```
@@ -60,6 +63,8 @@ npx expo start
 1. Scan the QR code with Expo Go (Android) or Camera app (iOS)
 2. The app will load on your device
 3. For development, use the Expo Go app
+
+For a physical device, keep the phone and computer on the same Wi-Fi network. The API's Development launch profile exposes HTTP on port `51852`; allow that port through the computer's firewall if prompted. Restart the API and Expo after changing `.env.local`.
 
 ### Development Commands
 
@@ -1208,11 +1213,15 @@ const showErrorAlert = (title: string, message: string) => {
 5. If invalid → Clear token → Navigate to Auth
 
 ### Car Management Flow
-1. User adds car → CarService.addCar()
+1. User submits car details → CarService.addCar()
 2. Validate data → CarService.validateCarData()
-3. Store in AsyncStorage → CarService
-4. Update UI state → DashboardScreen
-5. Display in CarCard components
+3. Send authenticated `POST /api/v1/vehicles` request
+4. Cache the API response in AsyncStorage under `cars_data`
+5. Update UI state → DashboardScreen
+6. Display in CarCard components
+
+The add-car photo selection is currently stored only in the local cache; vehicle creation does not upload photos to the API.
+Deleting a car sends authenticated `DELETE /api/v1/vehicles/{id}` and removes it from the local cache after the API succeeds.
 
 ### Notification Flow
 1. Service creates notification → NotificationService

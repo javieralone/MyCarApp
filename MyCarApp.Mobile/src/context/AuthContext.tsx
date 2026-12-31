@@ -9,8 +9,8 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   error: string | null;
-  login: (user: string, password: string) => Promise<boolean>;
-  register: (name: string, user: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -55,11 +55,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     initializeAuth();
   }, [authService]);
 
-  const login = async (user: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<boolean> => {
     setError(null);
 
     try {
-      const loggedUser = await authService.login(user, password);
+      const loggedUser = await authService.login(email, password);
       setUser(loggedUser);
       return true;
     } catch (err) {
@@ -68,11 +68,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     }
   };
 
-  const register = async (name: string, user: string, password: string): Promise<boolean> => {
+  const register = async (name: string, email: string, password: string): Promise<boolean> => {
     setError(null);
 
     try {
-      const newUser = await authService.register(name, user, password);
+      const newUser = await authService.register(name, email, password);
       setUser(newUser);
       return true;
     } catch (err) {

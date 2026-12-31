@@ -27,7 +27,7 @@ public static class ControllerExtensions
         string? tenantId = principal.GetClaims<string>(Claims.TenantId).FirstOrDefault();
         string? jti = principal.GetClaims<string>(Claims.Jti).FirstOrDefault();
         string? tokenValidityKey = principal.GetClaims<string>(Claims.TokenValidityKey).FirstOrDefault();
-        string? userIdentifier = principal.GetClaims<Guid>(Claims.UserIdentifier).FirstOrDefault().ToString();
+        string? userIdentifier = principal.FindFirst(Claims.UserIdentifier)?.Value;
         string? tokenType = principal.GetClaims<string>(Claims.TokenType).FirstOrDefault();
         string? ngUserPersonId = principal.GetClaims<string>(Claims.NgUserPersonId).FirstOrDefault();
         string? nbf = principal.GetClaims<string>(Claims.Nbf).FirstOrDefault();
@@ -50,7 +50,9 @@ public static class ControllerExtensions
             TenantId = tenantId,
             TokenType = tokenType,
             TokenValidityKey = tokenValidityKey,
-            UserIdentifier = new Guid(userIdentifier)
+            UserIdentifier = Guid.TryParse(userIdentifier, out Guid parsedUserIdentifier)
+                ? parsedUserIdentifier
+                : null
         };
     }
 

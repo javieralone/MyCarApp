@@ -18,19 +18,19 @@ import { AuthStackParamList } from '../types/navigation';
 type LoginNavigationProp = StackNavigationProp<AuthStackParamList, 'Login'>;
 
 const LoginScreen = (): React.JSX.Element => {
-  const [user, setUser] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const { login, isLoading } = useAuth();
   const navigation = useNavigation<LoginNavigationProp>();
 
   const handleLogin = async (): Promise<void> => {
-    if (!user || !password) {
+    if (!email || !password) {
       Alert.alert('Error', 'Please complete all fields');
       return;
     }
 
     try {
-      const success = await login(user, password);
+      const success = await login(email, password);
       if (!success) {
         Alert.alert('Error', 'An error occurred while logging in');
       }
@@ -53,12 +53,12 @@ const LoginScreen = (): React.JSX.Element => {
           
           <View style={styles.form}>
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>User</Text>
+              <Text style={styles.label}>Email</Text>
               <TextInput
                 style={styles.input}
-                placeholder="username"
-                value={user}
-                onChangeText={setUser}
+                placeholder="you@example.com"
+                value={email}
+                onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}

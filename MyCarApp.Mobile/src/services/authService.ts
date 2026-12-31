@@ -2,8 +2,8 @@ import { User } from '../types';
 import { StorageService } from './storageService';
 
 export interface AuthService {
-  login(user: string, password: string): Promise<User>;
-  register(name: string, user: string, password: string): Promise<User>;
+  login(email: string, password: string): Promise<User>;
+  register(name: string, email: string, password: string): Promise<User>;
   logout(): Promise<void>;
   getCurrentUser(): Promise<User | null>;
   initializeAuth(): Promise<User | null>;
@@ -16,12 +16,12 @@ export class MockAuthService implements AuthService {
     this.storageService = storageService;
   }
 
-  async login(user: string, password: string): Promise<User> {
+  async login(email: string, password: string): Promise<User> {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     const loggedUser: User = {
       id: '1',
-      email: user,
+      email,
       name: 'John Doe',
     };
 
@@ -31,12 +31,12 @@ export class MockAuthService implements AuthService {
     return loggedUser;
   }
 
-  async register(name: string, user: string, password: string): Promise<User> {
+  async register(name: string, email: string, password: string): Promise<User> {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     const newUser: User = {
       id: Date.now().toString(),
-      email: user,
+      email,
       name,
     };
 

@@ -1,5 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Car, AddCarFormData } from '../types';
+import { createApiService } from '../config/api';
+
+interface CreateVehicleResponse {
+  guid: string;
+  brand: string;
+  model: string;
+  year: number;
+  mileage: number;
+  alias?: string | null;
+  lastUpdate?: string | null;
+  licensePlate: string;
+  photo?: string | null;
+}
 
 class CarService {
   private readonly CARS_STORAGE_KEY = 'cars_data';
@@ -15,33 +28,34 @@ class CarService {
     }
   }
 
-  // Add a new car
   async addCar(carData: AddCarFormData): Promise<Car> {
-    try {
-      const existingCars = await this.getAllCars();
-      
-      const newCar: Car = {
-        guid: this.generateGuid(),
-        brand: carData.brand,
-        model: carData.model,
-        year: 0, // Default to empty (0)
-        mileage: 0, // Default to empty (0)
-        alias: carData.alias || undefined,
-        lastupdate: undefined, // No service recorded yet
-        licensePlate: carData.licensePlate,
-        photo: carData.photo || undefined,
-        status: 'available', // Default status
-        nextAppointment: undefined, // Default to no appointment
-      };
+    const response = await createApiService().post<CreateVehicleResponse>('/vehicles', {
+      brand: carData.brand,
+      model: carData.model,
+      alias: carData.alias || undefined,
+      licensePlate: carData.licensePlate,
+      year: 0,
+      mileage: 0,
+      type: 'Car',
+    });
 
-      const updatedCars = [...existingCars, newCar];
-      await AsyncStorage.setItem(this.CARS_STORAGE_KEY, JSON.stringify(updatedCars));
+    const newCar: Car = {
+      guid: response.guid,
+      brand: response.brand,
+      model: response.model,
+      year: response.year,
+      mileage: response.mileage,
+      alias: response.alias ?? undefined,
+      lastupdate: response.lastUpdate ?? undefined,
+      licensePlate: response.licensePlate,
+      photo: carData.photo ?? response.photo ?? undefined,
+      status: 'available',
+    };
 
-      return newCar;
-    } catch (error) {
-      console.error('Error adding car:', error);
-      throw new Error('Failed to add car');
-    }
+    const updatedCars = [...await this.getAllCars(), newCar];
+    await AsyncStorage.setItem(this.CARS_STORAGE_KEY, JSON.stringify(updatedCars));
+
+    return newCar;
   }
 
   // Update a car
@@ -70,18 +84,12 @@ class CarService {
     }
   }
 
-  // Delete a car
-  async deleteCar(guid: string): Promise<boolean> {
-    try {
-      const cars = await this.getAllCars();
-      const filteredCars = cars.filter(car => car.guid !== guid);
-      
-      await AsyncStorage.setItem(this.CARS_STORAGE_KEY, JSON.stringify(filteredCars));
-      return true;
-    } catch (error) {
-      console.error('Error deleting car:', error);
-      return false;
-    }
+  async deleteCar(guid: string): Promise<void> {
+    await createApiService().delete<void>(`/vehicles/${guid}`);
+
+    const cars = await this.getAllCars();
+    const filteredCars = cars.filter(car => car.guid !== guid);
+    await AsyncStorage.setItem(this.CARS_STORAGE_KEY, JSON.stringify(filteredCars));
   }
 
   // Get car by GUID
@@ -93,15 +101,6 @@ class CarService {
       console.error('Error getting car by GUID:', error);
       return null;
     }
-  }
-
-  // Generate a unique GUID
-  private generateGuid(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-      const r = Math.random() * 16 | 0;
-      const v = c === 'x' ? r : (r & 0x3 | 0x8);
-      return v.toString(16);
-    });
   }
 
   // Validate car data
