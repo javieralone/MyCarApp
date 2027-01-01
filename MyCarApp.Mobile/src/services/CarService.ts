@@ -105,7 +105,9 @@ class CarService {
     const response = await api.put<VehicleResponse>(`/vehicles/${guid}`, {
       brand: carData.brand ?? currentCar.brand,
       model: carData.model ?? currentCar.model,
-      alias: carData.alias ?? currentCar.alias ?? null,
+      alias: carData.alias === undefined
+        ? currentCar.alias ?? null
+        : carData.alias.trim() || null,
       licensePlate: carData.licensePlate ?? currentCar.licensePlate,
       year: carData.year ?? currentCar.year,
       mileage: carData.mileage ?? currentCar.mileage,

@@ -127,7 +127,7 @@ const EditInfoScreen: React.FC<EditInfoScreenProps> = ({ navigation, route }) =>
       await CarService.updateCar(car.guid, {
         brand: formData.brand,
         model: formData.model,
-        alias: formData.alias || undefined,
+        alias: formData.alias.trim(),
         licensePlate: formData.licensePlate,
         year: formData.year.trim() ? Number(formData.year) : 0,
         mileage: formData.mileage.trim() ? Number(formData.mileage) : 0,
