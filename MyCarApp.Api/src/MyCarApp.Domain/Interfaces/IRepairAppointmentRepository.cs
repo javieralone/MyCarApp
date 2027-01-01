@@ -8,5 +8,9 @@ public interface IRepairAppointmentRepository
     Task AddAsync(RepairAppointment appointment, CancellationToken ct);
     Task<RepairAppointment?> GetByIdForUserAsync(
         Guid appointmentId, Guid vehicleId, Guid userId, CancellationToken ct);
+    Task<RepairAppointment?> GetByIdForWorkshopOwnerAsync(
+        Guid appointmentId, Guid workshopOwnerUserId, CancellationToken ct);
+    Task SaveCheckInAsync(
+        RepairAppointment appointment, WorkshopVehicleEntry? newEntry, CancellationToken ct);
     Task UpdateAsync(RepairAppointment appointment, CancellationToken ct);
 }

@@ -37,10 +37,27 @@ public class RepairAppointment : EntityBase
 
     public void Cancel()
     {
-        if (Status != AppointmentStatus.Scheduled)
+        if (!TryCancel())
             throw new InvalidOperationException("Only scheduled appointments can be cancelled.");
+    }
+
+    public bool TryCancel()
+    {
+        if (Status != AppointmentStatus.Scheduled)
+            return false;
 
         Status = AppointmentStatus.Cancelled;
         LastModificationTime = DateTime.UtcNow;
+        return true;
+    }
+
+    public bool TryCheckIn()
+    {
+        if (Status != AppointmentStatus.Scheduled)
+            return false;
+
+        Status = AppointmentStatus.CheckedIn;
+        LastModificationTime = DateTime.UtcNow;
+        return true;
     }
 }

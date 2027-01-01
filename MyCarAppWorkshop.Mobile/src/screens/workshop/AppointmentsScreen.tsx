@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
+  Alert,
   ActivityIndicator,
   RefreshControl,
   ScrollView,
@@ -54,6 +55,7 @@ const AppointmentsScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [processingAppointmentId, setProcessingAppointmentId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -144,6 +146,44 @@ const AppointmentsScreen: React.FC = () => {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleAppointmentAction = async (
+    appointmentId: string,
+    action: 'cancel' | 'checkIn',
+  ): Promise<void> => {
+    setProcessingAppointmentId(appointmentId);
+    setError(null);
+    try {
+      if (action === 'cancel') {
+        await WorkshopIntakeService.cancelAppointment(appointmentId);
+      } else {
+        await WorkshopIntakeService.checkInAppointment(appointmentId);
+      }
+      setAppointments(current => current.filter(appointment => appointment.id !== appointmentId));
+    } catch (actionError) {
+      setError(getErrorMessage(
+        actionError,
+        action === 'cancel' ? 'Could not cancel this appointment.' : 'Could not check in this vehicle.',
+      ));
+    } finally {
+      setProcessingAppointmentId(null);
+    }
+  };
+
+  const confirmCancelAppointment = (appointment: WorkshopAppointment): void => {
+    Alert.alert(
+      'Cancel appointment?',
+      `Cancel the ${appointment.timeSlot} appointment for ${appointment.vehicleName}?`,
+      [
+        { text: 'Keep appointment', style: 'cancel' },
+        {
+          text: 'Cancel appointment',
+          style: 'destructive',
+          onPress: () => void handleAppointmentAction(appointment.id, 'cancel'),
+        },
+      ],
+    );
   };
 
   return (
@@ -339,7 +379,13 @@ const AppointmentsScreen: React.FC = () => {
         ) : (
           <View style={styles.appointmentList}>
             {sortedAppointments.map(appointment => (
-              <AppointmentCard key={appointment.id} appointment={appointment} />
+              <AppointmentCard
+                key={appointment.id}
+                appointment={appointment}
+                isBusy={processingAppointmentId === appointment.id}
+                onCheckIn={() => void handleAppointmentAction(appointment.id, 'checkIn')}
+                onCancel={() => confirmCancelAppointment(appointment)}
+              />
             ))}
           </View>
         )}
@@ -375,7 +421,19 @@ const TimeField: React.FC<TimeFieldProps> = ({ label, value, onChangeText, edita
   </View>
 );
 
-const AppointmentCard: React.FC<{ appointment: WorkshopAppointment }> = ({ appointment }) => (
+interface AppointmentCardProps {
+  appointment: WorkshopAppointment;
+  isBusy: boolean;
+  onCheckIn: () => void;
+  onCancel: () => void;
+}
+
+const AppointmentCard: React.FC<AppointmentCardProps> = ({
+  appointment,
+  isBusy,
+  onCheckIn,
+  onCancel,
+}) => (
   <View style={styles.appointmentCard}>
     <View style={styles.appointmentTime}>
       <Text style={styles.appointmentHour}>{appointment.timeSlot}</Text>
@@ -390,6 +448,30 @@ const AppointmentCard: React.FC<{ appointment: WorkshopAppointment }> = ({ appoi
         <Text style={styles.statusText}>{formatEnumLabel(appointment.status)}</Text>
       </View>
       {appointment.notes ? <Text style={styles.appointmentNotes}>{appointment.notes}</Text> : null}
+      <View style={styles.appointmentActions}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={isBusy}
+          style={[styles.checkInButton, isBusy && styles.actionButtonDisabled]}
+          onPress={onCheckIn}
+        >
+          {isBusy ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <MaterialCommunityIcons name="check-circle-outline" size={16} color="#FFFFFF" />
+          )}
+          <Text style={styles.checkInButtonText}>Check in</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={isBusy}
+          style={[styles.cancelButton, isBusy && styles.actionButtonDisabled]}
+          onPress={onCancel}
+        >
+          <MaterialCommunityIcons name="close" size={16} color={workshopColors.red} />
+          <Text style={styles.cancelButtonText}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   </View>
 );
@@ -468,6 +550,19 @@ const styles = StyleSheet.create({
   emptyTitle: { color: workshopColors.ink, fontSize: 15, fontWeight: '800', marginTop: 12 },
   emptyText: { color: workshopColors.muted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 6 },
   appointmentList: { gap: 10, paddingBottom: 8 },
+  appointmentActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  checkInButton: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    minHeight: 38, paddingHorizontal: 8, borderRadius: 10, backgroundColor: workshopColors.teal,
+  },
+  checkInButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  cancelButton: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
+    minHeight: 38, paddingHorizontal: 8, borderRadius: 10,
+    borderWidth: 1, borderColor: '#F1D4D2', backgroundColor: '#FFF8F7',
+  },
+  cancelButtonText: { color: workshopColors.red, fontSize: 11, fontWeight: '800' },
+  actionButtonDisabled: { opacity: 0.6 },
   appointmentCard: { flexDirection: 'row', backgroundColor: workshopColors.surface, borderColor: workshopColors.border, borderWidth: 1, borderRadius: 17, padding: 14 },
   appointmentTime: { width: 78, alignItems: 'center', justifyContent: 'center' },
   appointmentHour: { color: workshopColors.teal, fontSize: 17, fontWeight: '800' },

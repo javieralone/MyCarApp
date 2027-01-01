@@ -3,6 +3,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Appointments.Create;
+using MyCarApp.Commands.Workshops.Appointments.Cancel;
+using MyCarApp.Commands.Workshops.Appointments.CheckIn;
 using MyCarApp.Commands.Workshops.Profile;
 using MyCarApp.Commands.Workshops.Schedule;
 using MyCarApp.Commands.Workshops.Services;
@@ -173,6 +175,46 @@ public class WorkshopsController : CommonControllerBase
         IEnumerable<MyWorkshopAppointmentResponse> result = await _mediator.Send(
             new GetMyWorkshopAppointmentsQuery(userId), cancellationToken);
         return Ok(result);
+    }
+
+    [HttpDelete("me/appointments/{appointmentId:guid}")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [ProducesResponseType((int)HttpStatusCode.Conflict)]
+    public async Task<IActionResult> CancelMyAppointment(
+        [FromRoute] Guid appointmentId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopAppointmentActionResult result = await _mediator.Send(
+            new CancelWorkshopAppointmentCommand(userId, appointmentId), cancellationToken);
+        return result switch
+        {
+            WorkshopAppointmentActionResult.Updated => NoContent(),
+            WorkshopAppointmentActionResult.NotFound => NotFound(),
+            _ => Conflict("Only scheduled appointments can be cancelled.")
+        };
+    }
+
+    [HttpPost("me/appointments/{appointmentId:guid}/check-in")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [ProducesResponseType((int)HttpStatusCode.Conflict)]
+    public async Task<IActionResult> CheckInMyAppointment(
+        [FromRoute] Guid appointmentId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopAppointmentActionResult result = await _mediator.Send(
+            new CheckInWorkshopAppointmentCommand(userId, appointmentId), cancellationToken);
+        return result switch
+        {
+            WorkshopAppointmentActionResult.Updated => NoContent(),
+            WorkshopAppointmentActionResult.NotFound => NotFound(),
+            _ => Conflict("Only scheduled appointments can be checked in.")
+        };
     }
 
     [HttpGet("me/services")]

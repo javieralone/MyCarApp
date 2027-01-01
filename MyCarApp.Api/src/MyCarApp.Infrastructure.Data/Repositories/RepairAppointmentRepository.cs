@@ -92,6 +92,26 @@ public class RepairAppointmentRepository : IRepairAppointmentRepository
                 && !appointment.IsDeleted,
             ct);
 
+    public Task<RepairAppointment?> GetByIdForWorkshopOwnerAsync(
+        Guid appointmentId, Guid workshopOwnerUserId, CancellationToken ct) =>
+        _dbContext.RepairAppointments.SingleOrDefaultAsync(
+            appointment => appointment.Id == appointmentId
+                && !appointment.IsDeleted
+                && _dbContext.Workshops.Any(workshop =>
+                    workshop.Id == appointment.WorkshopId
+                    && workshop.OwnerUserId == workshopOwnerUserId
+                    && !workshop.IsDeleted),
+            ct);
+
+    public async Task SaveCheckInAsync(
+        RepairAppointment appointment, WorkshopVehicleEntry? newEntry, CancellationToken ct)
+    {
+        if (newEntry is not null)
+            _dbContext.WorkshopVehicleEntries.Add(newEntry);
+
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
     public async Task UpdateAsync(RepairAppointment appointment, CancellationToken ct)
     {
         _dbContext.RepairAppointments.Update(appointment);

@@ -48,7 +48,7 @@ public class GetMyWorkshopAppointmentsQueryHandler
               AND w.IsDeleted = 0
               AND a.IsDeleted = 0
               AND a.AppointmentDate >= @Today
-              AND a.Status NOT IN ('Cancelled', 'Rejected')
+              AND a.Status = 'Scheduled'
             ORDER BY a.AppointmentDate, a.TimeSlot";
 
         IEnumerable<AppointmentRow> rows = await _db.QueryAsync<AppointmentRow>(

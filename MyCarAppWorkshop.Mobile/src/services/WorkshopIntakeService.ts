@@ -46,6 +46,14 @@ class WorkshopIntakeService {
     return api.get<WorkshopAppointment[]>('/workshops/me/appointments');
   }
 
+  cancelAppointment(appointmentId: string): Promise<void> {
+    return api.delete<void>(`/workshops/me/appointments/${appointmentId}`);
+  }
+
+  checkInAppointment(appointmentId: string): Promise<void> {
+    return api.post<void>(`/workshops/me/appointments/${appointmentId}/check-in`);
+  }
+
   getServiceTypes(): Promise<WorkshopServiceOption[]> {
     return api.get<WorkshopServiceOption[]>('/workshops/service-types');
   }
