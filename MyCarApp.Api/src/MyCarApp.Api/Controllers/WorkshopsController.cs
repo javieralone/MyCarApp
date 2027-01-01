@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Appointments.Create;
 using MyCarApp.Commands.Workshops.Appointments.Cancel;
 using MyCarApp.Commands.Workshops.Appointments.CheckIn;
+using MyCarApp.Commands.Workshops.PartRequests.Create;
+using MyCarApp.Commands.Workshops.PartRequests.Delete;
 using MyCarApp.Commands.Workshops.Profile;
 using MyCarApp.Commands.Workshops.Schedule;
 using MyCarApp.Commands.Workshops.Services;
@@ -24,6 +26,9 @@ using MyCarApp.Queries.Workshops.Schedule;
 using MyCarApp.Queries.Workshops.Services;
 using MyCarApp.Queries.Workshops.ServiceTypes;
 using MyCarApp.Queries.Workshops.Vehicles;
+using MyCarApp.Queries.Workshops.PartRequests.Get;
+using MyCarApp.Queries.Workshops.PartRequests.List;
+using MyCarApp.Queries.Workshops.PartRequests.Shop;
 using System.Net;
 using System.ComponentModel.DataAnnotations;
 
@@ -471,6 +476,103 @@ public class WorkshopsController : CommonControllerBase
             cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
+
+    [HttpGet("me/vehicles/{vehicleId:guid}/part-requests")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<WorkshopPartRequestSummaryResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> GetMyVehiclePartRequests(
+        [FromRoute] Guid vehicleId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        IReadOnlyList<WorkshopPartRequestSummaryResponse>? result = await _mediator.Send(
+            new ListWorkshopPartRequestsQuery(userId, vehicleId), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpPost("me/vehicles/{vehicleId:guid}/part-requests")]
+    [Authorize]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(WorkshopPartRequestResponse), (int)HttpStatusCode.Created)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> CreateMyVehiclePartRequest(
+        [FromRoute] Guid vehicleId,
+        [FromForm] CreateWorkshopPartRequestRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.Photo is { Length: > 5 * 1024 * 1024 })
+            return BadRequest("Part photo exceeds 5 MB limit.");
+        if (request.Photo is not null
+            && request.Photo.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            return BadRequest("Part photo must be a JPEG, PNG, or WebP image.");
+
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        if (request.Category is null)
+            return BadRequest("Part request category is required.");
+
+        using Stream? photoStream = request.Photo?.OpenReadStream();
+        WorkshopPartRequestResponse? result = await _mediator.Send(
+            new CreateWorkshopPartRequestCommand(
+                userId,
+                vehicleId,
+                request.Category.Value,
+                request.Title,
+                request.Description,
+                photoStream,
+                request.Photo?.ContentType),
+            cancellationToken);
+        return result is null ? NotFound() : Created(string.Empty, result);
+    }
+
+    [HttpGet("me/vehicles/{vehicleId:guid}/part-requests/{requestId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(WorkshopPartRequestDetailsResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> GetMyVehiclePartRequest(
+        [FromRoute] Guid vehicleId,
+        [FromRoute] Guid requestId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopPartRequestDetailsResponse? result = await _mediator.Send(
+            new GetWorkshopPartRequestQuery(userId, vehicleId, requestId), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("me/vehicles/{vehicleId:guid}/part-requests/{requestId:guid}/shops/{partsShopId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(WorkshopPartShopOffersResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> GetMyPartShopOffers(
+        [FromRoute] Guid vehicleId,
+        [FromRoute] Guid requestId,
+        [FromRoute] Guid partsShopId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopPartShopOffersResponse? result = await _mediator.Send(
+            new GetWorkshopPartShopOffersQuery(userId, vehicleId, requestId, partsShopId),
+            cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpDelete("me/vehicles/{vehicleId:guid}/part-requests/{requestId:guid}")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> DeleteMyVehiclePartRequest(
+        [FromRoute] Guid vehicleId,
+        [FromRoute] Guid requestId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        bool deleted = await _mediator.Send(
+            new DeleteWorkshopPartRequestCommand(userId, vehicleId, requestId),
+            cancellationToken);
+        return deleted ? NoContent() : NotFound();
+    }
 }
 
 public record SaveMyWorkshopProfileRequest(
@@ -520,4 +622,17 @@ public class CreateWorkshopRepairRequest
     public double Cost { get; set; }
     public string? Notes { get; set; }
     public IFormFile? InvoiceImage { get; set; }
+}
+
+public class CreateWorkshopPartRequestRequest
+{
+    [Required]
+    [EnumDataType(typeof(PartRequestCategory))]
+    public PartRequestCategory? Category { get; set; }
+    [Required]
+    [StringLength(200)]
+    public string Title { get; set; } = string.Empty;
+    [StringLength(1000)]
+    public string? Description { get; set; }
+    public IFormFile? Photo { get; set; }
 }

@@ -14,6 +14,10 @@ import {
   WorkshopVehicleDetailsInput,
   WorkshopVehicleStatus,
   WorkshopVehicleRepairHistory,
+  WorkshopPartRequestDetails,
+  WorkshopPartRequestSummary,
+  WorkshopPartShopDetails,
+  WorkshopPartRequestCategory,
 } from '../types/workshop';
 
 const api = createApiService();
@@ -98,6 +102,62 @@ class WorkshopIntakeService {
 
   getVehicleRepairHistory(vehicleId: string): Promise<WorkshopVehicleRepairHistory[]> {
     return api.get<WorkshopVehicleRepairHistory[]>(`/workshops/me/vehicles/${vehicleId}/history`);
+  }
+
+  getPartRequests(vehicleId: string): Promise<WorkshopPartRequestSummary[]> {
+    return api.get<WorkshopPartRequestSummary[]>(
+      `/workshops/me/vehicles/${vehicleId}/part-requests`,
+    );
+  }
+
+  getPartRequest(vehicleId: string, requestId: string): Promise<WorkshopPartRequestDetails> {
+    return api.get<WorkshopPartRequestDetails>(
+      `/workshops/me/vehicles/${vehicleId}/part-requests/${requestId}`,
+    );
+  }
+
+  getPartShopDetails(
+    vehicleId: string,
+    requestId: string,
+    partsShopId: string,
+  ): Promise<WorkshopPartShopDetails> {
+    return api.get<WorkshopPartShopDetails>(
+      `/workshops/me/vehicles/${vehicleId}/part-requests/${requestId}/shops/${partsShopId}`,
+    );
+  }
+
+  async createPartRequest(
+    vehicleId: string,
+    category: WorkshopPartRequestCategory,
+    title: string,
+    description: string,
+    photoUri?: string,
+  ): Promise<WorkshopPartRequestSummary> {
+    const formData = new FormData();
+    formData.append('category', category);
+    formData.append('title', title);
+    if (description.trim()) {
+      formData.append('description', description.trim());
+    }
+
+    if (photoUri) {
+      const response = await fetch(photoUri);
+      if (!response.ok) {
+        throw new Error('Could not read the selected image.');
+      }
+      const image = await response.blob();
+      formData.append('photo', image, 'part-request.jpg');
+    }
+
+    return api.post<WorkshopPartRequestSummary>(
+      `/workshops/me/vehicles/${vehicleId}/part-requests`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+  }
+
+  deletePartRequest(vehicleId: string, requestId: string): Promise<void> {
+    return api.delete<void>(`/workshops/me/vehicles/${vehicleId}/part-requests/${requestId}`);
   }
 
   async addRepair(vehicleId: string, repair: WorkshopRepairInput): Promise<WorkshopRepair> {

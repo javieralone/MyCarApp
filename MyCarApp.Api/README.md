@@ -78,6 +78,21 @@ The MyCarApp Taller mobile app uses the authenticated workshop routes below. A w
 
 Apply the `AddWorkshopVehicleIntake` and `AddUserTypes` EF Core migrations before using these routes.
 
+## Parts shop mobile API
+
+The MyCarApp Shop mobile app uses authenticated `Shop` accounts and these routes:
+
+- `GET /api/v1/parts-shops/me/profile` and `PUT /api/v1/parts-shops/me/profile` — read or save shop contact details, supported vehicle brands, and part categories.
+- `GET /api/v1/parts-shops/me/part-requests` — list active requests matching the shop's configured brands and categories.
+- `GET /api/v1/parts-shops/me/part-requests/{requestId}` — read requested part and vehicle details. Requesting workshop identity is not included.
+- `DELETE /api/v1/parts-shops/me/part-requests/{requestId}` — hide a request for the current shop only; it does not delete the workshop's publication.
+- `POST /api/v1/parts-shops/me/part-requests/{requestId}/offers` — submit one or more offers with quality, price, and optional part brand.
+- `GET /api/v1/parts-shops/me/offers` — list this shop's submitted offers.
+- `PUT /api/v1/parts-shops/me/offers/{offerId}` — update an offer's price and optional brand without changing its quality or request.
+- `DELETE /api/v1/parts-shops/me/offers/{offerId}` — remove one of this shop's offers.
+
+Apply the `AddPartRequestsAndOffers`, `AddPartRequestCategory`, and `AddPartsShopSupport` EF Core migrations before using these routes.
+
 ## Customer profile API
 
 - `GET /api/v1/users/me` returns the authenticated user's ID, name, registration email, account type, optional phone number, preferred language, and dark-mode preference.

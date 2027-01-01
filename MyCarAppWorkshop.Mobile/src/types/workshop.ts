@@ -162,3 +162,53 @@ export interface WorkshopRepairInput {
   notes?: string;
   invoiceImageUri?: string;
 }
+
+export type WorkshopPartQuality = 'Original' | 'OriginalQuality' | 'Alternative';
+export type WorkshopPartRequestCategory =
+  | 'Bodywork'
+  | 'Engine'
+  | 'FrontEnd'
+  | 'Brakes'
+  | 'Transmission'
+  | 'Clutch'
+  | 'Electrical'
+  | 'FuelSystem'
+  | 'Ignition'
+  | 'TimingSystem';
+
+export interface WorkshopPartRequestSummary {
+  id: string;
+  title: string;
+  category: WorkshopPartRequestCategory;
+  description: string | null;
+  photoUrl: string | null;
+  createdAt: string | null;
+}
+
+export interface WorkshopPartRequestDetails extends WorkshopPartRequestSummary {
+  vehicleBrand: string;
+  vehicleModel: string;
+  chassisNumber: string | null;
+  engineNumber: string | null;
+  year: number;
+  fuelType: string | null;
+  transmissionType: string | null;
+  offers: WorkshopPartOfferSummary[];
+}
+
+export interface WorkshopPartOfferSummary {
+  partsShopId: string;
+  partsShopName: string;
+  quality: WorkshopPartQuality;
+  price: number;
+  brand: string | null;
+}
+
+export interface WorkshopPartShopDetails {
+  name: string;
+  address: string;
+  phoneNumber: string;
+  email: string;
+  partTitle: string;
+  offers: { quality: WorkshopPartQuality; price: number; brand: string | null }[];
+}

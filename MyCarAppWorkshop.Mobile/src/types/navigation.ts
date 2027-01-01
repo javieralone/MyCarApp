@@ -38,6 +38,8 @@ export type MainStackParamList = {
   WorkshopProfile: { onboarding?: boolean } | undefined;
   PlateScan: undefined;
   VehicleDetail: { vehicle: WorkshopVehicle };
+  PartRequestDetail: { vehicle: WorkshopVehicle; partRequestId: string };
+  PartsShopDetail: { vehicle: WorkshopVehicle; partRequestId: string; partsShopId: string };
   AddRepair: { vehicle: WorkshopVehicle; repair?: WorkshopRepair };
 };
 

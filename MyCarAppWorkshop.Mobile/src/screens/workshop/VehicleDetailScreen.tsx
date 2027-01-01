@@ -25,6 +25,8 @@ import {
   WorkshopVehicleDetailsInput,
   WorkshopVehicleRepairHistory,
   WorkshopVehicleStatus,
+  WorkshopPartRequestSummary,
+  WorkshopPartRequestCategory,
 } from '../../types/workshop';
 import WorkshopIntakeService from '../../services/WorkshopIntakeService';
 import { getErrorMessage } from '../../utils/errorMessage';
@@ -81,11 +83,28 @@ const nextStatuses: Partial<Record<WorkshopVehicleStatus, WorkshopVehicleStatus>
   ReadyForPickup: 'PickedUp',
 };
 
+const partRequestCategoryOptions: { id: WorkshopPartRequestCategory; name: string }[] = [
+  { id: 'Bodywork', name: 'Bodywork' },
+  { id: 'Engine', name: 'Engine' },
+  { id: 'FrontEnd', name: 'Front end' },
+  { id: 'Brakes', name: 'Brakes' },
+  { id: 'Transmission', name: 'Transmission' },
+  { id: 'Clutch', name: 'Clutch' },
+  { id: 'Electrical', name: 'Electrical' },
+  { id: 'FuelSystem', name: 'Fuel system' },
+  { id: 'Ignition', name: 'Ignition' },
+  { id: 'TimingSystem', name: 'Timing system' },
+];
+
+const isPartRequestCategory = (value: string): value is WorkshopPartRequestCategory =>
+  partRequestCategoryOptions.some(option => option.id === value);
+
 const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, route }) => {
   const { vehicle } = route.params;
   const [details, setDetails] = useState<WorkshopVehicleDetails | null>(null);
   const [actualRepairs, setActualRepairs] = useState<WorkshopRepair[]>([]);
   const [repairHistory, setRepairHistory] = useState<WorkshopVehicleRepairHistory[]>([]);
+  const [partRequests, setPartRequests] = useState<WorkshopPartRequestSummary[]>([]);
   const [detailsDraft, setDetailsDraft] = useState<VehicleDetailsDraft>(emptyDetailsDraft);
   const [status, setStatus] = useState(vehicle.status);
   const [activeTab, setActiveTab] = useState<VehicleTab>('details');
@@ -97,8 +116,11 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [deletingRepairId, setDeletingRepairId] = useState<string | null>(null);
+  const [deletingPartRequestId, setDeletingPartRequestId] = useState<string | null>(null);
+  const [isPublishingPartRequest, setIsPublishingPartRequest] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [partName, setPartName] = useState('');
+  const [partCategory, setPartCategory] = useState<WorkshopPartRequestCategory | ''>('');
   const [partDescription, setPartDescription] = useState('');
   const [partImageUri, setPartImageUri] = useState<string | undefined>();
 
@@ -110,14 +132,16 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
       setIsLoading(true);
     }
     try {
-      const [vehicleDetails, currentRepairs, previousRepairs] = await Promise.all([
+      const [vehicleDetails, currentRepairs, previousRepairs, savedPartRequests] = await Promise.all([
         WorkshopIntakeService.getVehicleDetails(vehicle.id),
         WorkshopIntakeService.getRepairs(vehicle.id),
         WorkshopIntakeService.getVehicleRepairHistory(vehicle.id),
+        WorkshopIntakeService.getPartRequests(vehicle.id),
       ]);
       setDetails(vehicleDetails);
       setActualRepairs(currentRepairs);
       setRepairHistory(previousRepairs);
+      setPartRequests(savedPartRequests);
       setStatus(vehicleDetails.status);
       setDetailsDraft({
         year: String(vehicleDetails.year || ''),
@@ -313,15 +337,63 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
     }
   };
 
-  const publishPartRequest = (): void => {
+  const publishPartRequest = async (): Promise<void> => {
+    if (!partCategory) {
+      Alert.alert('Part type required', 'Select a type for the part request.');
+      return;
+    }
     if (!partName.trim()) {
       Alert.alert('Part name required', 'Enter the name of the part you are looking for.');
       return;
     }
+    setIsPublishingPartRequest(true);
+    setError(null);
+    try {
+      const createdRequest = await WorkshopIntakeService.createPartRequest(
+        vehicle.id,
+        partCategory,
+        partName.trim(),
+        partDescription,
+        partImageUri,
+      );
+      setPartRequests(current => [createdRequest, ...current]);
+      setPartName('');
+      setPartCategory('');
+      setPartDescription('');
+      setPartImageUri(undefined);
+    } catch (publishError) {
+      setError(getErrorMessage(publishError, 'Could not publish the part request.'));
+    } finally {
+      setIsPublishingPartRequest(false);
+    }
+  };
+
+  const confirmDeletePartRequest = (partRequest: WorkshopPartRequestSummary): void => {
     Alert.alert(
-      'Not available yet',
-      'Part requests are not being saved or sent to parts shops yet.',
+      'Delete part request?',
+      `Delete your request for ${partRequest.title}?`,
+      [
+        { text: 'Keep request', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => void deletePartRequest(partRequest),
+        },
+      ],
     );
+  };
+
+  const deletePartRequest = async (partRequest: WorkshopPartRequestSummary): Promise<void> => {
+    setDeletingPartRequestId(partRequest.id);
+    setError(null);
+    try {
+      await WorkshopIntakeService.deletePartRequest(vehicle.id, partRequest.id);
+      setPartRequests(current => current.filter(request => request.id !== partRequest.id));
+    } catch (deleteError) {
+      setError(getErrorMessage(deleteError, 'Could not delete the part request.'));
+    } finally {
+      setDeletingPartRequestId(null);
+    }
   };
 
   const vehicleName = `${vehicle.brand} ${vehicle.model}`;
@@ -656,6 +728,15 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
                 style={screenStyles.input}
                 autoCorrect={false}
               />
+              <SelectorField
+                label="Part type (required)"
+                value={partCategory}
+                onValueChange={value => setPartCategory(
+                  isPartRequestCategory(value) ? value : '',
+                )}
+                options={partRequestCategoryOptions}
+                placeholder="Select part type"
+              />
               <Text style={styles.inputLabel}>Description (optional)</Text>
               <TextInput
                 value={partDescription}
@@ -678,11 +759,85 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
                 <MaterialCommunityIcons name="image-plus-outline" size={19} color={workshopColors.teal} />
                 <Text style={styles.attachPartText}>{partImageUri ? 'Change part photo' : 'Add part photo'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.primaryAction} onPress={publishPartRequest}>
-                <MaterialCommunityIcons name="send-outline" size={18} color="#fff" />
-                <Text style={styles.primaryActionText}>Publish request</Text>
+              <TouchableOpacity
+                style={[styles.primaryAction, isPublishingPartRequest && styles.disabledButton]}
+                onPress={() => void publishPartRequest()}
+                disabled={isPublishingPartRequest}
+              >
+                {isPublishingPartRequest ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <MaterialCommunityIcons name="send-outline" size={18} color="#fff" />
+                    <Text style={styles.primaryActionText}>Publish request</Text>
+                  </>
+                )}
               </TouchableOpacity>
-              <Text style={styles.notAvailableText}>Publishing to parts shops will be available in a future update.</Text>
+              <View style={styles.partRequestsHeading}>
+                <View>
+                  <Text style={styles.sectionTitle}>My part requests</Text>
+                  <Text style={styles.sectionSubtitle}>Published requests and responses from parts shops.</Text>
+                </View>
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{partRequests.length}</Text>
+                </View>
+              </View>
+              {partRequests.length === 0 ? (
+                <View style={styles.partRequestsEmpty}>
+                  <MaterialCommunityIcons name="package-variant" size={22} color={workshopColors.teal} />
+                  <Text style={styles.partRequestsEmptyText}>Your published requests will appear here.</Text>
+                </View>
+              ) : (
+                <View style={styles.partRequestList}>
+                  {partRequests.map(partRequest => (
+                    <View key={partRequest.id} style={styles.partRequestRow}>
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        style={styles.partRequestOpen}
+                        onPress={() => navigation.navigate('PartRequestDetail', {
+                          vehicle,
+                          partRequestId: partRequest.id,
+                        })}
+                      >
+                        {partRequest.photoUrl ? (
+                          <Image source={{ uri: partRequest.photoUrl }} style={styles.partRequestPhoto} />
+                        ) : (
+                          <View style={styles.partRequestPhotoPlaceholder}>
+                            <MaterialCommunityIcons name="cog-outline" size={22} color={workshopColors.teal} />
+                          </View>
+                        )}
+                        <View style={styles.partRequestCopy}>
+                          <Text style={styles.partRequestTitle} numberOfLines={1}>{partRequest.title}</Text>
+                          <Text style={styles.partRequestCategory}>
+                            {partRequestCategoryOptions.find(option => option.id === partRequest.category)?.name
+                              ?? partRequest.category}
+                          </Text>
+                          <Text style={styles.partRequestDescription} numberOfLines={2}>
+                            {partRequest.description || 'No additional description'}
+                          </Text>
+                          <Text style={styles.partRequestOfferCount}>
+                            View request and offers
+                          </Text>
+                        </View>
+                        <MaterialCommunityIcons name="chevron-right" size={20} color={workshopColors.muted} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete ${partRequest.title} request`}
+                        disabled={deletingPartRequestId === partRequest.id}
+                        style={styles.deletePartRequestButton}
+                        onPress={() => confirmDeletePartRequest(partRequest)}
+                      >
+                        {deletingPartRequestId === partRequest.id ? (
+                          <ActivityIndicator size="small" color={workshopColors.red} />
+                        ) : (
+                          <MaterialCommunityIcons name="trash-can-outline" size={18} color={workshopColors.red} />
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           )}
         </ScrollView>
@@ -922,6 +1077,21 @@ const styles = StyleSheet.create({
   partsHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 17 },
   partsIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F1EE' },
   partsHeadingText: { flex: 1 },
+  partRequestsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 12, gap: 8 },
+  countBadgeText: { color: workshopColors.teal, fontSize: 10, fontWeight: '800' },
+  partRequestList: { gap: 9 },
+  partRequestRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 9, backgroundColor: '#FAFCFB', borderWidth: 1, borderColor: workshopColors.border, borderRadius: 14 },
+  partRequestOpen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+  partRequestPhoto: { width: 58, height: 58, borderRadius: 11, backgroundColor: workshopColors.canvas },
+  partRequestPhotoPlaceholder: { width: 58, height: 58, borderRadius: 11, backgroundColor: '#E8F1EE', alignItems: 'center', justifyContent: 'center' },
+  partRequestCopy: { flex: 1, minWidth: 0 },
+  partRequestTitle: { color: workshopColors.ink, fontSize: 13, fontWeight: '800' },
+  partRequestCategory: { color: workshopColors.teal, fontSize: 10, fontWeight: '700', marginTop: 2 },
+  partRequestDescription: { color: workshopColors.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
+  partRequestOfferCount: { color: workshopColors.teal, fontSize: 10, fontWeight: '700', marginTop: 5 },
+  deletePartRequestButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: workshopColors.redSoft },
+  partRequestsEmpty: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 13, borderRadius: 12, backgroundColor: '#F5F8F7' },
+  partRequestsEmptyText: { flex: 1, color: workshopColors.muted, fontSize: 11, lineHeight: 16 },
   inputLabel: { color: workshopColors.ink, fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 13 },
   multiline: { minHeight: 94, paddingTop: 13, textAlignVertical: 'top' },
   partImageWrap: { position: 'relative', marginTop: 13 },
@@ -929,7 +1099,6 @@ const styles = StyleSheet.create({
   removePartImage: { position: 'absolute', top: 9, right: 9, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(23,43,58,0.82)', alignItems: 'center', justifyContent: 'center' },
   attachPartButton: { minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F8F7', borderColor: workshopColors.border, borderWidth: 1, borderRadius: 12, marginTop: 13 },
   attachPartText: { color: workshopColors.teal, fontSize: 12, fontWeight: '700' },
-  notAvailableText: { color: workshopColors.muted, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 3 },
   errorText: { color: workshopColors.red, fontSize: 13, marginBottom: 12 },
 });
 

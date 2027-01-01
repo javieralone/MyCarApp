@@ -23,6 +23,10 @@ public class MyCarAppDbContext : DbContext
     public DbSet<WorkshopAvailableSlot> WorkshopAvailableSlots { get; set; }
     public DbSet<WorkshopWeeklySchedule> WorkshopWeeklySchedules { get; set; }
     public DbSet<WorkshopVehicleEntry> WorkshopVehicleEntries { get; set; }
+    public DbSet<PartRequest> PartRequests { get; set; }
+    public DbSet<PartsShop> PartsShops { get; set; }
+    public DbSet<PartOffer> PartOffers { get; set; }
+    public DbSet<PartsShopRequestDismissal> PartsShopRequestDismissals { get; set; }
 
     public MyCarAppDbContext(DbContextOptions<MyCarAppDbContext> options) : base(options)
     {
@@ -47,5 +51,9 @@ public class MyCarAppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new WorkshopAvailableSlotConfiguration());
         modelBuilder.ApplyConfiguration(new WorkshopWeeklyScheduleConfiguration());
         modelBuilder.ApplyConfiguration(new WorkshopVehicleEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new PartRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new PartsShopConfiguration());
+        modelBuilder.ApplyConfiguration(new PartOfferConfiguration());
+        modelBuilder.ApplyConfiguration(new PartsShopRequestDismissalConfiguration());
     }
 }
