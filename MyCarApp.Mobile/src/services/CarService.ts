@@ -143,6 +143,10 @@ class CarService {
     return api.get<AppointmentResponse[]>(`/vehicles/${vehicleId}/appointments`);
   }
 
+  async cancelAppointment(vehicleId: string, appointmentId: string): Promise<void> {
+    await api.delete<void>(`/vehicles/${vehicleId}/appointments/${appointmentId}`);
+  }
+
   validateCarData(carData: AddCarFormData): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
     if (!carData.brand.trim()) errors.push('Brand is required');

@@ -82,4 +82,19 @@ public class RepairAppointmentRepository : IRepairAppointmentRepository
         _dbContext.RepairAppointments.Add(appointment);
         await _dbContext.SaveChangesAsync(ct);
     }
+
+    public Task<RepairAppointment?> GetByIdForUserAsync(
+        Guid appointmentId, Guid vehicleId, Guid userId, CancellationToken ct) =>
+        _dbContext.RepairAppointments.SingleOrDefaultAsync(
+            appointment => appointment.Id == appointmentId
+                && appointment.VehicleId == vehicleId
+                && appointment.UserId == userId
+                && !appointment.IsDeleted,
+            ct);
+
+    public async Task UpdateAsync(RepairAppointment appointment, CancellationToken ct)
+    {
+        _dbContext.RepairAppointments.Update(appointment);
+        await _dbContext.SaveChangesAsync(ct);
+    }
 }

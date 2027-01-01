@@ -108,6 +108,8 @@ export interface VehicleAppointment {
   id: string;
   workshopId: string;
   workshopName: string;
+  workshopAddress: string;
+  workshopPhone: string;
   appointmentDate: string;
   timeSlot: string;
   serviceType: string;
@@ -190,6 +192,11 @@ export interface WorkshopDetail {
   workshopServices: WorkshopServices;
   availability: DayAvailability[];
 }
+
+export type WorkshopAppointmentDetail = Pick<
+  WorkshopDetail,
+  'name' | 'address' | 'phone' | 'rating' | 'isOpen' | 'workshopServices'
+>;
 
 export interface AppointmentBooking {
   workshopId: string;

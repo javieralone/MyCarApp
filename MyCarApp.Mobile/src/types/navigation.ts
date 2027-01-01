@@ -1,7 +1,7 @@
 import { StackNavigationProp } from '@react-navigation/stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CompositeNavigationProp } from '@react-navigation/native';
-import { Car, RepairHistory, FindWorkshopFormData, WorkshopSearchResult } from './index';
+import { Car, RepairHistory, VehicleAppointment, FindWorkshopFormData, WorkshopSearchResult } from './index';
 
 // Auth Stack
 export type AuthStackParamList = {
@@ -20,6 +20,7 @@ export type MainStackParamList = {
   EditInfo: { car: Car };
   AdditionalInfo: { car: Car };
   RepairDetail: { repair: RepairHistory; vehicleId: string };
+  AppointmentDetail: { appointment: VehicleAppointment; vehicleId: string };
   FindWorkshop: undefined;
   WorkshopResults: { formData: FindWorkshopFormData; location: { latitude: number; longitude: number } };
   WorkshopDetail: {

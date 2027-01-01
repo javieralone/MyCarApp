@@ -1,19 +1,28 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { RouteProp } from '@react-navigation/native';
 import { MainStackNavigationProp, MainStackParamList } from '../../types/navigation';
-import { WorkshopRepair } from '../../types/workshop';
+import {
+  WorkshopRepair,
+  WorkshopVehicleDetails,
+  WorkshopVehicleStatus,
+} from '../../types/workshop';
 import WorkshopIntakeService from '../../services/WorkshopIntakeService';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { formatCurrency, screenStyles, workshopColors } from '../../constants/workshopTheme';
@@ -23,144 +32,460 @@ interface VehicleDetailScreenProps {
   route: RouteProp<MainStackParamList, 'VehicleDetail'>;
 }
 
+type VehicleTab = 'details' | 'owner' | 'repairs' | 'parts';
+
+const statusLabels: Record<WorkshopVehicleStatus, string> = {
+  CheckedIn: 'Checked in',
+  InRepair: 'In repair',
+  ReadyForPickup: 'Ready for pickup',
+  PickedUp: 'Delivered',
+};
+
+const nextStatuses: Partial<Record<WorkshopVehicleStatus, WorkshopVehicleStatus>> = {
+  CheckedIn: 'InRepair',
+  InRepair: 'ReadyForPickup',
+  ReadyForPickup: 'PickedUp',
+};
+
 const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, route }) => {
   const { vehicle } = route.params;
+  const [details, setDetails] = useState<WorkshopVehicleDetails | null>(null);
   const [repairs, setRepairs] = useState<WorkshopRepair[]>([]);
+  const [status, setStatus] = useState(vehicle.status);
+  const [activeTab, setActiveTab] = useState<VehicleTab>('details');
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [partName, setPartName] = useState('');
+  const [partDescription, setPartDescription] = useState('');
+  const [partImageUri, setPartImageUri] = useState<string | undefined>();
 
-  const loadRepairs = useCallback(async (): Promise<void> => {
+  const loadVehicleData = useCallback(async (refresh = false): Promise<void> => {
     setError(null);
+    if (refresh) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     try {
-      setRepairs(await WorkshopIntakeService.getRepairs(vehicle.id));
+      const [vehicleDetails, vehicleRepairs] = await Promise.all([
+        WorkshopIntakeService.getVehicleDetails(vehicle.id),
+        WorkshopIntakeService.getRepairs(vehicle.id),
+      ]);
+      setDetails(vehicleDetails);
+      setRepairs(vehicleRepairs);
+      setStatus(vehicleDetails.status);
     } catch (loadError) {
-      setError(getErrorMessage(loadError, 'Could not load repairs.'));
+      setError(getErrorMessage(loadError, 'Could not load vehicle information.'));
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, [vehicle.id]);
 
   useEffect(() => {
-    void loadRepairs();
-    const unsubscribe = navigation.addListener('focus', () => void loadRepairs());
+    void loadVehicleData();
+    const unsubscribe = navigation.addListener('focus', () => void loadVehicleData());
     return unsubscribe;
-  }, [loadRepairs, navigation]);
+  }, [loadVehicleData, navigation]);
 
   const totalCost = repairs.reduce((total, repair) => total + repair.cost, 0);
+  const nextStatus = nextStatuses[status];
+
+  const moveToNextStatus = async (): Promise<void> => {
+    if (!nextStatus || isUpdatingStatus) {
+      return;
+    }
+
+    setIsUpdatingStatus(true);
+    setError(null);
+    try {
+      await WorkshopIntakeService.updateVehicleStatus(vehicle.id, nextStatus);
+      if (nextStatus === 'PickedUp') {
+        navigation.goBack();
+        return;
+      }
+      setStatus(nextStatus);
+      void loadVehicleData(true);
+    } catch (updateError) {
+      setError(getErrorMessage(updateError, 'Could not update the vehicle status.'));
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const confirmNextStatus = (): void => {
+    if (!nextStatus) {
+      return;
+    }
+    Alert.alert(
+      'Update vehicle status',
+      `Change the status to "${statusLabels[nextStatus]}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: nextStatus === 'PickedUp' ? 'Deliver vehicle' : 'Update status', onPress: () => void moveToNextStatus() },
+      ],
+    );
+  };
+
+  const closeWithoutService = async (): Promise<void> => {
+    setIsClosing(true);
+    setError(null);
+    try {
+      await WorkshopIntakeService.closeVehicleWithoutService(vehicle.id);
+      navigation.goBack();
+    } catch (closeError) {
+      setError(getErrorMessage(closeError, 'Could not return this vehicle.'));
+    } finally {
+      setIsClosing(false);
+    }
+  };
+
+  const confirmCloseWithoutService = (): void => {
+    Alert.alert(
+      'Return vehicle without service?',
+      'This will remove the vehicle from the workshop dashboard. Any draft repairs will not be added to its repair history.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Return vehicle', style: 'destructive', onPress: () => void closeWithoutService() },
+      ],
+    );
+  };
+
+  const choosePartImage = async (): Promise<void> => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (permission.status !== 'granted') {
+        Alert.alert('Permission required', 'Allow photo library access to attach a part image.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setPartImageUri(result.assets[0].uri);
+      }
+    } catch (pickerError) {
+      Alert.alert('Could not attach image', getErrorMessage(pickerError, 'Please try again.'));
+    }
+  };
+
+  const publishPartRequest = (): void => {
+    if (!partName.trim()) {
+      Alert.alert('Part name required', 'Enter the name of the part you are looking for.');
+      return;
+    }
+    Alert.alert(
+      'Not available yet',
+      'Part requests are not being saved or sent to parts shops yet.',
+    );
+  };
+
+  const vehicleName = `${vehicle.brand} ${vehicle.model}`;
 
   return (
     <SafeAreaView style={screenStyles.container}>
-      <ScrollView
-        contentContainerStyle={screenStyles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => void loadRepairs()} />}
-      >
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={20} color={workshopColors.ink} />
-          <Text style={styles.backText}>Workshop vehicles</Text>
-        </TouchableOpacity>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={screenStyles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl refreshing={isRefreshing} onRefresh={() => void loadVehicleData(true)} />
+          }
+        >
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <MaterialCommunityIcons name="arrow-left" size={20} color={workshopColors.ink} />
+            <Text style={styles.backText}>Workshop vehicles</Text>
+          </TouchableOpacity>
 
-        <View style={styles.vehicleHero}>
-          {vehicle.photo ? (
-            <Image source={{ uri: vehicle.photo }} style={styles.vehiclePhoto} />
+          <View style={styles.vehicleHero}>
+            {vehicle.photo ? (
+              <Image source={{ uri: vehicle.photo }} style={styles.vehiclePhoto} />
+            ) : (
+              <View style={styles.vehiclePhotoPlaceholder}>
+                <MaterialCommunityIcons name="car-side" size={42} color={workshopColors.teal} />
+              </View>
+            )}
+            <View style={styles.heroContent}>
+              <View style={styles.statusBadge}>
+                <View style={[styles.statusDot, status === 'ReadyForPickup' && styles.readyDot]} />
+                <Text style={[styles.statusText, status === 'ReadyForPickup' && styles.readyStatusText]}>
+                  {statusLabels[status].toUpperCase()}
+                </Text>
+              </View>
+              <Text style={styles.vehicleName}>{vehicleName}</Text>
+              <Text style={styles.vehicleSubtitle}>
+                {vehicle.year || 'Year not provided'} · Checked in {formatDate(vehicle.enteredAt)}
+              </Text>
+              <View style={styles.plateBadge}>
+                <Text style={styles.plateText}>{vehicle.licensePlate}</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryLabel}>REPAIRS</Text>
+              <Text style={styles.summaryValue}>{repairs.length}</Text>
+            </View>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryLabel}>TOTAL RECORDED</Text>
+              <Text style={styles.summaryCost}>{formatCurrency(totalCost)}</Text>
+            </View>
+          </View>
+
+          {nextStatus ? (
+            <TouchableOpacity
+              style={[styles.primaryAction, isUpdatingStatus && styles.disabledButton]}
+              onPress={confirmNextStatus}
+              disabled={isUpdatingStatus}
+            >
+              {isUpdatingStatus ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <MaterialCommunityIcons
+                    name={nextStatus === 'PickedUp' ? 'check-circle-outline' : 'arrow-right-circle-outline'}
+                    size={19}
+                    color="#fff"
+                  />
+                  <Text style={styles.primaryActionText}>
+                    {nextStatus === 'PickedUp' ? 'Deliver vehicle' : `Move to ${statusLabels[nextStatus]}`}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          ) : null}
+
+          {status === 'CheckedIn' ? (
+            <TouchableOpacity
+              style={[styles.returnAction, isClosing && styles.disabledButton]}
+              onPress={confirmCloseWithoutService}
+              disabled={isClosing}
+            >
+              {isClosing ? (
+                <ActivityIndicator color={workshopColors.red} />
+              ) : (
+                <>
+                  <MaterialCommunityIcons name="keyboard-return" size={17} color={workshopColors.red} />
+                  <Text style={styles.returnActionText}>Return without service</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          ) : null}
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabs}
+          >
+            <TabButton label="Details" icon="car-info" selected={activeTab === 'details'} onPress={() => setActiveTab('details')} />
+            <TabButton label="Owner" icon="account-outline" selected={activeTab === 'owner'} onPress={() => setActiveTab('owner')} />
+            <TabButton label="Repairs" icon="wrench-outline" selected={activeTab === 'repairs'} onPress={() => setActiveTab('repairs')} />
+            <TabButton label="Parts" icon="cog-outline" selected={activeTab === 'parts'} onPress={() => setActiveTab('parts')} />
+          </ScrollView>
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {isLoading ? (
+            <View style={styles.loading}>
+              <ActivityIndicator size="small" color={workshopColors.teal} />
+            </View>
+          ) : activeTab === 'details' ? (
+            <InfoCard title="Vehicle details" icon="car-cog">
+              <InfoRow label="Vehicle type" value={details?.vehicleType} />
+              <InfoRow label="Mileage" value={details?.mileage ? `${details.mileage.toLocaleString()} km` : null} />
+              <InfoRow label="Chassis number" value={details?.chasisNumber} />
+              <InfoRow label="Engine number" value={details?.engineNumber} />
+              <InfoRow label="Fuel type" value={details?.fuelType} />
+              <InfoRow label="Transmission" value={details?.transmissionType} />
+              <InfoRow label="Oil type" value={details?.oilType} />
+              <InfoRow label="Oil SAE" value={details?.oilSAE} />
+              <InfoRow label="Tire pressure" value={details?.airPressure} />
+              <InfoRow label="A/C refrigerant" value={details?.acRefrigerantCode} last />
+            </InfoCard>
+          ) : activeTab === 'owner' ? (
+            <InfoCard title="Vehicle owner" icon="account-circle-outline">
+              <InfoRow label="Name" value={details?.ownerName} />
+              <InfoRow label="Phone" value={details?.ownerPhone} last />
+            </InfoCard>
+          ) : activeTab === 'repairs' ? (
+            <View>
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionHeading}>
+                  <Text style={styles.sectionTitle}>Repairs</Text>
+                  <Text style={styles.sectionSubtitle}>Drafts stay private until the vehicle is delivered.</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.addButton}
+                  onPress={() => navigation.navigate('AddRepair', { vehicle })}
+                >
+                  <MaterialCommunityIcons name="plus" size={18} color="#fff" />
+                  <Text style={styles.addButtonText}>Add</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.historyToggle}
+                onPress={() => setIsHistoryExpanded(expanded => !expanded)}
+              >
+                <View style={styles.historyToggleLeft}>
+                  <MaterialCommunityIcons name="clipboard-text-outline" size={19} color={workshopColors.teal} />
+                  <Text style={styles.historyToggleText}>Repair history</Text>
+                  <Text style={styles.countBadge}>{repairs.length}</Text>
+                </View>
+                <MaterialCommunityIcons
+                  name={isHistoryExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={22}
+                  color={workshopColors.muted}
+                />
+              </TouchableOpacity>
+
+              {isHistoryExpanded ? repairs.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>No repairs recorded</Text>
+                  <Text style={styles.emptyText}>Add repairs here. They will be published to the vehicle history when delivered.</Text>
+                </View>
+              ) : (
+                <View style={styles.repairList}>
+                  {repairs.map(repair => (
+                    <View key={repair.id} style={styles.repairCard}>
+                      <View style={styles.repairHeader}>
+                        <View style={styles.repairIcon}>
+                          <MaterialCommunityIcons name="wrench" size={18} color={workshopColors.teal} />
+                        </View>
+                        <View style={styles.repairHeading}>
+                          <Text style={styles.repairTitle}>{repair.title}</Text>
+                          <Text style={styles.repairDate}>{formatDate(repair.repairDate)}</Text>
+                        </View>
+                        <Text style={styles.repairCost}>{formatCurrency(repair.cost)}</Text>
+                        <TouchableOpacity
+                          accessibilityLabel={`Edit ${repair.title}`}
+                          style={styles.editRepairButton}
+                          onPress={() => navigation.navigate('AddRepair', { vehicle, repair })}
+                        >
+                          <MaterialCommunityIcons name="pencil-outline" size={17} color={workshopColors.teal} />
+                        </TouchableOpacity>
+                      </View>
+                      <Text style={styles.repairDescription}>{repair.description}</Text>
+                      {repair.notes ? <Text style={styles.repairNotes}>{repair.notes}</Text> : null}
+                      {repair.invoiceImageUrl ? (
+                        <View style={styles.invoiceContainer}>
+                          <Image source={{ uri: repair.invoiceImageUrl }} style={styles.invoiceImage} />
+                          <View style={styles.invoiceLabel}>
+                            <MaterialCommunityIcons name="receipt-text-check-outline" size={15} color={workshopColors.green} />
+                            <Text style={styles.invoiceText}>Invoice attached</Text>
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
           ) : (
-            <View style={styles.vehiclePhotoPlaceholder}>
-              <MaterialCommunityIcons name="car-side" size={42} color={workshopColors.teal} />
+            <View style={styles.partsCard}>
+              <View style={styles.partsHeading}>
+                <View style={styles.partsIcon}>
+                  <MaterialCommunityIcons name="cog-outline" size={21} color={workshopColors.teal} />
+                </View>
+                <View style={styles.partsHeadingText}>
+                  <Text style={styles.sectionTitle}>Find a part</Text>
+                  <Text style={styles.sectionSubtitle}>Prepare a request for parts shops.</Text>
+                </View>
+              </View>
+              <Text style={styles.inputLabel}>Part name</Text>
+              <TextInput
+                value={partName}
+                onChangeText={setPartName}
+                placeholder="e.g. Front brake pads"
+                placeholderTextColor="#9AA5AD"
+                style={screenStyles.input}
+                autoCorrect={false}
+              />
+              <Text style={styles.inputLabel}>Description (optional)</Text>
+              <TextInput
+                value={partDescription}
+                onChangeText={setPartDescription}
+                placeholder="Add any details that may help identify the part"
+                placeholderTextColor="#9AA5AD"
+                style={[screenStyles.input, styles.multiline]}
+                multiline
+                textAlignVertical="top"
+              />
+              {partImageUri ? (
+                <View style={styles.partImageWrap}>
+                  <Image source={{ uri: partImageUri }} style={styles.partImage} />
+                  <TouchableOpacity style={styles.removePartImage} onPress={() => setPartImageUri(undefined)}>
+                    <MaterialCommunityIcons name="close" size={17} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+              <TouchableOpacity style={styles.attachPartButton} onPress={() => void choosePartImage()}>
+                <MaterialCommunityIcons name="image-plus-outline" size={19} color={workshopColors.teal} />
+                <Text style={styles.attachPartText}>{partImageUri ? 'Change part photo' : 'Add part photo'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.primaryAction} onPress={publishPartRequest}>
+                <MaterialCommunityIcons name="send-outline" size={18} color="#fff" />
+                <Text style={styles.primaryActionText}>Publish request</Text>
+              </TouchableOpacity>
+              <Text style={styles.notAvailableText}>Publishing to parts shops will be available in a future update.</Text>
             </View>
           )}
-          <View style={styles.heroContent}>
-            <View style={styles.statusBadge}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>CHECKED IN</Text>
-            </View>
-            <Text style={styles.vehicleName}>{vehicle.brand} {vehicle.model}</Text>
-            <Text style={styles.vehicleSubtitle}>{vehicle.year || 'Year not provided'} · Checked in {formatDate(vehicle.enteredAt)}</Text>
-            <View style={styles.plateBadge}>
-              <Text style={styles.plateText}>{vehicle.licensePlate}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>REPAIRS</Text>
-            <Text style={styles.summaryValue}>{repairs.length}</Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>TOTAL RECORDED</Text>
-            <Text style={styles.summaryCost}>{formatCurrency(totalCost)}</Text>
-          </View>
-        </View>
-
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionTitle}>Repair history</Text>
-            <Text style={styles.sectionSubtitle}>Work details and attached invoices</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => navigation.navigate('AddRepair', { vehicle })}
-          >
-            <MaterialCommunityIcons name="plus" size={18} color="#fff" />
-            <Text style={styles.addButtonText}>Add</Text>
-          </TouchableOpacity>
-        </View>
-
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        {isLoading ? (
-          <View style={styles.loading}>
-            <ActivityIndicator size="small" color={workshopColors.teal} />
-          </View>
-        ) : repairs.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              <MaterialCommunityIcons name="clipboard-text-outline" size={28} color={workshopColors.teal} />
-            </View>
-            <Text style={styles.emptyTitle}>No repairs recorded</Text>
-            <Text style={styles.emptyText}>Add each repair to keep a history of work and costs.</Text>
-          </View>
-        ) : (
-          <View style={styles.repairList}>
-            {repairs.map(repair => (
-              <View key={repair.id} style={styles.repairCard}>
-                <View style={styles.repairHeader}>
-                  <View style={styles.repairIcon}>
-                    <MaterialCommunityIcons name="wrench" size={18} color={workshopColors.teal} />
-                  </View>
-                  <View style={styles.repairHeading}>
-                    <Text style={styles.repairTitle}>{repair.title}</Text>
-                    <Text style={styles.repairDate}>{formatDate(repair.repairDate)}</Text>
-                  </View>
-                  <Text style={styles.repairCost}>{formatCurrency(repair.cost)}</Text>
-                </View>
-                <Text style={styles.repairDescription}>{repair.description}</Text>
-                {repair.notes ? <Text style={styles.repairNotes}>{repair.notes}</Text> : null}
-                {repair.invoiceImageUrl ? (
-                  <View style={styles.invoiceContainer}>
-                    <Image source={{ uri: repair.invoiceImageUrl }} style={styles.invoiceImage} />
-                    <View style={styles.invoiceLabel}>
-                      <MaterialCommunityIcons name="receipt-text-check-outline" size={15} color={workshopColors.green} />
-                      <Text style={styles.invoiceText}>Invoice attached</Text>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
+interface TabButtonProps {
+  label: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  selected: boolean;
+  onPress: () => void;
+}
+
+const TabButton: React.FC<TabButtonProps> = ({ label, icon, selected, onPress }) => (
+  <TouchableOpacity style={[styles.tab, selected && styles.selectedTab]} onPress={onPress}>
+    <MaterialCommunityIcons name={icon} size={17} color={selected ? '#fff' : workshopColors.muted} />
+    <Text style={[styles.tabText, selected && styles.selectedTabText]}>{label}</Text>
+  </TouchableOpacity>
+);
+
+const InfoCard: React.FC<React.PropsWithChildren<{ title: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'] }>> = ({
+  title, icon, children,
+}) => (
+  <View style={styles.infoCard}>
+    <View style={styles.infoCardHeading}>
+      <MaterialCommunityIcons name={icon} size={20} color={workshopColors.teal} />
+      <Text style={styles.infoCardTitle}>{title}</Text>
+    </View>
+    {children}
+  </View>
+);
+
+const InfoRow: React.FC<{ label: string; value?: string | number | null; last?: boolean }> = ({ label, value, last = false }) => (
+  <View style={[styles.infoRow, last && styles.lastInfoRow]}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text style={styles.infoValue}>{value === undefined || value === null || value === '' ? 'Not provided' : String(value)}</Text>
+  </View>
+);
+
 const formatDate = (value: string): string => {
   const datePart = value.slice(0, 10);
   const date = new Date(`${datePart}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? datePart : date.toLocaleDateString('es-AR');
+  return Number.isNaN(date.getTime()) ? datePart : date.toLocaleDateString();
 };
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 18 },
   backText: { color: workshopColors.ink, fontSize: 14, fontWeight: '700' },
   vehicleHero: {
@@ -175,31 +500,63 @@ const styles = StyleSheet.create({
   heroContent: { flex: 1 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: workshopColors.greenSoft, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: workshopColors.green },
+  readyDot: { backgroundColor: workshopColors.tealDark },
   statusText: { color: workshopColors.green, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  readyStatusText: { color: workshopColors.tealDark },
   vehicleName: { color: workshopColors.ink, fontSize: 19, fontWeight: '800', marginTop: 9 },
   vehicleSubtitle: { color: workshopColors.muted, fontSize: 11, marginTop: 4 },
   plateBadge: { alignSelf: 'flex-start', borderWidth: 1, borderColor: workshopColors.border, borderRadius: 7, paddingHorizontal: 9, paddingVertical: 5, marginTop: 9, backgroundColor: '#F8FAF9' },
   plateText: { color: workshopColors.ink, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
-  summaryCard: { flexDirection: 'row', backgroundColor: workshopColors.ink, borderRadius: 18, padding: 17, marginTop: 13, marginBottom: 26 },
+  summaryCard: { flexDirection: 'row', backgroundColor: workshopColors.ink, borderRadius: 18, padding: 17, marginTop: 13, marginBottom: 13 },
   summaryItem: { flex: 1 },
   summaryLabel: { color: '#B4C2CB', fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
   summaryValue: { color: '#fff', fontSize: 23, fontWeight: '800', marginTop: 6 },
   summaryCost: { color: workshopColors.lime, fontSize: 19, fontWeight: '800', marginTop: 8 },
   summaryDivider: { width: 1, backgroundColor: '#41515C', marginHorizontal: 15 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  primaryAction: {
+    minHeight: 49, borderRadius: 13, backgroundColor: workshopColors.teal, alignItems: 'center',
+    justifyContent: 'center', flexDirection: 'row', gap: 8, marginBottom: 10,
+  },
+  primaryActionText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  disabledButton: { opacity: 0.6 },
+  returnAction: { minHeight: 42, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  returnActionText: { color: workshopColors.red, fontSize: 12, fontWeight: '700' },
+  tabs: { gap: 8, paddingVertical: 10, marginBottom: 8 },
+  tab: {
+    minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    borderRadius: 12, paddingHorizontal: 13, backgroundColor: workshopColors.surface,
+    borderColor: workshopColors.border, borderWidth: 1,
+  },
+  selectedTab: { backgroundColor: workshopColors.ink, borderColor: workshopColors.ink },
+  tabText: { color: workshopColors.muted, fontSize: 12, fontWeight: '700' },
+  selectedTabText: { color: '#fff' },
+  loading: { paddingVertical: 30, alignItems: 'center' },
+  infoCard: { backgroundColor: workshopColors.surface, borderWidth: 1, borderColor: workshopColors.border, borderRadius: 18, paddingHorizontal: 16, paddingTop: 15, marginBottom: 16 },
+  infoCardHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 12 },
+  infoCardTitle: { color: workshopColors.ink, fontSize: 15, fontWeight: '800' },
+  infoRow: { minHeight: 45, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 15, borderTopWidth: 1, borderTopColor: workshopColors.border },
+  lastInfoRow: { marginBottom: 2 },
+  infoLabel: { flex: 1, color: workshopColors.muted, fontSize: 12 },
+  infoValue: { flex: 1, color: workshopColors.ink, fontSize: 12, fontWeight: '700', textAlign: 'right' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8 },
+  sectionHeading: { flex: 1 },
   sectionTitle: { color: workshopColors.ink, fontSize: 18, fontWeight: '800' },
-  sectionSubtitle: { color: workshopColors.muted, fontSize: 12, marginTop: 3 },
+  sectionSubtitle: { color: workshopColors.muted, fontSize: 12, marginTop: 3, lineHeight: 17 },
   addButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: workshopColors.teal, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
   addButtonText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  loading: { paddingVertical: 30, alignItems: 'center' },
-  repairList: { gap: 11 },
+  historyToggle: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: workshopColors.surface, borderWidth: 1, borderColor: workshopColors.border, borderRadius: 14, paddingHorizontal: 13, marginBottom: 11 },
+  historyToggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  historyToggleText: { color: workshopColors.ink, fontSize: 13, fontWeight: '800' },
+  countBadge: { color: workshopColors.teal, backgroundColor: '#E8F1EE', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, fontSize: 10, fontWeight: '800', overflow: 'hidden' },
+  repairList: { gap: 11, marginBottom: 16 },
   repairCard: { backgroundColor: workshopColors.surface, borderWidth: 1, borderColor: workshopColors.border, borderRadius: 18, padding: 15 },
-  repairHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  repairHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   repairIcon: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#E8F1EE', alignItems: 'center', justifyContent: 'center' },
   repairHeading: { flex: 1 },
-  repairTitle: { color: workshopColors.ink, fontSize: 14, fontWeight: '800' },
+  repairTitle: { color: workshopColors.ink, fontSize: 13, fontWeight: '800' },
   repairDate: { color: workshopColors.muted, fontSize: 11, marginTop: 3 },
-  repairCost: { color: workshopColors.tealDark, fontSize: 13, fontWeight: '800' },
+  repairCost: { color: workshopColors.tealDark, fontSize: 12, fontWeight: '800' },
+  editRepairButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#E8F1EE' },
   repairDescription: { color: workshopColors.ink, fontSize: 13, lineHeight: 19, marginTop: 13 },
   repairNotes: { color: workshopColors.muted, fontSize: 12, lineHeight: 18, marginTop: 7 },
   invoiceContainer: { borderTopWidth: 1, borderTopColor: workshopColors.border, marginTop: 13, paddingTop: 12 },
@@ -207,9 +564,20 @@ const styles = StyleSheet.create({
   invoiceLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   invoiceText: { color: workshopColors.green, fontSize: 11, fontWeight: '700' },
   emptyState: { alignItems: 'center', padding: 24, backgroundColor: workshopColors.surface, borderWidth: 1, borderColor: workshopColors.border, borderRadius: 18 },
-  emptyIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: '#E8F1EE', alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { color: workshopColors.ink, fontSize: 15, fontWeight: '800', marginTop: 12 },
+  emptyTitle: { color: workshopColors.ink, fontSize: 15, fontWeight: '800' },
   emptyText: { color: workshopColors.muted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 6 },
+  partsCard: { backgroundColor: workshopColors.surface, borderColor: workshopColors.border, borderWidth: 1, borderRadius: 18, padding: 16, marginBottom: 18 },
+  partsHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 17 },
+  partsIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F1EE' },
+  partsHeadingText: { flex: 1 },
+  inputLabel: { color: workshopColors.ink, fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 13 },
+  multiline: { minHeight: 94, paddingTop: 13, textAlignVertical: 'top' },
+  partImageWrap: { position: 'relative', marginTop: 13 },
+  partImage: { width: '100%', height: 170, borderRadius: 13, resizeMode: 'cover', backgroundColor: workshopColors.canvas },
+  removePartImage: { position: 'absolute', top: 9, right: 9, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(23,43,58,0.82)', alignItems: 'center', justifyContent: 'center' },
+  attachPartButton: { minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F8F7', borderColor: workshopColors.border, borderWidth: 1, borderRadius: 12, marginTop: 13 },
+  attachPartText: { color: workshopColors.teal, fontSize: 12, fontWeight: '700' },
+  notAvailableText: { color: workshopColors.muted, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 3 },
   errorText: { color: workshopColors.red, fontSize: 13, marginBottom: 12 },
 });
 

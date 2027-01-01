@@ -10,6 +10,8 @@ import {
   WorkshopServiceOption,
   OfferedServiceType,
   WorkshopVehicle,
+  WorkshopVehicleDetails,
+  WorkshopVehicleStatus,
 } from '../types/workshop';
 
 const api = createApiService();
@@ -58,6 +60,18 @@ class WorkshopIntakeService {
     return api.get<WorkshopVehicle[]>('/workshops/me/vehicles');
   }
 
+  getVehicleDetails(vehicleId: string): Promise<WorkshopVehicleDetails> {
+    return api.get<WorkshopVehicleDetails>(`/workshops/me/vehicles/${vehicleId}`);
+  }
+
+  updateVehicleStatus(vehicleId: string, status: WorkshopVehicleStatus): Promise<void> {
+    return api.put<void>(`/workshops/me/vehicles/${vehicleId}/status`, { status });
+  }
+
+  closeVehicleWithoutService(vehicleId: string): Promise<void> {
+    return api.delete<void>(`/workshops/me/vehicles/${vehicleId}`);
+  }
+
   intakeVehicle(licensePlate: string): Promise<WorkshopVehicle> {
     return api.post<WorkshopVehicle>('/workshops/me/vehicles/intake', {
       licensePlate: licensePlate.trim().toUpperCase(),
@@ -69,6 +83,22 @@ class WorkshopIntakeService {
   }
 
   async addRepair(vehicleId: string, repair: WorkshopRepairInput): Promise<WorkshopRepair> {
+    return this.saveRepair(vehicleId, repair);
+  }
+
+  async updateRepair(
+    vehicleId: string,
+    repairId: string,
+    repair: WorkshopRepairInput,
+  ): Promise<WorkshopRepair> {
+    return this.saveRepair(vehicleId, repair, repairId);
+  }
+
+  private async saveRepair(
+    vehicleId: string,
+    repair: WorkshopRepairInput,
+    repairId?: string,
+  ): Promise<WorkshopRepair> {
     const formData = new FormData();
     formData.append('title', repair.title);
     formData.append('repairDate', repair.repairDate);
@@ -87,11 +117,11 @@ class WorkshopIntakeService {
       formData.append('invoiceImage', image, 'invoice.jpg');
     }
 
-    return api.post<WorkshopRepair>(
-      `/workshops/me/vehicles/${vehicleId}/repairs`,
-      formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } },
-    );
+    const path = `/workshops/me/vehicles/${vehicleId}/repairs${repairId ? `/${repairId}` : ''}`;
+    const headers = { headers: { 'Content-Type': 'multipart/form-data' } };
+    return repairId
+      ? api.put<WorkshopRepair>(path, formData, headers)
+      : api.post<WorkshopRepair>(path, formData, headers);
   }
 }
 

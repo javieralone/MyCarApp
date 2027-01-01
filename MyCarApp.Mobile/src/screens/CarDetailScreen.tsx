@@ -429,10 +429,26 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
               {t('carDetail.noAppointments')}
             </Text>
           ) : appointments.map(appointment => (
-            <View key={appointment.id} style={[styles.repairItem, darkMode && styles.darkRepairItem]}>
-              <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
-                {appointment.workshopName}
-              </Text>
+            <TouchableOpacity
+              key={appointment.id}
+              style={[styles.repairItem, darkMode && styles.darkRepairItem]}
+              onPress={() => navigation.navigate('AppointmentDetail', {
+                appointment,
+                vehicleId: car.guid,
+              })}
+              accessibilityRole="button"
+              accessibilityLabel={`${appointment.workshopName}, ${t(
+                `carDetail.appointmentStatuses.${appointment.status}`,
+                { defaultValue: appointment.status },
+              )}`}
+              activeOpacity={0.7}
+            >
+              <View style={styles.appointmentHeader}>
+                <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
+                  {appointment.workshopName}
+                </Text>
+                <Text style={[styles.appointmentChevron, darkMode && styles.darkSecondaryText]}>›</Text>
+              </View>
               <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
                 {t(`findWorkshop.serviceTypes.${appointment.serviceType}`, {
                   defaultValue: appointment.serviceType,
@@ -448,7 +464,7 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
                   {t('carDetail.estimatedCompletion')}: {formatDate(appointment.estimatedCompletionDate)}
                 </Text>
               ) : null}
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
 
@@ -759,6 +775,17 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f2f5',
+  },
+  appointmentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  appointmentChevron: {
+    color: '#64748b',
+    fontSize: 24,
+    fontWeight: '500',
+    marginLeft: 12,
   },
   darkRepairItem: {
     borderBottomColor: '#374151',

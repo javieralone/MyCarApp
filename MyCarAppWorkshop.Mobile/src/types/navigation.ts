@@ -1,7 +1,7 @@
 import { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { WorkshopVehicle } from './workshop';
+import { WorkshopRepair, WorkshopVehicle } from './workshop';
 import { Car, FindWorkshopFormData, RepairHistory, WorkshopSearchResult } from './index';
 
 // Auth Stack
@@ -38,7 +38,7 @@ export type MainStackParamList = {
   WorkshopProfile: { onboarding?: boolean } | undefined;
   PlateScan: undefined;
   VehicleDetail: { vehicle: WorkshopVehicle };
-  AddRepair: { vehicle: WorkshopVehicle };
+  AddRepair: { vehicle: WorkshopVehicle; repair?: WorkshopRepair };
 };
 
 // Root Stack

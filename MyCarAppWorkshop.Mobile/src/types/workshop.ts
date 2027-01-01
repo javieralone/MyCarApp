@@ -90,10 +90,34 @@ export interface WorkshopVehicle {
   year: number;
   licensePlate: string;
   photo?: string | null;
-  status: string;
+  status: WorkshopVehicleStatus;
   enteredAt: string;
   repairCount: number;
   totalRepairCost: number;
+}
+
+export type WorkshopVehicleStatus = 'CheckedIn' | 'InRepair' | 'ReadyForPickup' | 'PickedUp';
+
+export interface WorkshopVehicleDetails {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  mileage: number;
+  licensePlate: string;
+  photo: string | null;
+  vehicleType: string;
+  status: WorkshopVehicleStatus;
+  ownerName: string;
+  ownerPhone: string | null;
+  chasisNumber: string | null;
+  engineNumber: string | null;
+  oilType: string | null;
+  oilSAE: string | null;
+  airPressure: string | null;
+  fuelType: string | null;
+  transmissionType: string | null;
+  acRefrigerantCode: string | null;
 }
 
 export interface WorkshopRepair {

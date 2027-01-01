@@ -20,7 +20,7 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
             SELECT
                 v.Id, v.Brand, v.Model, v.Year, v.Mileage, v.Alias, v.LicensePlate, v.Photo, v.Status, v.Type,
                 (SELECT TOP 1 t.Id FROM Transfers t WHERE t.VehicleId = v.Id AND t.Status = 'Pending' AND t.IsDeleted = 0) AS PendingTransferId,
-                (SELECT MAX(r.RepairDate) FROM Repairs r WHERE r.VehicleId = v.Id AND r.IsDeleted = 0) AS LastRepairDate,
+                (SELECT MAX(r.RepairDate) FROM Repairs r WHERE r.VehicleId = v.Id AND r.IsDeleted = 0 AND r.IsDraft = 0) AS LastRepairDate,
                 ra.Status AS RepairStatus,
                 ra.EstimatedCompletionDate,
                 w.Name AS WorkshopName,

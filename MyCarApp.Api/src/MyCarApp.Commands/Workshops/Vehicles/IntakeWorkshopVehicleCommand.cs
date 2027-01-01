@@ -1,4 +1,5 @@
 using MediatR;
+using MyCarApp.Domain.Enumerations;
 
 namespace MyCarApp.Commands.Workshops.Vehicles;
 
@@ -12,7 +13,7 @@ public record WorkshopVehicleIntakeResponse(
     int Year,
     string LicensePlate,
     string? Photo,
-    string Status,
+    VehicleStatus Status,
     DateTime EnteredAt,
     int RepairCount,
     double TotalRepairCost);

@@ -34,4 +34,13 @@ public class RepairAppointment : EntityBase
         appointment.IsDeleted = false;
         return appointment;
     }
+
+    public void Cancel()
+    {
+        if (Status != AppointmentStatus.Scheduled)
+            throw new InvalidOperationException("Only scheduled appointments can be cancelled.");
+
+        Status = AppointmentStatus.Cancelled;
+        LastModificationTime = DateTime.UtcNow;
+    }
 }

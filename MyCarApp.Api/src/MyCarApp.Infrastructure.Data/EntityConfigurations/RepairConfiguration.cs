@@ -19,6 +19,7 @@ public class RepairConfiguration : IEntityTypeConfiguration<Repair>
         builder.Property(r => r.Cost).HasColumnName("Cost");
         builder.Property(r => r.Notes).HasColumnName("Notes").HasMaxLength(1000);
         builder.Property(r => r.InvoiceImageUrl).HasColumnName("InvoiceImageUrl").HasMaxLength(1000);
+        builder.Property(r => r.IsDraft).HasColumnName("IsDraft").HasDefaultValue(false);
         builder.Property(r => r.CreationTime).HasColumnName("CreationTime");
         builder.Property(r => r.LastModificationTime).HasColumnName("LastModificationTime");
         builder.Property(r => r.IsDeleted).HasColumnName("IsDeleted").HasDefaultValue(false);

@@ -27,7 +27,7 @@ public class ListVehicleRepairsQueryHandler : IRequestHandler<ListVehicleRepairs
         const string repairsSql = @"
             SELECT Id, Title, WorkshopName, RepairDate
             FROM Repairs
-            WHERE VehicleId = @VehicleId AND IsDeleted = 0
+            WHERE VehicleId = @VehicleId AND IsDeleted = 0 AND IsDraft = 0
             ORDER BY RepairDate DESC";
 
         return await _db.QueryAsync<RepairSummaryResponse>(

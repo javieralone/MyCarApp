@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.VehicleDetails.Save;
 using MyCarApp.Commands.VehicleReminders.Save;
+using MyCarApp.Commands.Appointments.Cancel;
 using MyCarApp.Commands.Vehicles.Create;
 using MyCarApp.Commands.Vehicles.Delete;
 using MyCarApp.Commands.Vehicles.Transfer;
@@ -187,6 +188,22 @@ public class VehiclesController : CommonControllerBase
         IEnumerable<VehicleAppointmentResponse> result = await _mediator.Send(
             new ListVehicleAppointmentsQuery(id, userId), cancellationToken);
         return Ok(result);
+    }
+
+    [HttpDelete("{id:guid}/appointments/{appointmentId:guid}")]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [Produces("application/json")]
+    public async Task<IActionResult> CancelAppointment(
+        [FromRoute] Guid id,
+        [FromRoute] Guid appointmentId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        await _mediator.Send(
+            new CancelAppointmentCommand(appointmentId, id, userId), cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("{id:guid}/repairs/{repairId:guid}")]

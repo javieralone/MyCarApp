@@ -257,6 +257,12 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("IsDeleted");
 
+                    b.Property<bool>("IsDraft")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDraft");
+
                     b.Property<DateTime?>("LastModificationTime")
                         .HasColumnType("datetime2")
                         .HasColumnName("LastModificationTime");
@@ -1014,7 +1020,8 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                     b.HasIndex("VehicleId");
 
                     b.HasIndex("WorkshopId", "VehicleId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("WorkshopVehicleEntries", (string)null);
                 });

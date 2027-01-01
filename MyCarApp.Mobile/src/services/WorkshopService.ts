@@ -2,6 +2,7 @@ import {
   WorkshopSearchResult,
   FindWorkshopFormData,
   WorkshopDetail,
+  WorkshopAppointmentDetail,
   DayAvailability,
   WorkshopServiceType,
 } from '../types';
@@ -118,6 +119,23 @@ class WorkshopService {
         invoiceA: detail.features.includes('InvoiceTypeA'),
       },
       availability: dayAvailability,
+    };
+  }
+
+  async getWorkshopAppointmentDetail(workshopId: string): Promise<WorkshopAppointmentDetail> {
+    const detail = await api.get<ApiWorkshopDetail>(`/workshops/${workshopId}`);
+    return {
+      name: detail.name,
+      address: detail.address,
+      phone: detail.phone,
+      rating: detail.rating,
+      isOpen: detail.isOpen,
+      workshopServices: {
+        towService: detail.features.includes('Towing'),
+        mercadoPago: detail.features.includes('MercadoPago'),
+        bankCards: detail.features.includes('CreditCards'),
+        invoiceA: detail.features.includes('InvoiceTypeA'),
+      },
     };
   }
 

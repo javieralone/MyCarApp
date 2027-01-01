@@ -27,12 +27,12 @@ interface AddRepairScreenProps {
 }
 
 const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) => {
-  const { vehicle } = route.params;
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [cost, setCost] = useState('');
-  const [repairDate, setRepairDate] = useState(localDateString());
-  const [notes, setNotes] = useState('');
+  const { vehicle, repair } = route.params;
+  const [title, setTitle] = useState(repair?.title ?? '');
+  const [description, setDescription] = useState(repair?.description ?? '');
+  const [cost, setCost] = useState(repair ? String(repair.cost) : '');
+  const [repairDate, setRepairDate] = useState(repair?.repairDate.slice(0, 10) ?? localDateString());
+  const [notes, setNotes] = useState(repair?.notes ?? '');
   const [invoiceImageUri, setInvoiceImageUri] = useState<string | undefined>();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,14 +98,19 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
     setIsSaving(true);
     setError(null);
     try {
-      await WorkshopIntakeService.addRepair(vehicle.id, {
+      const repairInput = {
         title: title.trim(),
         description: description.trim(),
         repairDate: `${repairDate}T12:00:00`,
         cost: parsedCost,
         notes: notes.trim() || undefined,
         invoiceImageUri,
-      });
+      };
+      if (repair) {
+        await WorkshopIntakeService.updateRepair(vehicle.id, repair.id, repairInput);
+      } else {
+        await WorkshopIntakeService.addRepair(vehicle.id, repairInput);
+      }
       navigation.goBack();
     } catch (saveError) {
       setError(getErrorMessage(saveError, 'Could not save the repair.'));
@@ -128,7 +133,7 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
           </TouchableOpacity>
 
           <View style={styles.heading}>
-            <Text style={screenStyles.pageTitle}>Add a repair</Text>
+            <Text style={screenStyles.pageTitle}>{repair ? 'Edit repair' : 'Add a repair'}</Text>
             <Text style={screenStyles.pageSubtitle}>
               {vehicle.brand} {vehicle.model} · {vehicle.licensePlate}
             </Text>
@@ -175,25 +180,26 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
 
           <Text style={styles.invoiceHeading}>Invoice</Text>
           <Text style={styles.invoiceSubtitle}>Attach a photo of the invoice if available.</Text>
-          {invoiceImageUri ? (
+          {invoiceImageUri || repair?.invoiceImageUrl ? (
             <View style={styles.previewWrap}>
-              <Image source={{ uri: invoiceImageUri }} style={styles.preview} />
-              <TouchableOpacity style={styles.removeImage} onPress={() => setInvoiceImageUri(undefined)}>
-                <MaterialCommunityIcons name="close" size={17} color="#fff" />
-              </TouchableOpacity>
+              <Image source={{ uri: invoiceImageUri ?? repair?.invoiceImageUrl ?? '' }} style={styles.preview} />
+              {invoiceImageUri ? (
+                <TouchableOpacity style={styles.removeImage} onPress={() => setInvoiceImageUri(undefined)}>
+                  <MaterialCommunityIcons name="close" size={17} color="#fff" />
+                </TouchableOpacity>
+              ) : null}
             </View>
-          ) : (
-            <View style={styles.imageButtons}>
-              <TouchableOpacity style={styles.imageButton} onPress={() => void chooseInvoiceImage(true)}>
-                <MaterialCommunityIcons name="camera-outline" size={20} color={workshopColors.teal} />
-                <Text style={styles.imageButtonText}>Take photo</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.imageButton} onPress={() => void chooseInvoiceImage(false)}>
-                <MaterialCommunityIcons name="image-multiple-outline" size={20} color={workshopColors.teal} />
-                <Text style={styles.imageButtonText}>Choose image</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          ) : null}
+          <View style={styles.imageButtons}>
+            <TouchableOpacity style={styles.imageButton} onPress={() => void chooseInvoiceImage(true)}>
+              <MaterialCommunityIcons name="camera-outline" size={20} color={workshopColors.teal} />
+              <Text style={styles.imageButtonText}>Take photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.imageButton} onPress={() => void chooseInvoiceImage(false)}>
+              <MaterialCommunityIcons name="image-multiple-outline" size={20} color={workshopColors.teal} />
+              <Text style={styles.imageButtonText}>{repair?.invoiceImageUrl ? 'Replace image' : 'Choose image'}</Text>
+            </TouchableOpacity>
+          </View>
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           <TouchableOpacity
@@ -204,7 +210,7 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
             {isSaving ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.saveButtonText}>Save repair</Text>
+              <Text style={styles.saveButtonText}>{repair ? 'Save changes' : 'Save repair'}</Text>
             )}
           </TouchableOpacity>
         </ScrollView>

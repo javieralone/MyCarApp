@@ -7,6 +7,9 @@ using MyCarApp.Commands.Workshops.Profile;
 using MyCarApp.Commands.Workshops.Schedule;
 using MyCarApp.Commands.Workshops.Services;
 using MyCarApp.Commands.Workshops.Vehicles;
+using MyCarApp.Commands.Workshops.Vehicles.CloseWithoutService;
+using MyCarApp.Commands.Workshops.Vehicles.UpdateStatus;
+using MyCarApp.Commands.Workshops.Vehicles.UpdateRepair;
 using MyCarApp.Domain.Enumerations;
 using MyCarApp.Queries.Workshops.Availability;
 using MyCarApp.Queries.Workshops.Appointments;
@@ -206,6 +209,20 @@ public class WorkshopsController : CommonControllerBase
         return result is null ? NotFound() : Ok(result);
     }
 
+    [HttpGet("me/vehicles/{vehicleId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(WorkshopVehicleDetailsResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> GetMyVehicleDetails(
+        [FromRoute] Guid vehicleId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopVehicleDetailsResponse? result = await _mediator.Send(
+            new GetWorkshopVehicleDetailsQuery(userId, vehicleId), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
     [HttpPost("me/vehicles/intake")]
     [Authorize]
     [ProducesResponseType(typeof(WorkshopVehicleIntakeResponse), (int)HttpStatusCode.Created)]
@@ -222,6 +239,49 @@ public class WorkshopsController : CommonControllerBase
             return NotFound("Vehicle or workshop profile was not found.");
 
         return result.Created ? Created(string.Empty, result.Vehicle) : Ok(result.Vehicle);
+    }
+
+    [HttpPut("me/vehicles/{vehicleId:guid}/status")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> UpdateMyVehicleStatus(
+        [FromRoute] Guid vehicleId,
+        [FromBody] UpdateWorkshopVehicleStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopVehicleEntryUpdateResult result = await _mediator.Send(
+            new UpdateWorkshopVehicleStatusCommand(userId, vehicleId, request.Status),
+            cancellationToken);
+        return result switch
+        {
+            WorkshopVehicleEntryUpdateResult.Updated => NoContent(),
+            WorkshopVehicleEntryUpdateResult.NotFound => NotFound(),
+            _ => BadRequest("The vehicle status cannot move to that state yet.")
+        };
+    }
+
+    [HttpDelete("me/vehicles/{vehicleId:guid}")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> CloseVehicleWithoutService(
+        [FromRoute] Guid vehicleId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopVehicleEntryUpdateResult result = await _mediator.Send(
+            new CloseWorkshopVehicleWithoutServiceCommand(userId, vehicleId),
+            cancellationToken);
+        return result switch
+        {
+            WorkshopVehicleEntryUpdateResult.Updated => NoContent(),
+            WorkshopVehicleEntryUpdateResult.NotFound => NotFound(),
+            _ => BadRequest("Only a checked-in vehicle can be returned without service.")
+        };
     }
 
     [HttpGet("me/vehicles/{vehicleId:guid}/repairs")]
@@ -270,6 +330,41 @@ public class WorkshopsController : CommonControllerBase
             request.InvoiceImage?.ContentType), cancellationToken);
         return result is null ? NotFound() : Created(string.Empty, result);
     }
+
+    [HttpPut("me/vehicles/{vehicleId:guid}/repairs/{repairId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(WorkshopRepairCommandResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateVehicleRepair(
+        [FromRoute] Guid vehicleId,
+        [FromRoute] Guid repairId,
+        [FromForm] CreateWorkshopRepairRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.InvoiceImage is { Length: > 5 * 1024 * 1024 })
+            return BadRequest("Invoice image exceeds 5 MB limit.");
+
+        if (request.InvoiceImage is not null
+            && request.InvoiceImage.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            return BadRequest("Invoice must be a JPEG, PNG, or WebP image.");
+
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        using Stream? imageStream = request.InvoiceImage?.OpenReadStream();
+        var result = await _mediator.Send(new UpdateWorkshopRepairCommand(
+            userId,
+            vehicleId,
+            repairId,
+            request.Title,
+            request.RepairDate,
+            request.Description,
+            request.Cost,
+            request.Notes,
+            imageStream,
+            request.InvoiceImage?.ContentType), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
 }
 
 public record SaveMyWorkshopProfileRequest(
@@ -283,6 +378,7 @@ public record SaveMyWorkshopProfileRequest(
     IReadOnlyList<string>? SupportedBrands = null);
 
 public record IntakeWorkshopVehicleRequest(string LicensePlate);
+public record UpdateWorkshopVehicleStatusRequest(VehicleStatus Status);
 
 public record SaveMyWorkshopScheduleRequest(
     IReadOnlyList<SaveMyWorkshopScheduleDayRequest> Days,

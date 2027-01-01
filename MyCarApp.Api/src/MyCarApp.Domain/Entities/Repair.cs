@@ -13,6 +13,7 @@ public class Repair : EntityBase
     public double Cost { get; set; }
     public string? Notes { get; set; }
     public string? InvoiceImageUrl { get; set; }
+    public bool IsDraft { get; set; }
 
     private Repair() { }
 
@@ -32,5 +33,20 @@ public class Repair : EntityBase
         repair.CreationTime = DateTime.UtcNow;
         repair.IsDeleted = false;
         return repair;
+    }
+
+    public void UpdateDraft(
+        string title,
+        DateTime repairDate,
+        string description,
+        double cost,
+        string? notes)
+    {
+        Title = title;
+        RepairDate = repairDate;
+        Description = description;
+        Cost = cost;
+        Notes = notes;
+        LastModificationTime = DateTime.UtcNow;
     }
 }

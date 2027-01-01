@@ -9,6 +9,7 @@ import RemindersScreen from '../screens/RemindersScreen';
 import EditInfoScreen from '../screens/EditInfoScreen';
 import AdditionalInfoScreen from '../screens/AdditionalInfoScreen';
 import RepairDetailScreen from '../screens/RepairDetailScreen';
+import AppointmentDetailScreen from '../screens/AppointmentDetailScreen';
 import FindWorkshopScreen from '../screens/FindWorkshopScreen';
 import WorkshopResultsScreen from '../screens/WorkshopResultsScreen';
 import WorkshopDetailScreen from '../screens/WorkshopDetailScreen';
@@ -32,6 +33,7 @@ const MainNavigator: React.FC = () => {
       <Stack.Screen name="EditInfo" component={EditInfoScreen} />
       <Stack.Screen name="AdditionalInfo" component={AdditionalInfoScreen} />
       <Stack.Screen name="RepairDetail" component={RepairDetailScreen} />
+      <Stack.Screen name="AppointmentDetail" component={AppointmentDetailScreen} />
       <Stack.Screen name="FindWorkshop" component={FindWorkshopScreen} />
       <Stack.Screen name="WorkshopResults" component={WorkshopResultsScreen} />
       <Stack.Screen name="WorkshopDetail" component={WorkshopDetailScreen} />

@@ -17,7 +17,7 @@ public class RepairRepository : IRepairRepository
     public async Task<IEnumerable<Repair>> GetByVehicleIdAsync(Guid vehicleId, CancellationToken ct)
     {
         return await _dbContext.Repairs
-            .Where(r => r.VehicleId == vehicleId && !r.IsDeleted)
+            .Where(r => r.VehicleId == vehicleId && !r.IsDeleted && !r.IsDraft)
             .OrderByDescending(r => r.RepairDate)
             .ToListAsync(ct);
     }
@@ -25,9 +25,22 @@ public class RepairRepository : IRepairRepository
     public async Task<IEnumerable<Repair>> GetByVehicleAndWorkshopIdAsync(Guid vehicleId, Guid workshopId, CancellationToken ct)
     {
         return await _dbContext.Repairs
-            .Where(r => r.VehicleId == vehicleId && r.WorkshopId == workshopId && !r.IsDeleted)
+            .Where(r => r.VehicleId == vehicleId && r.WorkshopId == workshopId
+                && !r.IsDeleted && r.IsDraft)
             .OrderByDescending(r => r.RepairDate)
             .ToListAsync(ct);
+    }
+
+    public async Task<Repair?> GetDraftByIdAsync(
+        Guid repairId, Guid vehicleId, Guid workshopId, CancellationToken ct)
+    {
+        return await _dbContext.Repairs.FirstOrDefaultAsync(
+            repair => repair.Id == repairId
+                && repair.VehicleId == vehicleId
+                && repair.WorkshopId == workshopId
+                && repair.IsDraft
+                && !repair.IsDeleted,
+            ct);
     }
 
     public async Task<IReadOnlyDictionary<Guid, (int Count, double TotalCost)>> GetWorkshopRepairSummariesAsync(
@@ -58,13 +71,13 @@ public class RepairRepository : IRepairRepository
     public async Task<Repair?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await _dbContext.Repairs
-            .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, ct);
+            .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted && !r.IsDraft, ct);
     }
 
     public async Task<DateTime?> GetMostRecentDateByVehicleIdAsync(Guid vehicleId, CancellationToken ct)
     {
         return await _dbContext.Repairs
-            .Where(r => r.VehicleId == vehicleId && !r.IsDeleted)
+            .Where(r => r.VehicleId == vehicleId && !r.IsDeleted && !r.IsDraft)
             .OrderByDescending(r => r.RepairDate)
             .Select(r => (DateTime?)r.RepairDate)
             .FirstOrDefaultAsync(ct);
@@ -73,6 +86,11 @@ public class RepairRepository : IRepairRepository
     public async Task AddAsync(Repair repair, CancellationToken ct)
     {
         _dbContext.Repairs.Add(repair);
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task UpdateAsync(Repair repair, CancellationToken ct)
+    {
         await _dbContext.SaveChangesAsync(ct);
     }
 }

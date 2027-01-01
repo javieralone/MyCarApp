@@ -6,4 +6,7 @@ public interface IRepairAppointmentRepository
 {
     Task<bool> IsSlotAvailableAsync(Guid workshopId, DateOnly appointmentDate, string timeSlot, CancellationToken ct);
     Task AddAsync(RepairAppointment appointment, CancellationToken ct);
+    Task<RepairAppointment?> GetByIdForUserAsync(
+        Guid appointmentId, Guid vehicleId, Guid userId, CancellationToken ct);
+    Task UpdateAsync(RepairAppointment appointment, CancellationToken ct);
 }

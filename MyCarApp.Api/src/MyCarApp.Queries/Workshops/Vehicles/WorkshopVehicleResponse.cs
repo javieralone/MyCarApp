@@ -1,3 +1,5 @@
+using MyCarApp.Domain.Enumerations;
+
 namespace MyCarApp.Queries.Workshops.Vehicles;
 
 public record WorkshopVehicleResponse(
@@ -7,7 +9,7 @@ public record WorkshopVehicleResponse(
     int Year,
     string LicensePlate,
     string? Photo,
-    string Status,
+    VehicleStatus Status,
     DateTime EnteredAt,
     int RepairCount,
     double TotalRepairCost);

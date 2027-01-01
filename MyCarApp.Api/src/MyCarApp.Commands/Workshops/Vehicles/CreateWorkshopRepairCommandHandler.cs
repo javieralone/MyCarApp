@@ -45,6 +45,7 @@ public class CreateWorkshopRepairCommandHandler
             request.Description.Trim(),
             request.Cost,
             string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim());
+        repair.IsDraft = true;
         string? storedFileName = null;
         if (request.InvoiceImage is not null && request.InvoiceImageContentType is not null)
         {

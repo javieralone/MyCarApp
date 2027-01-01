@@ -15,6 +15,8 @@ public class ListVehicleAppointmentsQueryHandler
     {
         const string sql = @"
             SELECT a.Id, a.WorkshopId, COALESCE(w.Name, '') AS WorkshopName,
+                   COALESCE(w.Address, '') AS WorkshopAddress,
+                   COALESCE(w.PhoneNumber, '') AS WorkshopPhone,
                    a.AppointmentDate, a.TimeSlot, a.ServiceType, a.Status,
                    a.Notes, a.EstimatedCompletionDate
             FROM RepairAppointments a
@@ -22,6 +24,7 @@ public class ListVehicleAppointmentsQueryHandler
             WHERE a.VehicleId = @VehicleId
               AND a.UserId = @UserId
               AND a.IsDeleted = 0
+              AND a.Status <> 'Cancelled'
             ORDER BY a.AppointmentDate DESC, a.TimeSlot DESC";
 
         IEnumerable<AppointmentRow> rows = await _db.QueryAsync<AppointmentRow>(
@@ -33,6 +36,8 @@ public class ListVehicleAppointmentsQueryHandler
             row.Id,
             row.WorkshopId,
             row.WorkshopName,
+            row.WorkshopAddress,
+            row.WorkshopPhone,
             DateOnly.FromDateTime(row.AppointmentDate),
             row.TimeSlot,
             row.ServiceType,
@@ -46,6 +51,8 @@ public class ListVehicleAppointmentsQueryHandler
         public Guid Id { get; set; }
         public Guid WorkshopId { get; set; }
         public string WorkshopName { get; set; } = string.Empty;
+        public string WorkshopAddress { get; set; } = string.Empty;
+        public string WorkshopPhone { get; set; } = string.Empty;
         public DateTime AppointmentDate { get; set; }
         public string TimeSlot { get; set; } = string.Empty;
         public string ServiceType { get; set; } = string.Empty;

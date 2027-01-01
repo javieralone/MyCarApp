@@ -14,7 +14,7 @@ namespace MyCarApp.Commands.Tests.Workshops;
 public class WorkshopIntakeCommandHandlerShould
 {
     [Fact]
-    public async Task AddRegisteredVehicleToWorkshopAsEntered()
+    public async Task AddRegisteredVehicleToWorkshopAsCheckedIn()
     {
         Guid ownerId = Guid.NewGuid();
         Workshop workshop = Workshop.Create("Garage", "Street 1", "123", "garage@example.com", 0, 0, ownerId);
@@ -34,13 +34,35 @@ public class WorkshopIntakeCommandHandlerShould
 
         Assert.NotNull(result);
         Assert.True(result.Created);
-        Assert.Equal("Entered", result.Vehicle.Status);
+        Assert.Equal(VehicleStatus.CheckedIn, result.Vehicle.Status);
         Assert.Equal(vehicle.Id, result.Vehicle.Id);
         await vehicles.Received(1).GetByLicensePlateAsync("ABC123", Arg.Any<CancellationToken>());
         await entries.Received(1).AddAsync(
             Arg.Is<WorkshopVehicleEntry>(entry =>
-                entry.WorkshopId == workshop.Id && entry.VehicleId == vehicle.Id && entry.Status == "Entered"),
+                entry.WorkshopId == workshop.Id
+                && entry.VehicleId == vehicle.Id
+                && entry.Status == VehicleStatus.CheckedIn),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void AllowWorkshopVehicleStatusToAdvanceSequentially()
+    {
+        WorkshopVehicleEntry entry = WorkshopVehicleEntry.Create(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.True(entry.TryTransitionTo(VehicleStatus.InRepair));
+        Assert.True(entry.TryTransitionTo(VehicleStatus.ReadyForPickup));
+        Assert.True(entry.TryTransitionTo(VehicleStatus.PickedUp));
+        Assert.Equal(VehicleStatus.PickedUp, entry.Status);
+    }
+
+    [Fact]
+    public void RejectWorkshopVehicleStatusThatSkipsAStage()
+    {
+        WorkshopVehicleEntry entry = WorkshopVehicleEntry.Create(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.False(entry.TryTransitionTo(VehicleStatus.ReadyForPickup));
+        Assert.Equal(VehicleStatus.CheckedIn, entry.Status);
     }
 
     [Fact]
