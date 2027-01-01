@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
@@ -16,6 +16,7 @@ import { RouteProp } from '@react-navigation/native';
 import { MainStackNavigationProp, MainStackParamList } from '../../types/navigation';
 import {
   WorkshopPartQuality,
+  WorkshopPartOfferSummary,
   WorkshopPartRequestCategory,
   WorkshopPartRequestDetails,
   WorkshopVehicle,
@@ -48,6 +49,29 @@ const categoryLabels: Record<WorkshopPartRequestCategory, string> = {
   TimingSystem: 'Timing system',
 };
 
+interface PartsShopOfferGroup {
+  partsShopId: string;
+  partsShopName: string;
+  offers: WorkshopPartOfferSummary[];
+}
+
+const groupOffersByShop = (offers: WorkshopPartOfferSummary[]): PartsShopOfferGroup[] => {
+  const groups = new Map<string, PartsShopOfferGroup>();
+  offers.forEach(offer => {
+    const group = groups.get(offer.partsShopId);
+    if (group) {
+      group.offers.push(offer);
+    } else {
+      groups.set(offer.partsShopId, {
+        partsShopId: offer.partsShopId,
+        partsShopName: offer.partsShopName,
+        offers: [offer],
+      });
+    }
+  });
+  return [...groups.values()];
+};
+
 const PartRequestDetailScreen: React.FC<PartRequestDetailScreenProps> = ({ navigation, route }) => {
   const { vehicle, partRequestId } = route.params;
   const [request, setRequest] = useState<WorkshopPartRequestDetails | null>(null);
@@ -72,6 +96,11 @@ const PartRequestDetailScreen: React.FC<PartRequestDetailScreenProps> = ({ navig
   useFocusEffect(useCallback(() => {
     void loadRequest();
   }, [loadRequest]));
+
+  const shopOffers = useMemo(
+    () => groupOffersByShop(request?.offers ?? []),
+    [request?.offers],
+  );
 
   return (
     <SafeAreaView style={screenStyles.container}>
@@ -121,10 +150,10 @@ const PartRequestDetailScreen: React.FC<PartRequestDetailScreenProps> = ({ navig
             <View style={styles.offersHeading}>
               <View>
                 <Text style={styles.sectionTitle}>Parts shop offers</Text>
-                <Text style={styles.sectionSubtitle}>Lowest listed price per shop and quality.</Text>
+                <Text style={styles.sectionSubtitle}>Offers grouped by parts shop.</Text>
               </View>
               <View style={styles.offerCount}>
-                <Text style={styles.offerCountText}>{request.offers.length}</Text>
+                <Text style={styles.offerCountText}>{shopOffers.length}</Text>
               </View>
             </View>
 
@@ -136,28 +165,37 @@ const PartRequestDetailScreen: React.FC<PartRequestDetailScreenProps> = ({ navig
               </View>
             ) : (
               <View style={styles.offerList}>
-                {request.offers.map((offer, index) => (
+                {shopOffers.map(shop => (
                   <TouchableOpacity
-                    key={`${offer.partsShopId}-${offer.quality}-${index}`}
+                    key={shop.partsShopId}
                     accessibilityRole="button"
                     activeOpacity={0.75}
-                    style={styles.offerCard}
+                    style={styles.shopOfferCard}
                     onPress={() => navigation.navigate('PartsShopDetail', {
                       vehicle,
                       partRequestId,
-                      partsShopId: offer.partsShopId,
+                      partsShopId: shop.partsShopId,
                     })}
                   >
-                    <View style={styles.shopIcon}>
-                      <MaterialCommunityIcons name="storefront-outline" size={21} color={workshopColors.teal} />
+                    <View style={styles.shopOfferHeader}>
+                      <View style={styles.shopIcon}>
+                        <MaterialCommunityIcons name="storefront-outline" size={21} color={workshopColors.teal} />
+                      </View>
+                      <Text style={styles.shopName} numberOfLines={1}>{shop.partsShopName}</Text>
+                      <MaterialCommunityIcons name="chevron-right" size={20} color={workshopColors.muted} />
                     </View>
-                    <View style={styles.offerInfo}>
-                      <Text style={styles.shopName} numberOfLines={1}>{offer.partsShopName}</Text>
-                      <Text style={styles.qualityText}>{qualityLabels[offer.quality]}</Text>
-                      {offer.brand ? <Text style={styles.brandText}>{offer.brand}</Text> : null}
-                    </View>
-                    <Text style={styles.priceText}>{formatCurrency(offer.price)}</Text>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color={workshopColors.muted} />
+                    {shop.offers.map((offer, index) => (
+                      <View
+                        key={`${offer.quality}-${index}`}
+                        style={[styles.offerItemRow, index === 0 && styles.firstOfferItemRow]}
+                      >
+                        <View style={styles.offerInfo}>
+                          <Text style={styles.qualityText}>{qualityLabels[offer.quality]}</Text>
+                          {offer.brand ? <Text style={styles.brandText}>{offer.brand}</Text> : null}
+                        </View>
+                        <Text style={styles.priceText}>{formatCurrency(offer.price)}</Text>
+                      </View>
+                    ))}
                   </TouchableOpacity>
                 ))}
               </View>
@@ -201,10 +239,13 @@ const styles = StyleSheet.create({
   offerCount: { minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 10, backgroundColor: '#E8F1EE', alignItems: 'center', justifyContent: 'center' },
   offerCountText: { color: workshopColors.teal, fontSize: 12, fontWeight: '800' },
   offerList: { gap: 9, paddingBottom: 16 },
-  offerCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: workshopColors.surface, borderRadius: 15, borderWidth: 1, borderColor: workshopColors.border, padding: 12 },
+  shopOfferCard: { backgroundColor: workshopColors.surface, borderRadius: 15, borderWidth: 1, borderColor: workshopColors.border, padding: 12 },
+  shopOfferHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   shopIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E8F1EE', alignItems: 'center', justifyContent: 'center' },
+  shopName: { color: workshopColors.ink, flex: 1, fontSize: 13, fontWeight: '800' },
+  offerItemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: workshopColors.border, marginTop: 10, paddingTop: 9, paddingLeft: 50 },
+  firstOfferItemRow: { marginTop: 12 },
   offerInfo: { flex: 1, minWidth: 0 },
-  shopName: { color: workshopColors.ink, fontSize: 13, fontWeight: '800' },
   qualityText: { color: workshopColors.muted, fontSize: 11, marginTop: 4 },
   brandText: { color: workshopColors.tealDark, fontSize: 10, fontWeight: '700', marginTop: 2 },
   priceText: { color: workshopColors.tealDark, fontSize: 13, fontWeight: '800' },
