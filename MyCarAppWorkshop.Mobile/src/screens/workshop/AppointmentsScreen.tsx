@@ -46,6 +46,7 @@ const createInitialDays = (): WorkshopScheduleDay[] =>
   }));
 
 const AppointmentsScreen: React.FC = () => {
+  const [activeSection, setActiveSection] = useState<'reservations' | 'availability'>('reservations');
   const [appointments, setAppointments] = useState<WorkshopAppointment[]>([]);
   const [days, setDays] = useState<WorkshopScheduleDay[]>(createInitialDays);
   const [slotOptions, setSlotOptions] = useState<string[]>([]);
@@ -162,10 +163,37 @@ const AppointmentsScreen: React.FC = () => {
           <Text style={styles.eyebrow}>WORKSHOP CALENDAR</Text>
           <Text style={screenStyles.pageTitle}>Appointments</Text>
           <Text style={screenStyles.pageSubtitle}>
-            Set your weekly hours and manage upcoming reservations.
+            Review reservations or manage your weekly availability.
           </Text>
         </View>
 
+        <View style={styles.sectionToggle}>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeSection === 'reservations' }}
+            style={[styles.sectionToggleButton, activeSection === 'reservations' && styles.sectionToggleButtonSelected]}
+            onPress={() => setActiveSection('reservations')}
+          >
+            <Text style={[styles.sectionToggleText, activeSection === 'reservations' && styles.sectionToggleTextSelected]}>
+              Reservations
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeSection === 'availability' }}
+            style={[styles.sectionToggleButton, activeSection === 'availability' && styles.sectionToggleButtonSelected]}
+            onPress={() => setActiveSection('availability')}
+          >
+            <Text style={[styles.sectionToggleText, activeSection === 'availability' && styles.sectionToggleTextSelected]}>
+              Availability
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {success ? <Text style={styles.successText}>{success}</Text> : null}
+
+        {activeSection === 'availability' && (
         <View style={styles.card}>
           <View style={styles.cardHeading}>
             <View style={styles.headingIcon}>
@@ -272,8 +300,6 @@ const AppointmentsScreen: React.FC = () => {
             <MaterialCommunityIcons name="earth" size={16} color={workshopColors.muted} />
             <Text style={styles.timeZoneText}>Times use this device's time zone: {timeZoneId}</Text>
           </View>
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-          {success ? <Text style={styles.successText}>{success}</Text> : null}
           <TouchableOpacity
             style={[styles.primaryButton, isSaving && styles.disabledButton]}
             onPress={() => void saveSchedule()}
@@ -286,7 +312,10 @@ const AppointmentsScreen: React.FC = () => {
             )}
           </TouchableOpacity>
         </View>
+        )}
 
+        {activeSection === 'reservations' && (
+        <>
         <View style={styles.appointmentsHeading}>
           <View>
             <Text style={styles.sectionTitle}>Upcoming reservations</Text>
@@ -313,6 +342,8 @@ const AppointmentsScreen: React.FC = () => {
               <AppointmentCard key={appointment.id} appointment={appointment} />
             ))}
           </View>
+        )}
+        </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -383,6 +414,17 @@ const isSlotWithinHours = (slot: string, openingTime: string, closingTime: strin
 const styles = StyleSheet.create({
   heading: { marginTop: 12, marginBottom: 20 },
   eyebrow: { color: workshopColors.teal, fontSize: 10, fontWeight: '800', letterSpacing: 1.4, marginBottom: 8 },
+  sectionToggle: {
+    flexDirection: 'row', backgroundColor: '#E8EFEC', borderRadius: 13, padding: 4, marginBottom: 16,
+  },
+  sectionToggleButton: {
+    flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10,
+  },
+  sectionToggleButtonSelected: {
+    backgroundColor: workshopColors.surface,
+  },
+  sectionToggleText: { color: workshopColors.muted, fontSize: 13, fontWeight: '700' },
+  sectionToggleTextSelected: { color: workshopColors.teal },
   card: { backgroundColor: workshopColors.surface, borderRadius: 20, borderWidth: 1, borderColor: workshopColors.border, padding: 17 },
   cardHeading: { flexDirection: 'row', alignItems: 'center', marginBottom: 17 },
   headingIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#E8F1EE', alignItems: 'center', justifyContent: 'center' },

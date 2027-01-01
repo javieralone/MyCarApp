@@ -98,7 +98,11 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const appointmentsToday = appointments.filter(appointment => appointment.appointmentDate === today).length;
+  const upcomingAppointments = appointments.filter(appointment =>
+    `${appointment.appointmentDate} ${appointment.timeSlot}` > `${today} ${currentTime}`,
+  ).length;
 
   return (
     <SafeAreaView style={screenStyles.container}>
@@ -173,6 +177,19 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
             <Text style={styles.metricValue}>{appointmentsToday}</Text>
             <Text style={styles.metricLabel}>Appointments today</Text>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`${upcomingAppointments} upcoming appointments`}
+            activeOpacity={0.75}
+            style={styles.metricCard}
+            onPress={() => navigation.navigate('Appointments')}
+          >
+            <View style={[styles.metricIcon, { backgroundColor: '#E8F1EE' }]}>
+              <MaterialCommunityIcons name="calendar-clock-outline" size={19} color={workshopColors.teal} />
+            </View>
+            <Text style={styles.metricValue}>{upcomingAppointments}</Text>
+            <Text style={styles.metricLabel}>Upcoming appointments</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.sectionHeader}>
