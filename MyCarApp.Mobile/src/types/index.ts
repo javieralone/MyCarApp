@@ -69,6 +69,7 @@ export interface Car {
   pendingTransferId?: string;
   vehicleType?: string;
   activeRepair?: {
+    workshopId: string;
     workshopName: string;
     workshopAddress: string;
     workshopPhone: string;

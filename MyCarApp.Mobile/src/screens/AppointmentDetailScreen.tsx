@@ -17,7 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import CarService from '../services/CarService';
 import WorkshopService from '../services/WorkshopService';
 import { MainStackNavigationProp, MainStackParamList } from '../types/navigation';
-import { WorkshopAppointmentDetail } from '../types';
+import { VehicleAppointment, WorkshopAppointmentDetail } from '../types';
 
 interface AppointmentDetailScreenProps {
   navigation: MainStackNavigationProp;
@@ -25,7 +25,20 @@ interface AppointmentDetailScreenProps {
 }
 
 const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navigation, route }) => {
-  const { appointment, vehicleId } = route.params;
+  const workshopContext = 'appointment' in route.params
+    ? {
+        appointment: route.params.appointment,
+        vehicleId: route.params.vehicleId,
+        activeRepair: undefined,
+        workshopId: route.params.appointment.workshopId,
+      }
+    : {
+        appointment: undefined,
+        vehicleId: undefined,
+        activeRepair: route.params.activeRepair,
+        workshopId: route.params.activeRepair.workshopId,
+      };
+  const { appointment, vehicleId, activeRepair, workshopId } = workshopContext;
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const darkMode = user?.darkMode ?? false;
@@ -41,7 +54,7 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
       setIsLoadingWorkshop(true);
       setWorkshopLoadError(null);
       try {
-        const detail = await WorkshopService.getWorkshopAppointmentDetail(appointment.workshopId);
+        const detail = await WorkshopService.getWorkshopAppointmentDetail(workshopId);
         if (isMounted) setWorkshopDetail(detail);
       } catch (error) {
         const message = typeof error === 'object' && error !== null
@@ -57,7 +70,7 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
     return () => {
       isMounted = false;
     };
-  }, [appointment.workshopId, t]);
+  }, [workshopId, t]);
 
   const formatDate = (date: string): string =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
@@ -77,7 +90,7 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
   };
 
   const handleGetDirections = (): void => {
-    const address = workshopDetail?.address || appointment.workshopAddress;
+    const address = workshopDetail?.address || appointment?.workshopAddress || activeRepair?.workshopAddress;
     if (address) {
       void openContactLink(
         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
@@ -86,14 +99,17 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
   };
 
   const handleCallWorkshop = (): void => {
-    const phone = workshopDetail?.phone || appointment.workshopPhone;
+    const phone = workshopDetail?.phone || appointment?.workshopPhone || activeRepair?.workshopPhone;
     if (phone) void openContactLink(`tel:${phone.replace(/\s/g, '')}`);
   };
 
-  const cancelAppointment = async (): Promise<void> => {
+  const cancelAppointment = async (
+    appointmentToCancel: VehicleAppointment,
+    vehicleIdToCancel: string,
+  ): Promise<void> => {
     setIsCancelling(true);
     try {
-      await CarService.cancelAppointment(vehicleId, appointment.id);
+      await CarService.cancelAppointment(vehicleIdToCancel, appointmentToCancel.id);
       navigation.popToTop();
     } catch (error) {
       const message = typeof error === 'object' && error !== null
@@ -105,7 +121,10 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
     }
   };
 
-  const confirmCancelAppointment = (): void => {
+  const confirmCancelAppointment = (
+    appointmentToCancel: VehicleAppointment,
+    vehicleIdToCancel: string,
+  ): void => {
     Alert.alert(
       t('appointmentDetail.cancelTitle'),
       t('appointmentDetail.cancelConfirmation'),
@@ -114,7 +133,7 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
         {
           text: t('appointmentDetail.cancelAction'),
           style: 'destructive',
-          onPress: () => void cancelAppointment(),
+          onPress: () => void cancelAppointment(appointmentToCancel, vehicleIdToCancel),
         },
       ],
     );
@@ -161,9 +180,9 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
       ]
     : [];
 
-  const workshopName = workshopDetail?.name || appointment.workshopName;
-  const workshopAddress = workshopDetail?.address || appointment.workshopAddress;
-  const workshopPhone = workshopDetail?.phone || appointment.workshopPhone;
+  const workshopName = workshopDetail?.name || appointment?.workshopName || activeRepair?.workshopName || '';
+  const workshopAddress = workshopDetail?.address || appointment?.workshopAddress || activeRepair?.workshopAddress || '';
+  const workshopPhone = workshopDetail?.phone || appointment?.workshopPhone || activeRepair?.workshopPhone || '';
 
   return (
     <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
@@ -274,61 +293,63 @@ const AppointmentDetailScreen: React.FC<AppointmentDetailScreenProps> = ({ navig
           )}
         </View>
 
-        <View style={[styles.section, darkMode && styles.darkCard]}>
-          <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
-            {t('appointmentDetail.bookedAppointment')}
-          </Text>
-          <DetailRow
-            icon="🔧"
-            label={t('appointmentDetail.service')}
-            value={t(`findWorkshop.serviceTypes.${appointment.serviceType}`, {
-              defaultValue: appointment.serviceType,
-            })}
-            darkMode={darkMode}
-          />
-          <DetailRow
-            icon="📅"
-            label={t('appointmentDetail.dateAndTime')}
-            value={`${formatDate(appointment.appointmentDate)} · ${appointment.timeSlot}`}
-            darkMode={darkMode}
-          />
-          <DetailRow
-            icon="📌"
-            label={t('appointmentDetail.status')}
-            value={t(`carDetail.appointmentStatuses.${appointment.status}`, {
-              defaultValue: appointment.status,
-            })}
-            darkMode={darkMode}
-          />
-          {appointment.estimatedCompletionDate ? (
+        {appointment ? (
+          <View style={[styles.section, darkMode && styles.darkCard]}>
+            <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
+              {t('appointmentDetail.bookedAppointment')}
+            </Text>
             <DetailRow
-              icon="⏱️"
-              label={t('appointmentDetail.estimatedCompletion')}
-              value={formatDate(appointment.estimatedCompletionDate)}
+              icon="🔧"
+              label={t('appointmentDetail.service')}
+              value={t(`findWorkshop.serviceTypes.${appointment.serviceType}`, {
+                defaultValue: appointment.serviceType,
+              })}
               darkMode={darkMode}
             />
-          ) : null}
-          {appointment.notes ? (
             <DetailRow
-              icon="📝"
-              label={t('appointmentDetail.notes')}
-              value={appointment.notes}
+              icon="📅"
+              label={t('appointmentDetail.dateAndTime')}
+              value={`${formatDate(appointment.appointmentDate)} · ${appointment.timeSlot}`}
               darkMode={darkMode}
             />
-          ) : null}
-          {appointment.status === 'Scheduled' ? (
-            <TouchableOpacity
-              style={[styles.cancelButton, isCancelling && styles.disabledButton]}
-              onPress={confirmCancelAppointment}
-              disabled={isCancelling}
-              accessibilityRole="button"
-            >
-              <Text style={styles.cancelButtonText}>
-                {isCancelling ? t('appointmentDetail.cancelling') : t('appointmentDetail.cancelAction')}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+            <DetailRow
+              icon="📌"
+              label={t('appointmentDetail.status')}
+              value={t(`carDetail.appointmentStatuses.${appointment.status}`, {
+                defaultValue: appointment.status,
+              })}
+              darkMode={darkMode}
+            />
+            {appointment.estimatedCompletionDate ? (
+              <DetailRow
+                icon="⏱️"
+                label={t('appointmentDetail.estimatedCompletion')}
+                value={formatDate(appointment.estimatedCompletionDate)}
+                darkMode={darkMode}
+              />
+            ) : null}
+            {appointment.notes ? (
+              <DetailRow
+                icon="📝"
+                label={t('appointmentDetail.notes')}
+                value={appointment.notes}
+                darkMode={darkMode}
+              />
+            ) : null}
+            {appointment.status === 'Scheduled' ? (
+              <TouchableOpacity
+                style={[styles.cancelButton, isCancelling && styles.disabledButton]}
+                onPress={() => confirmCancelAppointment(appointment, vehicleId)}
+                disabled={isCancelling}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelButtonText}>
+                  {isCancelling ? t('appointmentDetail.cancelling') : t('appointmentDetail.cancelAction')}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

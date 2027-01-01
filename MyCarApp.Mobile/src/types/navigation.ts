@@ -20,7 +20,9 @@ export type MainStackParamList = {
   EditInfo: { car: Car };
   AdditionalInfo: { car: Car };
   RepairDetail: { repair: RepairHistory; vehicleId: string };
-  AppointmentDetail: { appointment: VehicleAppointment; vehicleId: string };
+  AppointmentDetail:
+    | { appointment: VehicleAppointment; vehicleId: string }
+    | { activeRepair: NonNullable<Car['activeRepair']> };
   FindWorkshop: undefined;
   WorkshopResults: { formData: FindWorkshopFormData; location: { latitude: number; longitude: number } };
   WorkshopDetail: {

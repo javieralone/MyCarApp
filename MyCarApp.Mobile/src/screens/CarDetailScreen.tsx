@@ -337,6 +337,11 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
     return new Date(dateString).toLocaleDateString(locale);
   };
 
+  const activeRepair = car.activeRepair;
+  const activeRepairAppointment = appointments.find(
+    appointment => appointment.workshopId === activeRepair?.workshopId,
+  );
+
   return (
     <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
       <HeaderBar
@@ -424,48 +429,91 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
           <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
             {t('carDetail.repairStatus')}
           </Text>
-          {appointments.length === 0 ? (
+          {appointments.length === 0 && !car.activeRepair ? (
             <Text style={[styles.infoValue, darkMode && styles.darkPrimaryText]}>
               {t('carDetail.noAppointments')}
             </Text>
-          ) : appointments.map(appointment => (
-            <TouchableOpacity
-              key={appointment.id}
-              style={[styles.repairItem, darkMode && styles.darkRepairItem]}
-              onPress={() => navigation.navigate('AppointmentDetail', {
-                appointment,
-                vehicleId: car.guid,
+          ) : (
+            <>
+              {appointments.map(appointment => {
+                const status = appointment.workshopId === activeRepair?.workshopId
+                  ? activeRepair.status
+                  : appointment.status;
+                const appointmentWithCurrentStatus = { ...appointment, status };
+                return (
+                  <TouchableOpacity
+                    key={appointment.id}
+                    style={[styles.repairItem, darkMode && styles.darkRepairItem]}
+                    onPress={() => navigation.navigate('AppointmentDetail', {
+                      appointment: appointmentWithCurrentStatus,
+                      vehicleId: car.guid,
+                    })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${appointment.workshopName}, ${t(
+                      `carDetail.appointmentStatuses.${status}`,
+                      { defaultValue: status },
+                    )}`}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.appointmentHeader}>
+                      <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
+                        {appointment.workshopName}
+                      </Text>
+                      <Text style={[styles.appointmentChevron, darkMode && styles.darkSecondaryText]}>›</Text>
+                    </View>
+                    <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
+                      {t(`findWorkshop.serviceTypes.${appointment.serviceType}`, {
+                        defaultValue: appointment.serviceType,
+                      })}
+                      {' · '}
+                      {t(`carDetail.appointmentStatuses.${status}`, { defaultValue: status })}
+                    </Text>
+                    <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                      {formatDate(appointment.appointmentDate)} {t('carDetail.at')} {appointment.timeSlot}
+                    </Text>
+                    {appointment.estimatedCompletionDate ? (
+                      <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                        {t('carDetail.estimatedCompletion')}: {formatDate(appointment.estimatedCompletionDate)}
+                      </Text>
+                    ) : null}
+                  </TouchableOpacity>
+                );
               })}
-              accessibilityRole="button"
-              accessibilityLabel={`${appointment.workshopName}, ${t(
-                `carDetail.appointmentStatuses.${appointment.status}`,
-                { defaultValue: appointment.status },
-              )}`}
-              activeOpacity={0.7}
-            >
-              <View style={styles.appointmentHeader}>
-                <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
-                  {appointment.workshopName}
-                </Text>
-                <Text style={[styles.appointmentChevron, darkMode && styles.darkSecondaryText]}>›</Text>
-              </View>
-              <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
-                {t(`findWorkshop.serviceTypes.${appointment.serviceType}`, {
-                  defaultValue: appointment.serviceType,
-                })}
-                {' · '}
-                {t(`carDetail.appointmentStatuses.${appointment.status}`, { defaultValue: appointment.status })}
-              </Text>
-              <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
-                {formatDate(appointment.appointmentDate)} {t('carDetail.at')} {appointment.timeSlot}
-              </Text>
-              {appointment.estimatedCompletionDate ? (
-                <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
-                  {t('carDetail.estimatedCompletion')}: {formatDate(appointment.estimatedCompletionDate)}
-                </Text>
+              {activeRepair && !activeRepairAppointment ? (
+                <TouchableOpacity
+                  style={[styles.repairItem, darkMode && styles.darkRepairItem]}
+                  onPress={() => navigation.navigate('AppointmentDetail', { activeRepair })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${activeRepair.workshopName}, ${t(
+                    `carDetail.appointmentStatuses.${activeRepair.status}`,
+                    { defaultValue: activeRepair.status },
+                  )}`}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
+                    {activeRepair.workshopName}
+                  </Text>
+                  <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
+                    {t('appointmentDetail.status')}: {t(
+                      `carDetail.appointmentStatuses.${activeRepair.status}`,
+                      { defaultValue: activeRepair.status },
+                    )}
+                  </Text>
+                  <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                    {t('repairDetail.address')}: {activeRepair.workshopAddress}
+                  </Text>
+                  <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                    {t('repairDetail.phone')}: {activeRepair.workshopPhone}
+                  </Text>
+                  {activeRepair.estimatedCompletionDate ? (
+                    <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
+                      {t('carDetail.estimatedCompletion')}: {formatDate(activeRepair.estimatedCompletionDate)}
+                    </Text>
+                  ) : null}
+                </TouchableOpacity>
               ) : null}
-            </TouchableOpacity>
-          ))}
+            </>
+          )}
         </View>
 
         {/* Repair History Section */}

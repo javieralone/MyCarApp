@@ -17,6 +17,7 @@ interface VehicleResponse {
   nextAppointment?: string | null;
   pendingTransferId?: string | null;
   activeRepair?: {
+    workshopId: string;
     workshopName: string;
     workshopAddress: string;
     workshopPhone: string;
