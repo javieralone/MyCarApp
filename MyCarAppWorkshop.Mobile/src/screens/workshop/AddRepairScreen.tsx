@@ -30,6 +30,7 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
   const { vehicle, repair } = route.params;
   const [title, setTitle] = useState(repair?.title ?? '');
   const [description, setDescription] = useState(repair?.description ?? '');
+  const [mileage, setMileage] = useState(repair ? String(repair.mileage) : '');
   const [cost, setCost] = useState(repair ? String(repair.cost) : '');
   const [repairDate, setRepairDate] = useState(repair?.repairDate.slice(0, 10) ?? localDateString());
   const [notes, setNotes] = useState(repair?.notes ?? '');
@@ -81,6 +82,11 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
       setError('Enter the repair title and description.');
       return;
     }
+    const parsedMileage = Number(mileage.trim());
+    if (!mileage.trim() || !Number.isInteger(parsedMileage) || parsedMileage < 0) {
+      setError('Enter a valid vehicle mileage of zero or more.');
+      return;
+    }
     if (!Number.isFinite(parsedCost) || parsedCost < 0) {
       setError('Enter a valid cost of zero or more.');
       return;
@@ -103,6 +109,7 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
         description: description.trim(),
         repairDate: `${repairDate}T12:00:00`,
         cost: parsedCost,
+        mileage: parsedMileage,
         notes: notes.trim() || undefined,
         invoiceImageUri,
       };
@@ -147,6 +154,13 @@ const AddRepairScreen: React.FC<AddRepairScreenProps> = ({ navigation, route }) 
               onChangeText={setDescription}
               placeholder="Describe the work performed"
               multiline
+            />
+            <Field
+              label="Mileage (km)"
+              value={mileage}
+              onChangeText={setMileage}
+              placeholder="Enter mileage when repair was performed"
+              keyboardType="number-pad"
             />
             <View style={styles.row}>
               <View style={styles.halfField}>
@@ -224,7 +238,7 @@ interface FieldProps {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
-  keyboardType?: 'default' | 'decimal-pad' | 'numbers-and-punctuation';
+  keyboardType?: 'default' | 'decimal-pad' | 'numbers-and-punctuation' | 'number-pad';
   multiline?: boolean;
   optional?: boolean;
 }

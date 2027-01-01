@@ -4,13 +4,13 @@ using MyCarApp.Infrastructure.Data.DapperConfiguration;
 namespace MyCarApp.Queries.Workshops.Vehicles;
 
 public class ListWorkshopVehicleHistoryQueryHandler
-    : IRequestHandler<ListWorkshopVehicleHistoryQuery, IEnumerable<WorkshopRepairResponse>?>
+    : IRequestHandler<ListWorkshopVehicleHistoryQuery, IEnumerable<WorkshopVehicleHistoryResponse>?>
 {
     private readonly IApplicationDapperConnection _db;
 
     public ListWorkshopVehicleHistoryQueryHandler(IApplicationDapperConnection db) => _db = db;
 
-    public async Task<IEnumerable<WorkshopRepairResponse>?> Handle(
+    public async Task<IEnumerable<WorkshopVehicleHistoryResponse>?> Handle(
         ListWorkshopVehicleHistoryQuery request,
         CancellationToken cancellationToken)
     {
@@ -34,9 +34,7 @@ public class ListWorkshopVehicleHistoryQueryHandler
                    r.Title,
                    r.RepairDate,
                    r.Description,
-                   r.Cost,
-                   r.Notes,
-                   r.InvoiceImageUrl
+                   r.Mileage
             FROM Repairs r
             INNER JOIN WorkshopVehicleEntries e ON e.VehicleId = r.VehicleId
             INNER JOIN Workshops w ON w.Id = e.WorkshopId
@@ -48,7 +46,7 @@ public class ListWorkshopVehicleHistoryQueryHandler
               AND r.IsDraft = 0
             ORDER BY r.RepairDate DESC";
 
-        return await _db.QueryAsync<WorkshopRepairResponse>(
+        return await _db.QueryAsync<WorkshopVehicleHistoryResponse>(
             sql,
             new { UserId = request.UserId.ToString(), request.VehicleId },
             cancellationToken);

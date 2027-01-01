@@ -5,6 +5,7 @@ public record WorkshopRepairResponse(
     string Title,
     DateTime RepairDate,
     string Description,
+    int Mileage,
     double Cost,
     string? Notes,
     string? InvoiceImageUrl);

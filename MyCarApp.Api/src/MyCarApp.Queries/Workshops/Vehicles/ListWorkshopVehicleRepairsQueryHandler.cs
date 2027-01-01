@@ -39,6 +39,7 @@ public class ListWorkshopVehicleRepairsQueryHandler
             repair.Title,
             repair.RepairDate,
             repair.Description,
+            repair.Mileage.GetValueOrDefault(),
             repair.Cost,
             repair.Notes,
             repair.InvoiceImageUrl));

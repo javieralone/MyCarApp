@@ -10,6 +10,7 @@ public class Repair : EntityBase
     public string Title { get; set; } = string.Empty;
     public DateTime RepairDate { get; set; }
     public string Description { get; set; } = string.Empty;
+    public int? Mileage { get; set; }
     public double Cost { get; set; }
     public string? Notes { get; set; }
     public string? InvoiceImageUrl { get; set; }
@@ -39,14 +40,22 @@ public class Repair : EntityBase
         string title,
         DateTime repairDate,
         string description,
+        int mileage,
         double cost,
         string? notes)
     {
         Title = title;
         RepairDate = repairDate;
         Description = description;
+        Mileage = mileage;
         Cost = cost;
         Notes = notes;
+        LastModificationTime = DateTime.UtcNow;
+    }
+
+    public void DeleteDraft()
+    {
+        IsDeleted = true;
         LastModificationTime = DateTime.UtcNow;
     }
 }

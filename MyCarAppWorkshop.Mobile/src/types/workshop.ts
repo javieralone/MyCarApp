@@ -139,15 +139,25 @@ export interface WorkshopRepair {
   title: string;
   repairDate: string;
   description: string;
+  mileage: number;
   cost: number;
   notes?: string | null;
   invoiceImageUrl?: string | null;
+}
+
+export interface WorkshopVehicleRepairHistory {
+  id: string;
+  title: string;
+  repairDate: string;
+  description: string;
+  mileage: number | null;
 }
 
 export interface WorkshopRepairInput {
   title: string;
   repairDate: string;
   description: string;
+  mileage: number;
   cost: number;
   notes?: string;
   invoiceImageUri?: string;

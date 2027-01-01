@@ -46,6 +46,7 @@ public class UpdateWorkshopRepairCommandHandler
             request.Title.Trim(),
             request.RepairDate,
             request.Description.Trim(),
+            request.Mileage,
             request.Cost,
             string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim());
 
@@ -80,6 +81,7 @@ public class UpdateWorkshopRepairCommandHandler
             repair.Title,
             repair.RepairDate,
             repair.Description,
+            repair.Mileage.GetValueOrDefault(),
             repair.Cost,
             repair.Notes,
             repair.InvoiceImageUrl);

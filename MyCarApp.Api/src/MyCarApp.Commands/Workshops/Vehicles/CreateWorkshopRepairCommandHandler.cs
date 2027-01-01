@@ -45,6 +45,7 @@ public class CreateWorkshopRepairCommandHandler
             request.Description.Trim(),
             request.Cost,
             string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim());
+        repair.Mileage = request.Mileage;
         repair.IsDraft = true;
         string? storedFileName = null;
         if (request.InvoiceImage is not null && request.InvoiceImageContentType is not null)
@@ -77,6 +78,7 @@ public class CreateWorkshopRepairCommandHandler
             repair.Title,
             repair.RepairDate,
             repair.Description,
+            repair.Mileage.GetValueOrDefault(),
             repair.Cost,
             repair.Notes,
             repair.InvoiceImageUrl);

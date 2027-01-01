@@ -23,6 +23,7 @@ import {
   WorkshopRepair,
   WorkshopVehicleDetails,
   WorkshopVehicleDetailsInput,
+  WorkshopVehicleRepairHistory,
   WorkshopVehicleStatus,
 } from '../../types/workshop';
 import WorkshopIntakeService from '../../services/WorkshopIntakeService';
@@ -84,7 +85,7 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
   const { vehicle } = route.params;
   const [details, setDetails] = useState<WorkshopVehicleDetails | null>(null);
   const [actualRepairs, setActualRepairs] = useState<WorkshopRepair[]>([]);
-  const [repairHistory, setRepairHistory] = useState<WorkshopRepair[]>([]);
+  const [repairHistory, setRepairHistory] = useState<WorkshopVehicleRepairHistory[]>([]);
   const [detailsDraft, setDetailsDraft] = useState<VehicleDetailsDraft>(emptyDetailsDraft);
   const [status, setStatus] = useState(vehicle.status);
   const [activeTab, setActiveTab] = useState<VehicleTab>('details');
@@ -95,6 +96,7 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [deletingRepairId, setDeletingRepairId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [partName, setPartName] = useState('');
   const [partDescription, setPartDescription] = useState('');
@@ -258,6 +260,34 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Return vehicle', style: 'destructive', onPress: () => void closeWithoutService() },
+      ],
+    );
+  };
+
+  const deleteCurrentRepair = async (repair: WorkshopRepair): Promise<void> => {
+    setDeletingRepairId(repair.id);
+    setError(null);
+    try {
+      await WorkshopIntakeService.deleteRepair(vehicle.id, repair.id);
+      setActualRepairs(current => current.filter(item => item.id !== repair.id));
+    } catch (deleteError) {
+      setError(getErrorMessage(deleteError, 'Could not delete the current repair.'));
+    } finally {
+      setDeletingRepairId(null);
+    }
+  };
+
+  const confirmDeleteRepair = (repair: WorkshopRepair): void => {
+    Alert.alert(
+      'Delete current repair?',
+      `"${repair.title}" will be removed and will not be added to this vehicle's repair history.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => void deleteCurrentRepair(repair),
+        },
       ],
     );
   };
@@ -570,6 +600,8 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
                       key={repair.id}
                       repair={repair}
                       onEdit={() => navigation.navigate('AddRepair', { vehicle, repair })}
+                      onDelete={() => confirmDeleteRepair(repair)}
+                      isDeleting={deletingRepairId === repair.id}
                     />
                   ))}
                 </View>
@@ -599,7 +631,7 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
               ) : (
                 <View style={styles.repairList}>
                   {repairHistory.map(repair => (
-                    <RepairCard key={repair.id} repair={repair} />
+                    <HistoryRepairCard key={repair.id} repair={repair} />
                   ))}
                 </View>
               ) : null}
@@ -694,7 +726,12 @@ const DetailsField: React.FC<{
   </View>
 );
 
-const RepairCard: React.FC<{ repair: WorkshopRepair; onEdit?: () => void }> = ({ repair, onEdit }) => (
+const RepairCard: React.FC<{
+  repair: WorkshopRepair;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  isDeleting?: boolean;
+}> = ({ repair, onEdit, onDelete, isDeleting = false }) => (
   <View style={styles.repairCard}>
     <View style={styles.repairHeader}>
       <View style={styles.repairIcon}>
@@ -714,8 +751,23 @@ const RepairCard: React.FC<{ repair: WorkshopRepair; onEdit?: () => void }> = ({
           <MaterialCommunityIcons name="pencil-outline" size={17} color={workshopColors.teal} />
         </TouchableOpacity>
       ) : null}
+      {onDelete ? (
+        <TouchableOpacity
+          accessibilityLabel={`Delete ${repair.title}`}
+          style={[styles.deleteRepairButton, isDeleting && styles.disabledButton]}
+          onPress={onDelete}
+          disabled={isDeleting}
+        >
+          {isDeleting ? (
+            <ActivityIndicator size="small" color={workshopColors.red} />
+          ) : (
+            <MaterialCommunityIcons name="trash-can-outline" size={17} color={workshopColors.red} />
+          )}
+        </TouchableOpacity>
+      ) : null}
     </View>
     <Text style={styles.repairDescription}>{repair.description}</Text>
+    <Text style={styles.repairMileage}>Mileage: {repair.mileage.toLocaleString()} km</Text>
     {repair.notes ? <Text style={styles.repairNotes}>{repair.notes}</Text> : null}
     {repair.invoiceImageUrl ? (
       <View style={styles.invoiceContainer}>
@@ -726,6 +778,24 @@ const RepairCard: React.FC<{ repair: WorkshopRepair; onEdit?: () => void }> = ({
         </View>
       </View>
     ) : null}
+  </View>
+);
+
+const HistoryRepairCard: React.FC<{ repair: WorkshopVehicleRepairHistory }> = ({ repair }) => (
+  <View style={styles.repairCard}>
+    <View style={styles.repairHeader}>
+      <View style={styles.repairIcon}>
+        <MaterialCommunityIcons name="wrench" size={18} color={workshopColors.teal} />
+      </View>
+      <View style={styles.repairHeading}>
+        <Text style={styles.repairTitle}>{repair.title}</Text>
+        <Text style={styles.repairDate}>{formatDate(repair.repairDate)}</Text>
+      </View>
+    </View>
+    <Text style={styles.repairDescription}>{repair.description}</Text>
+    <Text style={styles.repairMileage}>
+      Mileage: {repair.mileage === null ? 'Not recorded' : `${repair.mileage.toLocaleString()} km`}
+    </Text>
   </View>
 );
 
@@ -837,7 +907,9 @@ const styles = StyleSheet.create({
   repairDate: { color: workshopColors.muted, fontSize: 11, marginTop: 3 },
   repairCost: { color: workshopColors.tealDark, fontSize: 12, fontWeight: '800' },
   editRepairButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#E8F1EE' },
+  deleteRepairButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: workshopColors.redSoft },
   repairDescription: { color: workshopColors.ink, fontSize: 13, lineHeight: 19, marginTop: 13 },
+  repairMileage: { color: workshopColors.muted, fontSize: 11, fontWeight: '700', marginTop: 8 },
   repairNotes: { color: workshopColors.muted, fontSize: 12, lineHeight: 18, marginTop: 7 },
   invoiceContainer: { borderTopWidth: 1, borderTopColor: workshopColors.border, marginTop: 13, paddingTop: 12 },
   invoiceImage: { width: '100%', height: 170, borderRadius: 12, backgroundColor: workshopColors.canvas, resizeMode: 'cover' },

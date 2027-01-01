@@ -9,6 +9,7 @@ public record UpdateWorkshopRepairCommand(
     string Title,
     DateTime RepairDate,
     string Description,
+    int Mileage,
     double Cost,
     string? Notes,
     Stream? InvoiceImage,

@@ -13,6 +13,7 @@ import {
   WorkshopVehicleDetails,
   WorkshopVehicleDetailsInput,
   WorkshopVehicleStatus,
+  WorkshopVehicleRepairHistory,
 } from '../types/workshop';
 
 const api = createApiService();
@@ -87,8 +88,8 @@ class WorkshopIntakeService {
     return api.get<WorkshopRepair[]>(`/workshops/me/vehicles/${vehicleId}/repairs`);
   }
 
-  getVehicleRepairHistory(vehicleId: string): Promise<WorkshopRepair[]> {
-    return api.get<WorkshopRepair[]>(`/workshops/me/vehicles/${vehicleId}/history`);
+  getVehicleRepairHistory(vehicleId: string): Promise<WorkshopVehicleRepairHistory[]> {
+    return api.get<WorkshopVehicleRepairHistory[]>(`/workshops/me/vehicles/${vehicleId}/history`);
   }
 
   async addRepair(vehicleId: string, repair: WorkshopRepairInput): Promise<WorkshopRepair> {
@@ -103,6 +104,10 @@ class WorkshopIntakeService {
     return this.saveRepair(vehicleId, repair, repairId);
   }
 
+  deleteRepair(vehicleId: string, repairId: string): Promise<void> {
+    return api.delete<void>(`/workshops/me/vehicles/${vehicleId}/repairs/${repairId}`);
+  }
+
   private async saveRepair(
     vehicleId: string,
     repair: WorkshopRepairInput,
@@ -112,6 +117,7 @@ class WorkshopIntakeService {
     formData.append('title', repair.title);
     formData.append('repairDate', repair.repairDate);
     formData.append('description', repair.description);
+    formData.append('mileage', String(repair.mileage));
     formData.append('cost', String(repair.cost));
     if (repair.notes) {
       formData.append('notes', repair.notes);

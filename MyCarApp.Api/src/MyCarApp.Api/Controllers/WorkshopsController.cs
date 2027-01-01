@@ -11,6 +11,7 @@ using MyCarApp.Commands.Workshops.Vehicles.CloseWithoutService;
 using MyCarApp.Commands.Workshops.Vehicles.UpdateStatus;
 using MyCarApp.Commands.Workshops.Vehicles.UpdateRepair;
 using MyCarApp.Commands.Workshops.Vehicles.UpdateDetails;
+using MyCarApp.Commands.Workshops.Vehicles.DeleteRepair;
 using MyCarApp.Domain.Enumerations;
 using MyCarApp.Queries.Workshops.Availability;
 using MyCarApp.Queries.Workshops.Appointments;
@@ -22,6 +23,7 @@ using MyCarApp.Queries.Workshops.Services;
 using MyCarApp.Queries.Workshops.ServiceTypes;
 using MyCarApp.Queries.Workshops.Vehicles;
 using System.Net;
+using System.ComponentModel.DataAnnotations;
 
 namespace MyCarApp.Api.Controllers;
 
@@ -330,14 +332,14 @@ public class WorkshopsController : CommonControllerBase
 
     [HttpGet("me/vehicles/{vehicleId:guid}/history")]
     [Authorize]
-    [ProducesResponseType(typeof(IEnumerable<WorkshopRepairResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(IEnumerable<WorkshopVehicleHistoryResponse>), (int)HttpStatusCode.OK)]
     [ProducesResponseType((int)HttpStatusCode.NotFound)]
     public async Task<IActionResult> GetVehicleRepairHistory(
         [FromRoute] Guid vehicleId,
         CancellationToken cancellationToken)
     {
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
-        IEnumerable<WorkshopRepairResponse>? result = await _mediator.Send(
+        IEnumerable<WorkshopVehicleHistoryResponse>? result = await _mediator.Send(
             new ListWorkshopVehicleHistoryQuery(userId, vehicleId), cancellationToken);
         return result is null ? NotFound() : Ok(result);
     }
@@ -368,6 +370,7 @@ public class WorkshopsController : CommonControllerBase
             request.Title,
             request.RepairDate,
             request.Description,
+            request.Mileage!.Value,
             request.Cost,
             request.Notes,
             imageStream,
@@ -403,11 +406,28 @@ public class WorkshopsController : CommonControllerBase
             request.Title,
             request.RepairDate,
             request.Description,
+            request.Mileage!.Value,
             request.Cost,
             request.Notes,
             imageStream,
             request.InvoiceImage?.ContentType), cancellationToken);
         return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpDelete("me/vehicles/{vehicleId:guid}/repairs/{repairId:guid}")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> DeleteVehicleRepair(
+        [FromRoute] Guid vehicleId,
+        [FromRoute] Guid repairId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        bool deleted = await _mediator.Send(
+            new DeleteWorkshopRepairCommand(userId, vehicleId, repairId),
+            cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 }
 
@@ -453,6 +473,8 @@ public class CreateWorkshopRepairRequest
     public string Title { get; set; } = string.Empty;
     public DateTime RepairDate { get; set; }
     public string Description { get; set; } = string.Empty;
+    [Required]
+    public int? Mileage { get; set; }
     public double Cost { get; set; }
     public string? Notes { get; set; }
     public IFormFile? InvoiceImage { get; set; }

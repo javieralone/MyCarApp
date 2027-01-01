@@ -8,6 +8,7 @@ public record CreateWorkshopRepairCommand(
     string Title,
     DateTime RepairDate,
     string Description,
+    int Mileage,
     double Cost,
     string? Notes,
     Stream? InvoiceImage,
@@ -18,6 +19,7 @@ public record WorkshopRepairCommandResponse(
     string Title,
     DateTime RepairDate,
     string Description,
+    int Mileage,
     double Cost,
     string? Notes,
     string? InvoiceImageUrl);

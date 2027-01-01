@@ -270,6 +270,10 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                     b.Property<long?>("LastModifierUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("Mileage")
+                        .HasColumnType("int")
+                        .HasColumnName("Mileage");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)")
