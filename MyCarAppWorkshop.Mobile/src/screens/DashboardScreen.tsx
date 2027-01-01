@@ -14,7 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { WorkshopTabNavigationProp } from '../types/navigation';
-import { WorkshopAppointment, WorkshopProfile, WorkshopVehicle } from '../types/workshop';
+import {
+  WorkshopAppointment,
+  WorkshopProfile,
+  WorkshopVehicle,
+  WorkshopVehicleStatus,
+} from '../types/workshop';
 import WorkshopIntakeService from '../services/WorkshopIntakeService';
 import { formatCurrency, screenStyles, workshopColors } from '../constants/workshopTheme';
 import { getErrorMessage } from '../utils/errorMessage';
@@ -22,6 +27,13 @@ import { getErrorMessage } from '../utils/errorMessage';
 interface DashboardScreenProps {
   navigation: WorkshopTabNavigationProp;
 }
+
+const vehicleStatusLabels: Record<WorkshopVehicleStatus, string> = {
+  CheckedIn: 'CHECKED IN',
+  InRepair: 'IN REPAIR',
+  ReadyForPickup: 'READY FOR PICKUP',
+  PickedUp: 'DELIVERED',
+};
 
 const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
   const { user, logout } = useAuth();
@@ -232,9 +244,21 @@ const VehicleCard: React.FC<VehicleCardProps> = ({ vehicle, onPress }) => (
     <View style={styles.vehicleInfo}>
       <View style={styles.vehicleTitleRow}>
         <Text style={styles.vehicleName} numberOfLines={1}>{vehicle.brand} {vehicle.model}</Text>
-        <View style={styles.statusBadge}>
-          <View style={styles.statusDot} />
-          <Text style={styles.statusText}>CHECKED IN</Text>
+        <View style={[
+          styles.statusBadge,
+          vehicle.status === 'InRepair' && styles.inRepairBadge,
+          vehicle.status === 'ReadyForPickup' && styles.readyForPickupBadge,
+        ]}>
+          <View style={[
+            styles.statusDot,
+            vehicle.status === 'InRepair' && styles.inRepairDot,
+            vehicle.status === 'ReadyForPickup' && styles.readyForPickupDot,
+          ]} />
+          <Text style={[
+            styles.statusText,
+            vehicle.status === 'InRepair' && styles.inRepairText,
+            vehicle.status === 'ReadyForPickup' && styles.readyForPickupText,
+          ]}>{vehicleStatusLabels[vehicle.status]}</Text>
         </View>
       </View>
       <View style={styles.vehicleMeta}>
@@ -312,6 +336,12 @@ const styles = StyleSheet.create({
   },
   statusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: workshopColors.green },
   statusText: { color: workshopColors.green, fontSize: 8, fontWeight: '800', letterSpacing: 0.3 },
+  inRepairBadge: { backgroundColor: '#E8F1EE' },
+  inRepairDot: { backgroundColor: workshopColors.teal },
+  inRepairText: { color: workshopColors.teal },
+  readyForPickupBadge: { backgroundColor: '#F0F3E4' },
+  readyForPickupDot: { backgroundColor: '#788A35' },
+  readyForPickupText: { color: '#788A35' },
   vehicleMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
   plateText: { color: workshopColors.ink, fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   vehicleYear: { color: workshopColors.muted, fontSize: 11 },

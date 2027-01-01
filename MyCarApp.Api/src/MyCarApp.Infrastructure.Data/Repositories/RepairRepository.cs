@@ -53,6 +53,7 @@ public class RepairRepository : IRepairRepository
         var summaries = await _dbContext.Repairs
             .Where(repair => repair.WorkshopId == workshopId
                 && requestedVehicleIds.Contains(repair.VehicleId)
+                && repair.IsDraft
                 && !repair.IsDeleted)
             .GroupBy(repair => repair.VehicleId)
             .Select(group => new
