@@ -19,7 +19,9 @@ public class SearchWorkshopsQueryHandler : IRequestHandler<SearchWorkshopsQuery,
             FROM Workshops
             WHERE IsDeleted = 0
               AND (@VehicleType IS NULL OR VehicleType = @VehicleType)
-              AND (@Brand IS NULL OR CHARINDEX(',' + @Brand + ',', ',' + ISNULL(SupportedBrands, '') + ',') > 0)
+              AND (@Brand IS NULL
+                   OR NULLIF(LTRIM(RTRIM(SupportedBrands)), '') IS NULL
+                   OR CHARINDEX(',' + @Brand + ',', ',' + SupportedBrands + ',') > 0)
               AND (@ServiceType IS NULL OR SupportedServices LIKE '%' + @ServiceType + '%')";
 
         IEnumerable<WorkshopRow> rows = await _db.QueryAsync<WorkshopRow>(
