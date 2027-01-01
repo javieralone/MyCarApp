@@ -14,5 +14,6 @@ public record VehicleResponse(
     string Type,
     string? NextAppointment,
     Guid? PendingTransferId,
-    ActiveRepairInfo? ActiveRepair
+    ActiveRepairInfo? ActiveRepair,
+    bool HasActiveAppointment = false
 );

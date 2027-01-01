@@ -10,6 +10,7 @@ using MyCarApp.Commands.Workshops.Vehicles;
 using MyCarApp.Commands.Workshops.Vehicles.CloseWithoutService;
 using MyCarApp.Commands.Workshops.Vehicles.UpdateStatus;
 using MyCarApp.Commands.Workshops.Vehicles.UpdateRepair;
+using MyCarApp.Commands.Workshops.Vehicles.UpdateDetails;
 using MyCarApp.Domain.Enumerations;
 using MyCarApp.Queries.Workshops.Availability;
 using MyCarApp.Queries.Workshops.Appointments;
@@ -223,6 +224,35 @@ public class WorkshopsController : CommonControllerBase
         return result is null ? NotFound() : Ok(result);
     }
 
+    [HttpPut("me/vehicles/{vehicleId:guid}/details")]
+    [Authorize]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> UpdateMyVehicleDetails(
+        [FromRoute] Guid vehicleId,
+        [FromBody] UpdateWorkshopVehicleDetailsRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        bool updated = await _mediator.Send(
+            new UpdateWorkshopVehicleDetailsCommand(
+                userId,
+                vehicleId,
+                request.Year,
+                request.Mileage,
+                request.ChasisNumber,
+                request.EngineNumber,
+                request.OilType,
+                request.OilSAE,
+                request.AirPressure,
+                request.FuelType,
+                request.TransmissionType,
+                request.AcRefrigerantCode),
+            cancellationToken);
+        return updated ? NoContent() : NotFound();
+    }
+
     [HttpPost("me/vehicles/intake")]
     [Authorize]
     [ProducesResponseType(typeof(WorkshopVehicleIntakeResponse), (int)HttpStatusCode.Created)]
@@ -295,6 +325,20 @@ public class WorkshopsController : CommonControllerBase
         Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
         var result = await _mediator.Send(
             new ListWorkshopVehicleRepairsQuery(userId, vehicleId), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("me/vehicles/{vehicleId:guid}/history")]
+    [Authorize]
+    [ProducesResponseType(typeof(IEnumerable<WorkshopRepairResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> GetVehicleRepairHistory(
+        [FromRoute] Guid vehicleId,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        IEnumerable<WorkshopRepairResponse>? result = await _mediator.Send(
+            new ListWorkshopVehicleHistoryQuery(userId, vehicleId), cancellationToken);
         return result is null ? NotFound() : Ok(result);
     }
 
@@ -379,6 +423,17 @@ public record SaveMyWorkshopProfileRequest(
 
 public record IntakeWorkshopVehicleRequest(string LicensePlate);
 public record UpdateWorkshopVehicleStatusRequest(VehicleStatus Status);
+public record UpdateWorkshopVehicleDetailsRequest(
+    int Year,
+    int Mileage,
+    string? ChasisNumber,
+    string? EngineNumber,
+    OilType? OilType,
+    string? OilSAE,
+    string? AirPressure,
+    string? FuelType,
+    string? TransmissionType,
+    string? AcRefrigerantCode);
 
 public record SaveMyWorkshopScheduleRequest(
     IReadOnlyList<SaveMyWorkshopScheduleDayRequest> Days,

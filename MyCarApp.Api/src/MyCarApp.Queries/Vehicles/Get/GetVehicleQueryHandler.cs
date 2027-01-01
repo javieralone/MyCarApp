@@ -20,6 +20,15 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
             SELECT
                 v.Id, v.Brand, v.Model, v.Year, v.Mileage, v.Alias, v.LicensePlate, v.Photo, v.Status, v.Type,
                 (SELECT TOP 1 t.Id FROM Transfers t WHERE t.VehicleId = v.Id AND t.Status = 'Pending' AND t.IsDeleted = 0) AS PendingTransferId,
+                CAST(CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM RepairAppointments activeAppointment
+                    WHERE activeAppointment.VehicleId = v.Id
+                      AND activeAppointment.UserId = v.UserId
+                      AND activeAppointment.IsDeleted = 0
+                      AND activeAppointment.Status IN ('Scheduled', 'CheckedIn', 'InRepair', 'RepairCompleted',
+                                                       'PartsOrdered', 'PartsReceived', 'ReadyForPickup')
+                ) THEN 1 ELSE 0 END AS bit) AS HasActiveAppointment,
                 (SELECT MAX(r.RepairDate) FROM Repairs r WHERE r.VehicleId = v.Id AND r.IsDeleted = 0 AND r.IsDraft = 0) AS LastRepairDate,
                 ra.Status AS RepairStatus,
                 ra.EstimatedCompletionDate,
@@ -64,13 +73,14 @@ public class GetVehicleQueryHandler : IRequestHandler<GetVehicleQuery, VehicleRe
             Type: row.Type,
             NextAppointment: null,
             PendingTransferId: row.PendingTransferId,
-            ActiveRepair: activeRepair);
+            ActiveRepair: activeRepair,
+            HasActiveAppointment: row.HasActiveAppointment);
     }
 
     private record VehicleRow(
         Guid Id, string Brand, string Model, int Year, int Mileage,
         string? Alias, string LicensePlate, string? Photo, string Status, string Type,
-        Guid? PendingTransferId, DateTime? LastRepairDate,
+        Guid? PendingTransferId, bool HasActiveAppointment, DateTime? LastRepairDate,
         string? RepairStatus, DateTime? EstimatedCompletionDate,
         string? WorkshopName, string? WorkshopAddress, string? WorkshopPhone);
 }

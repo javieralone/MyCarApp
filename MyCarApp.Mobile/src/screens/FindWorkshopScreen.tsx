@@ -61,7 +61,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
     try {
       setIsLoadingCars(true);
       const carsData = await CarService.getAllCars();
-      setCars(carsData);
+      setCars(carsData.filter(car => !car.hasActiveAppointment));
     } catch (error) {
       console.error('Error loading cars:', error);
       setError(t('findWorkshop.loadCarsError'));

@@ -1,4 +1,5 @@
 using MyCarApp.Commands.Workshops.Vehicles;
+using MyCarApp.Commands.Workshops.Vehicles.UpdateDetails;
 using MyCarApp.Domain.Entities;
 using MyCarApp.Domain.Enumerations;
 using MyCarApp.Domain.Interfaces;
@@ -8,6 +9,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
+using VehicleDetailsEntity = MyCarApp.Domain.Entities.VehicleDetails;
 
 namespace MyCarApp.Commands.Tests.Workshops;
 
@@ -63,6 +65,62 @@ public class WorkshopIntakeCommandHandlerShould
 
         Assert.False(entry.TryTransitionTo(VehicleStatus.ReadyForPickup));
         Assert.Equal(VehicleStatus.CheckedIn, entry.Status);
+    }
+
+    [Fact]
+    public async Task UpdateVehicleDetailsOnlyForAVehicleCurrentlyEnteredAtTheWorkshop()
+    {
+        Guid ownerId = Guid.NewGuid();
+        Workshop workshop = Workshop.Create("Garage", "Street 1", "123", "garage@example.com", 0, 0, ownerId);
+        Vehicle vehicle = Vehicle.Create(ownerId, "Ford", "Focus", "ABC123", null, 2020, 10000, VehicleType.Car);
+        WorkshopVehicleEntry entry = WorkshopVehicleEntry.Create(workshop.Id, vehicle.Id);
+        entry.Vehicle = vehicle;
+        VehicleDetailsEntity details = VehicleDetailsEntity.Create(vehicle.Id);
+        IWorkshopRepository workshops = Substitute.For<IWorkshopRepository>();
+        IWorkshopVehicleEntryRepository entries = Substitute.For<IWorkshopVehicleEntryRepository>();
+        IVehicleDetailsRepository vehicleDetails = Substitute.For<IVehicleDetailsRepository>();
+        workshops.GetByOwnerUserIdAsync(ownerId, Arg.Any<CancellationToken>()).Returns(workshop);
+        entries.GetByWorkshopAndVehicleIdAsync(workshop.Id, vehicle.Id, Arg.Any<CancellationToken>())
+            .Returns(entry);
+        vehicleDetails.GetByVehicleIdAsync(vehicle.Id, Arg.Any<CancellationToken>()).Returns(details);
+
+        UpdateWorkshopVehicleDetailsCommandHandler handler = new(workshops, entries, vehicleDetails);
+        bool updated = await handler.Handle(
+            new UpdateWorkshopVehicleDetailsCommand(
+                ownerId, vehicle.Id, 2022, 12000, "CHASSIS-1", "ENGINE-1",
+                OilType.SemiSynthetic, "5W-30", "32 PSI", "Gasoline", "Manual", "R-134a"),
+            CancellationToken.None);
+
+        Assert.True(updated);
+        Assert.Equal(2022, vehicle.Year);
+        Assert.Equal(12000, vehicle.Mileage);
+        Assert.Equal("CHASSIS-1", details.ChasisNumber);
+        Assert.Equal(OilType.SemiSynthetic, details.OilType);
+        await vehicleDetails.Received(1).UpsertAsync(details, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DoNotUpdateVehicleDetailsWhenVehicleIsNotEnteredAtWorkshop()
+    {
+        Guid ownerId = Guid.NewGuid();
+        Guid vehicleId = Guid.NewGuid();
+        Workshop workshop = Workshop.Create("Garage", "Street 1", "123", "garage@example.com", 0, 0, ownerId);
+        IWorkshopRepository workshops = Substitute.For<IWorkshopRepository>();
+        IWorkshopVehicleEntryRepository entries = Substitute.For<IWorkshopVehicleEntryRepository>();
+        IVehicleDetailsRepository vehicleDetails = Substitute.For<IVehicleDetailsRepository>();
+        workshops.GetByOwnerUserIdAsync(ownerId, Arg.Any<CancellationToken>()).Returns(workshop);
+        entries.GetByWorkshopAndVehicleIdAsync(workshop.Id, vehicleId, Arg.Any<CancellationToken>())
+            .Returns((WorkshopVehicleEntry?)null);
+
+        UpdateWorkshopVehicleDetailsCommandHandler handler = new(workshops, entries, vehicleDetails);
+        bool updated = await handler.Handle(
+            new UpdateWorkshopVehicleDetailsCommand(
+                ownerId, vehicleId, 2022, 12000, null, null, null, null, null, null, null, null),
+            CancellationToken.None);
+
+        Assert.False(updated);
+        await vehicleDetails.DidNotReceive().UpsertAsync(
+            Arg.Any<VehicleDetailsEntity>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -18,14 +18,22 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { RouteProp } from '@react-navigation/native';
 import { MainStackNavigationProp, MainStackParamList } from '../../types/navigation';
+import SelectorField from '../../components/SelectorField';
 import {
   WorkshopRepair,
   WorkshopVehicleDetails,
+  WorkshopVehicleDetailsInput,
   WorkshopVehicleStatus,
 } from '../../types/workshop';
 import WorkshopIntakeService from '../../services/WorkshopIntakeService';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { formatCurrency, screenStyles, workshopColors } from '../../constants/workshopTheme';
+import {
+  fuelTypeOptions,
+  getVehicleDetailsOptionLabel,
+  oilSAEOptions,
+  transmissionTypeOptions,
+} from '../../constants/vehicleDetailsOptions';
 
 interface VehicleDetailScreenProps {
   navigation: MainStackNavigationProp;
@@ -33,6 +41,31 @@ interface VehicleDetailScreenProps {
 }
 
 type VehicleTab = 'details' | 'owner' | 'repairs' | 'parts';
+type VehicleDetailsDraft = {
+  year: string;
+  mileage: string;
+  chasisNumber: string;
+  engineNumber: string;
+  oilType: WorkshopVehicleDetailsInput['oilType'];
+  oilSAE: string;
+  airPressure: string;
+  fuelType: string;
+  transmissionType: string;
+  acRefrigerantCode: string;
+};
+
+const emptyDetailsDraft: VehicleDetailsDraft = {
+  year: '',
+  mileage: '',
+  chasisNumber: '',
+  engineNumber: '',
+  oilType: null,
+  oilSAE: '',
+  airPressure: '',
+  fuelType: '',
+  transmissionType: '',
+  acRefrigerantCode: '',
+};
 
 const statusLabels: Record<WorkshopVehicleStatus, string> = {
   CheckedIn: 'Checked in',
@@ -50,13 +83,17 @@ const nextStatuses: Partial<Record<WorkshopVehicleStatus, WorkshopVehicleStatus>
 const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, route }) => {
   const { vehicle } = route.params;
   const [details, setDetails] = useState<WorkshopVehicleDetails | null>(null);
-  const [repairs, setRepairs] = useState<WorkshopRepair[]>([]);
+  const [actualRepairs, setActualRepairs] = useState<WorkshopRepair[]>([]);
+  const [repairHistory, setRepairHistory] = useState<WorkshopRepair[]>([]);
+  const [detailsDraft, setDetailsDraft] = useState<VehicleDetailsDraft>(emptyDetailsDraft);
   const [status, setStatus] = useState(vehicle.status);
   const [activeTab, setActiveTab] = useState<VehicleTab>('details');
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [partName, setPartName] = useState('');
@@ -71,13 +108,27 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
       setIsLoading(true);
     }
     try {
-      const [vehicleDetails, vehicleRepairs] = await Promise.all([
+      const [vehicleDetails, currentRepairs, previousRepairs] = await Promise.all([
         WorkshopIntakeService.getVehicleDetails(vehicle.id),
         WorkshopIntakeService.getRepairs(vehicle.id),
+        WorkshopIntakeService.getVehicleRepairHistory(vehicle.id),
       ]);
       setDetails(vehicleDetails);
-      setRepairs(vehicleRepairs);
+      setActualRepairs(currentRepairs);
+      setRepairHistory(previousRepairs);
       setStatus(vehicleDetails.status);
+      setDetailsDraft({
+        year: String(vehicleDetails.year || ''),
+        mileage: String(vehicleDetails.mileage ?? 0),
+        chasisNumber: vehicleDetails.chasisNumber ?? '',
+        engineNumber: vehicleDetails.engineNumber ?? '',
+        oilType: vehicleDetails.oilType,
+        oilSAE: vehicleDetails.oilSAE ?? '',
+        airPressure: vehicleDetails.airPressure ?? '',
+        fuelType: vehicleDetails.fuelType ?? '',
+        transmissionType: vehicleDetails.transmissionType ?? '',
+        acRefrigerantCode: vehicleDetails.acRefrigerantCode ?? '',
+      });
     } catch (loadError) {
       setError(getErrorMessage(loadError, 'Could not load vehicle information.'));
     } finally {
@@ -92,8 +143,64 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
     return unsubscribe;
   }, [loadVehicleData, navigation]);
 
-  const totalCost = repairs.reduce((total, repair) => total + repair.cost, 0);
+  const totalCost = actualRepairs.reduce((total, repair) => total + repair.cost, 0);
   const nextStatus = nextStatuses[status];
+
+  const saveVehicleDetails = async (): Promise<void> => {
+    const year = detailsDraft.year.trim() === '' ? 0 : Number(detailsDraft.year);
+    const mileage = Number(detailsDraft.mileage);
+    if (!Number.isInteger(year) || year < 0 || year > new Date().getFullYear() + 1) {
+      setError(`Enter a valid vehicle year between 0 and ${new Date().getFullYear() + 1}.`);
+      return;
+    }
+    if (!Number.isInteger(mileage) || mileage < 0) {
+      setError('Enter a whole-number mileage of zero or more.');
+      return;
+    }
+
+    setIsSavingDetails(true);
+    setError(null);
+    try {
+      const input: WorkshopVehicleDetailsInput = {
+        year,
+        mileage,
+        chasisNumber: detailsDraft.chasisNumber.trim() || null,
+        engineNumber: detailsDraft.engineNumber.trim() || null,
+        oilType: detailsDraft.oilType,
+        oilSAE: detailsDraft.oilSAE.trim() || null,
+        airPressure: detailsDraft.airPressure.trim() || null,
+        fuelType: detailsDraft.fuelType.trim() || null,
+        transmissionType: detailsDraft.transmissionType.trim() || null,
+        acRefrigerantCode: detailsDraft.acRefrigerantCode.trim() || null,
+      };
+      await WorkshopIntakeService.updateVehicleDetails(vehicle.id, input);
+      setIsEditingDetails(false);
+      await loadVehicleData(true);
+    } catch (saveError) {
+      setError(getErrorMessage(saveError, 'Could not save vehicle details.'));
+    } finally {
+      setIsSavingDetails(false);
+    }
+  };
+
+  const cancelDetailsEditing = (): void => {
+    if (details) {
+      setDetailsDraft({
+        year: String(details.year || ''),
+        mileage: String(details.mileage ?? 0),
+        chasisNumber: details.chasisNumber ?? '',
+        engineNumber: details.engineNumber ?? '',
+        oilType: details.oilType,
+        oilSAE: details.oilSAE ?? '',
+        airPressure: details.airPressure ?? '',
+        fuelType: details.fuelType ?? '',
+        transmissionType: details.transmissionType ?? '',
+        acRefrigerantCode: details.acRefrigerantCode ?? '',
+      });
+    }
+    setError(null);
+    setIsEditingDetails(false);
+  };
 
   const moveToNextStatus = async (): Promise<void> => {
     if (!nextStatus || isUpdatingStatus) {
@@ -232,12 +339,12 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
 
           <View style={styles.summaryCard}>
             <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>REPAIRS</Text>
-              <Text style={styles.summaryValue}>{repairs.length}</Text>
+              <Text style={styles.summaryLabel}>CURRENT REPAIRS</Text>
+              <Text style={styles.summaryValue}>{actualRepairs.length}</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>TOTAL RECORDED</Text>
+              <Text style={styles.summaryLabel}>CURRENT COST</Text>
               <Text style={styles.summaryCost}>{formatCurrency(totalCost)}</Text>
             </View>
           </View>
@@ -299,18 +406,137 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
               <ActivityIndicator size="small" color={workshopColors.teal} />
             </View>
           ) : activeTab === 'details' ? (
-            <InfoCard title="Vehicle details" icon="car-cog">
-              <InfoRow label="Vehicle type" value={details?.vehicleType} />
-              <InfoRow label="Mileage" value={details?.mileage ? `${details.mileage.toLocaleString()} km` : null} />
-              <InfoRow label="Chassis number" value={details?.chasisNumber} />
-              <InfoRow label="Engine number" value={details?.engineNumber} />
-              <InfoRow label="Fuel type" value={details?.fuelType} />
-              <InfoRow label="Transmission" value={details?.transmissionType} />
-              <InfoRow label="Oil type" value={details?.oilType} />
-              <InfoRow label="Oil SAE" value={details?.oilSAE} />
-              <InfoRow label="Tire pressure" value={details?.airPressure} />
-              <InfoRow label="A/C refrigerant" value={details?.acRefrigerantCode} last />
-            </InfoCard>
+            <View style={styles.infoCard}>
+              <View style={styles.detailsCardHeading}>
+                <View style={styles.infoCardHeading}>
+                  <MaterialCommunityIcons name="car-cog" size={20} color={workshopColors.teal} />
+                  <Text style={styles.infoCardTitle}>Vehicle details</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.editDetailsButton}
+                  onPress={() => {
+                    if (isEditingDetails) {
+                      cancelDetailsEditing();
+                    } else {
+                      setIsEditingDetails(true);
+                    }
+                  }}
+                  disabled={isSavingDetails}
+                >
+                  <MaterialCommunityIcons
+                    name={isEditingDetails ? 'close' : 'pencil-outline'}
+                    size={16}
+                    color={workshopColors.teal}
+                  />
+                  <Text style={styles.editDetailsText}>{isEditingDetails ? 'Cancel' : 'Edit'}</Text>
+                </TouchableOpacity>
+              </View>
+              {isEditingDetails ? (
+                <View>
+                  <DetailsField
+                    label="Year"
+                    value={detailsDraft.year}
+                    onChangeText={value => setDetailsDraft(current => ({ ...current, year: value }))}
+                    keyboardType="number-pad"
+                  />
+                  <DetailsField
+                    label="Mileage (km)"
+                    value={detailsDraft.mileage}
+                    onChangeText={value => setDetailsDraft(current => ({ ...current, mileage: value }))}
+                    keyboardType="number-pad"
+                  />
+                  <DetailsField
+                    label="Chassis number"
+                    value={detailsDraft.chasisNumber}
+                    onChangeText={value => setDetailsDraft(current => ({ ...current, chasisNumber: value }))}
+                  />
+                  <DetailsField
+                    label="Engine number"
+                    value={detailsDraft.engineNumber}
+                    onChangeText={value => setDetailsDraft(current => ({ ...current, engineNumber: value }))}
+                  />
+                  <Text style={styles.detailsInputLabel}>Oil type</Text>
+                  <View style={styles.oilTypeOptions}>
+                    {(['Synthetic', 'SemiSynthetic', 'Mineral'] as const).map(oilType => (
+                      <TouchableOpacity
+                        key={oilType}
+                        style={[styles.oilTypeOption, detailsDraft.oilType === oilType && styles.selectedOilType]}
+                        onPress={() => setDetailsDraft(current => ({
+                          ...current,
+                          oilType: current.oilType === oilType ? null : oilType,
+                        }))}
+                      >
+                        <Text style={[
+                          styles.oilTypeText,
+                          detailsDraft.oilType === oilType && styles.selectedOilTypeText,
+                        ]}>
+                          {oilType === 'SemiSynthetic' ? 'Semi-synthetic' : oilType}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <SelectorField
+                    label="Oil SAE"
+                    value={detailsDraft.oilSAE}
+                    onValueChange={value => setDetailsDraft(current => ({ ...current, oilSAE: value }))}
+                    options={oilSAEOptions}
+                    placeholder="Select oil SAE grade"
+                    maxHeight={300}
+                  />
+                  <DetailsField
+                    label="Tire pressure"
+                    value={detailsDraft.airPressure}
+                    onChangeText={value => setDetailsDraft(current => ({ ...current, airPressure: value }))}
+                  />
+                  <SelectorField
+                    label="Fuel type"
+                    value={detailsDraft.fuelType}
+                    onValueChange={value => setDetailsDraft(current => ({ ...current, fuelType: value }))}
+                    options={fuelTypeOptions}
+                    placeholder="Select fuel type"
+                    maxHeight={240}
+                  />
+                  <SelectorField
+                    label="Transmission"
+                    value={detailsDraft.transmissionType}
+                    onValueChange={value => setDetailsDraft(current => ({ ...current, transmissionType: value }))}
+                    options={transmissionTypeOptions}
+                    placeholder="Select transmission type"
+                    maxHeight={160}
+                  />
+                  <DetailsField
+                    label="A/C refrigerant"
+                    value={detailsDraft.acRefrigerantCode}
+                    onChangeText={value => setDetailsDraft(current => ({ ...current, acRefrigerantCode: value }))}
+                  />
+                  <TouchableOpacity
+                    style={[styles.primaryAction, isSavingDetails && styles.disabledButton]}
+                    onPress={() => void saveVehicleDetails()}
+                    disabled={isSavingDetails}
+                  >
+                    {isSavingDetails ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Text style={styles.primaryActionText}>Save details</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View>
+                  <InfoRow label="Vehicle type" value={details?.vehicleType} />
+                  <InfoRow label="Year" value={details?.year || 'Not provided'} />
+                  <InfoRow label="Mileage" value={details?.mileage ? `${details.mileage.toLocaleString()} km` : '0 km'} />
+                  <InfoRow label="Chassis number" value={details?.chasisNumber} />
+                  <InfoRow label="Engine number" value={details?.engineNumber} />
+                  <InfoRow label="Fuel type" value={getVehicleDetailsOptionLabel(fuelTypeOptions, details?.fuelType)} />
+                  <InfoRow label="Transmission" value={getVehicleDetailsOptionLabel(transmissionTypeOptions, details?.transmissionType)} />
+                  <InfoRow label="Oil type" value={details?.oilType} />
+                  <InfoRow label="Oil SAE" value={getVehicleDetailsOptionLabel(oilSAEOptions, details?.oilSAE)} />
+                  <InfoRow label="Tire pressure" value={details?.airPressure} />
+                  <InfoRow label="A/C refrigerant" value={details?.acRefrigerantCode} last />
+                </View>
+              )}
+            </View>
           ) : activeTab === 'owner' ? (
             <InfoCard title="Vehicle owner" icon="account-circle-outline">
               <InfoRow label="Name" value={details?.ownerName} />
@@ -320,8 +546,8 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
             <View>
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionHeading}>
-                  <Text style={styles.sectionTitle}>Repairs</Text>
-                  <Text style={styles.sectionSubtitle}>Drafts stay private until the vehicle is delivered.</Text>
+                  <Text style={styles.sectionTitle}>Current repairs</Text>
+                  <Text style={styles.sectionSubtitle}>Work performed by your workshop during this visit.</Text>
                 </View>
                 <TouchableOpacity
                   style={styles.addButton}
@@ -332,14 +558,31 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
                 </TouchableOpacity>
               </View>
 
+              {actualRepairs.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>No current repairs</Text>
+                  <Text style={styles.emptyText}>Add repairs made by your workshop. They will be added to the vehicle history when delivered.</Text>
+                </View>
+              ) : (
+                <View style={styles.repairList}>
+                  {actualRepairs.map(repair => (
+                    <RepairCard
+                      key={repair.id}
+                      repair={repair}
+                      onEdit={() => navigation.navigate('AddRepair', { vehicle, repair })}
+                    />
+                  ))}
+                </View>
+              )}
+
               <TouchableOpacity
                 style={styles.historyToggle}
                 onPress={() => setIsHistoryExpanded(expanded => !expanded)}
               >
                 <View style={styles.historyToggleLeft}>
                   <MaterialCommunityIcons name="clipboard-text-outline" size={19} color={workshopColors.teal} />
-                  <Text style={styles.historyToggleText}>Repair history</Text>
-                  <Text style={styles.countBadge}>{repairs.length}</Text>
+                  <Text style={styles.historyToggleText}>Vehicle repair history</Text>
+                  <Text style={styles.countBadge}>{repairHistory.length}</Text>
                 </View>
                 <MaterialCommunityIcons
                   name={isHistoryExpanded ? 'chevron-up' : 'chevron-down'}
@@ -348,44 +591,15 @@ const VehicleDetailScreen: React.FC<VehicleDetailScreenProps> = ({ navigation, r
                 />
               </TouchableOpacity>
 
-              {isHistoryExpanded ? repairs.length === 0 ? (
+              {isHistoryExpanded ? repairHistory.length === 0 ? (
                 <View style={styles.emptyState}>
-                  <Text style={styles.emptyTitle}>No repairs recorded</Text>
-                  <Text style={styles.emptyText}>Add repairs here. They will be published to the vehicle history when delivered.</Text>
+                  <Text style={styles.emptyTitle}>No previous repairs</Text>
+                  <Text style={styles.emptyText}>Repairs recorded for this vehicle before its current workshop visit will appear here.</Text>
                 </View>
               ) : (
                 <View style={styles.repairList}>
-                  {repairs.map(repair => (
-                    <View key={repair.id} style={styles.repairCard}>
-                      <View style={styles.repairHeader}>
-                        <View style={styles.repairIcon}>
-                          <MaterialCommunityIcons name="wrench" size={18} color={workshopColors.teal} />
-                        </View>
-                        <View style={styles.repairHeading}>
-                          <Text style={styles.repairTitle}>{repair.title}</Text>
-                          <Text style={styles.repairDate}>{formatDate(repair.repairDate)}</Text>
-                        </View>
-                        <Text style={styles.repairCost}>{formatCurrency(repair.cost)}</Text>
-                        <TouchableOpacity
-                          accessibilityLabel={`Edit ${repair.title}`}
-                          style={styles.editRepairButton}
-                          onPress={() => navigation.navigate('AddRepair', { vehicle, repair })}
-                        >
-                          <MaterialCommunityIcons name="pencil-outline" size={17} color={workshopColors.teal} />
-                        </TouchableOpacity>
-                      </View>
-                      <Text style={styles.repairDescription}>{repair.description}</Text>
-                      {repair.notes ? <Text style={styles.repairNotes}>{repair.notes}</Text> : null}
-                      {repair.invoiceImageUrl ? (
-                        <View style={styles.invoiceContainer}>
-                          <Image source={{ uri: repair.invoiceImageUrl }} style={styles.invoiceImage} />
-                          <View style={styles.invoiceLabel}>
-                            <MaterialCommunityIcons name="receipt-text-check-outline" size={15} color={workshopColors.green} />
-                            <Text style={styles.invoiceText}>Invoice attached</Text>
-                          </View>
-                        </View>
-                      ) : null}
-                    </View>
+                  {repairHistory.map(repair => (
+                    <RepairCard key={repair.id} repair={repair} />
                   ))}
                 </View>
               ) : null}
@@ -457,6 +671,62 @@ const TabButton: React.FC<TabButtonProps> = ({ label, icon, selected, onPress })
     <MaterialCommunityIcons name={icon} size={17} color={selected ? '#fff' : workshopColors.muted} />
     <Text style={[styles.tabText, selected && styles.selectedTabText]}>{label}</Text>
   </TouchableOpacity>
+);
+
+const DetailsField: React.FC<{
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  keyboardType?: 'default' | 'number-pad';
+}> = ({ label, value, onChangeText, keyboardType = 'default' }) => (
+  <View style={styles.detailsField}>
+    <Text style={styles.detailsInputLabel}>{label}</Text>
+    <TextInput
+      value={value}
+      onChangeText={onChangeText}
+      keyboardType={keyboardType}
+      placeholder="Not provided"
+      placeholderTextColor="#9AA5AD"
+      style={screenStyles.input}
+      autoCapitalize="none"
+      autoCorrect={false}
+    />
+  </View>
+);
+
+const RepairCard: React.FC<{ repair: WorkshopRepair; onEdit?: () => void }> = ({ repair, onEdit }) => (
+  <View style={styles.repairCard}>
+    <View style={styles.repairHeader}>
+      <View style={styles.repairIcon}>
+        <MaterialCommunityIcons name="wrench" size={18} color={workshopColors.teal} />
+      </View>
+      <View style={styles.repairHeading}>
+        <Text style={styles.repairTitle}>{repair.title}</Text>
+        <Text style={styles.repairDate}>{formatDate(repair.repairDate)}</Text>
+      </View>
+      <Text style={styles.repairCost}>{formatCurrency(repair.cost)}</Text>
+      {onEdit ? (
+        <TouchableOpacity
+          accessibilityLabel={`Edit ${repair.title}`}
+          style={styles.editRepairButton}
+          onPress={onEdit}
+        >
+          <MaterialCommunityIcons name="pencil-outline" size={17} color={workshopColors.teal} />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+    <Text style={styles.repairDescription}>{repair.description}</Text>
+    {repair.notes ? <Text style={styles.repairNotes}>{repair.notes}</Text> : null}
+    {repair.invoiceImageUrl ? (
+      <View style={styles.invoiceContainer}>
+        <Image source={{ uri: repair.invoiceImageUrl }} style={styles.invoiceImage} />
+        <View style={styles.invoiceLabel}>
+          <MaterialCommunityIcons name="receipt-text-check-outline" size={15} color={workshopColors.green} />
+          <Text style={styles.invoiceText}>Invoice attached</Text>
+        </View>
+      </View>
+    ) : null}
+  </View>
 );
 
 const InfoCard: React.FC<React.PropsWithChildren<{ title: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'] }>> = ({
@@ -532,12 +802,22 @@ const styles = StyleSheet.create({
   selectedTabText: { color: '#fff' },
   loading: { paddingVertical: 30, alignItems: 'center' },
   infoCard: { backgroundColor: workshopColors.surface, borderWidth: 1, borderColor: workshopColors.border, borderRadius: 18, paddingHorizontal: 16, paddingTop: 15, marginBottom: 16 },
+  detailsCardHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   infoCardHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 12 },
   infoCardTitle: { color: workshopColors.ink, fontSize: 15, fontWeight: '800' },
+  editDetailsButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, marginBottom: 12, borderRadius: 9, backgroundColor: '#E8F1EE' },
+  editDetailsText: { color: workshopColors.teal, fontSize: 11, fontWeight: '800' },
   infoRow: { minHeight: 45, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 15, borderTopWidth: 1, borderTopColor: workshopColors.border },
   lastInfoRow: { marginBottom: 2 },
   infoLabel: { flex: 1, color: workshopColors.muted, fontSize: 12 },
   infoValue: { flex: 1, color: workshopColors.ink, fontSize: 12, fontWeight: '700', textAlign: 'right' },
+  detailsField: { marginBottom: 12 },
+  detailsInputLabel: { color: workshopColors.ink, fontSize: 12, fontWeight: '700', marginBottom: 7 },
+  oilTypeOptions: { flexDirection: 'row', gap: 7, marginBottom: 12 },
+  oilTypeOption: { flex: 1, minHeight: 38, paddingHorizontal: 6, borderWidth: 1, borderColor: workshopColors.border, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAF9' },
+  selectedOilType: { backgroundColor: workshopColors.ink, borderColor: workshopColors.ink },
+  oilTypeText: { color: workshopColors.muted, fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  selectedOilTypeText: { color: '#fff' },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8 },
   sectionHeading: { flex: 1 },
   sectionTitle: { color: workshopColors.ink, fontSize: 18, fontWeight: '800' },

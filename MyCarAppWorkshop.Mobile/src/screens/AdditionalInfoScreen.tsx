@@ -17,6 +17,12 @@ import ActionButton from '../components/ActionButton';
 import SelectorField from '../components/SelectorField';
 import LoadingSpinner from '../components/LoadingSpinner';
 import AdditionalInfoService, { AdditionalInfoFormData } from '../services/AdditionalInfoService';
+import {
+  fuelTypeOptions,
+  oilSAEOptions,
+  oilTypeOptions,
+  transmissionTypeOptions,
+} from '../constants/vehicleDetailsOptions';
 
 interface AdditionalInfoScreenProps {
   navigation: MainStackNavigationProp;
@@ -64,37 +70,6 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
 
     loadAdditionalInfo();
   }, [car.guid]);
-
-  const oilTypes = [
-    { id: 'Synthetic', name: 'Synthetic' },
-    { id: 'SemiSynthetic', name: 'Semi-Synthetic' },
-    { id: 'Mineral', name: 'Mineral' },
-  ];
-
-  const oilSAEGrades = [
-    { id: '0w-20', name: '0W-20' },
-    { id: '0w-30', name: '0W-30' },
-    { id: '5w-20', name: '5W-20' },
-    { id: '5w-30', name: '5W-30' },
-    { id: '5w-40', name: '5W-40' },
-    { id: '10w-30', name: '10W-30' },
-    { id: '10w-40', name: '10W-40' },
-    { id: '15w-40', name: '15W-40' },
-    { id: '20w-50', name: '20W-50' },
-  ];
-
-  const fuelTypes = [
-    { id: 'gasoline', name: 'Gasoline' },
-    { id: 'diesel', name: 'Diesel' },
-    { id: 'hybrid', name: 'Hybrid' },
-    { id: 'electric', name: 'Electric' },
-    { id: 'lpg', name: 'LPG' },
-  ];
-
-  const transmissionTypes = [
-    { id: 'automatic', name: 'Automatic' },
-    { id: 'manual', name: 'Manual' },
-  ];
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -209,7 +184,7 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
                   label="Oil Type"
                   value={formData.oilType}
                   onValueChange={(value) => updateFormData('oilType', value)}
-                  options={oilTypes}
+                  options={oilTypeOptions}
                   placeholder="Select oil type"
                   maxHeight={200}
                 />
@@ -218,7 +193,7 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
                  label="Oil SAE Grade"
                  value={formData.oilSAE}
                  onValueChange={(value) => updateFormData('oilSAE', value)}
-                 options={oilSAEGrades}
+                 options={oilSAEOptions}
                  placeholder="Select oil SAE grade"
                />
 
@@ -235,7 +210,7 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
                   label="Fuel Type"
                   value={formData.fuelType}
                   onValueChange={(value) => updateFormData('fuelType', value)}
-                  options={fuelTypes}
+                  options={fuelTypeOptions}
                   placeholder="Select fuel type"
                   maxHeight={220}
                 />
@@ -244,7 +219,7 @@ const AdditionalInfoScreen: React.FC<AdditionalInfoScreenProps> = ({ navigation,
                  label="Transmission Type"
                  value={formData.transmissionType}
                  onValueChange={(value) => updateFormData('transmissionType', value)}
-                 options={transmissionTypes}
+                 options={transmissionTypeOptions}
                  placeholder="Select transmission type"
                  maxHeight={120}
                />

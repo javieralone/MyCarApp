@@ -64,6 +64,7 @@ export interface Car {
   licensePlate: string;
   photo?: string; // Base64 or URI of the car photo
   status?: 'available' | 'repair' | 'transferring' | 'unavailable';
+  hasActiveAppointment?: boolean;
   nextAppointment?: string; // ISO date string for next appointment
   pendingTransferId?: string;
   vehicleType?: string;

@@ -11,6 +11,7 @@ import {
   OfferedServiceType,
   WorkshopVehicle,
   WorkshopVehicleDetails,
+  WorkshopVehicleDetailsInput,
   WorkshopVehicleStatus,
 } from '../types/workshop';
 
@@ -64,6 +65,10 @@ class WorkshopIntakeService {
     return api.get<WorkshopVehicleDetails>(`/workshops/me/vehicles/${vehicleId}`);
   }
 
+  updateVehicleDetails(vehicleId: string, details: WorkshopVehicleDetailsInput): Promise<void> {
+    return api.put<void>(`/workshops/me/vehicles/${vehicleId}/details`, details);
+  }
+
   updateVehicleStatus(vehicleId: string, status: WorkshopVehicleStatus): Promise<void> {
     return api.put<void>(`/workshops/me/vehicles/${vehicleId}/status`, { status });
   }
@@ -80,6 +85,10 @@ class WorkshopIntakeService {
 
   getRepairs(vehicleId: string): Promise<WorkshopRepair[]> {
     return api.get<WorkshopRepair[]>(`/workshops/me/vehicles/${vehicleId}/repairs`);
+  }
+
+  getVehicleRepairHistory(vehicleId: string): Promise<WorkshopRepair[]> {
+    return api.get<WorkshopRepair[]>(`/workshops/me/vehicles/${vehicleId}/history`);
   }
 
   async addRepair(vehicleId: string, repair: WorkshopRepairInput): Promise<WorkshopRepair> {

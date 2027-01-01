@@ -97,6 +97,7 @@ export interface WorkshopVehicle {
 }
 
 export type WorkshopVehicleStatus = 'CheckedIn' | 'InRepair' | 'ReadyForPickup' | 'PickedUp';
+export type WorkshopOilType = 'Synthetic' | 'SemiSynthetic' | 'Mineral';
 
 export interface WorkshopVehicleDetails {
   id: string;
@@ -112,7 +113,20 @@ export interface WorkshopVehicleDetails {
   ownerPhone: string | null;
   chasisNumber: string | null;
   engineNumber: string | null;
-  oilType: string | null;
+  oilType: WorkshopOilType | null;
+  oilSAE: string | null;
+  airPressure: string | null;
+  fuelType: string | null;
+  transmissionType: string | null;
+  acRefrigerantCode: string | null;
+}
+
+export interface WorkshopVehicleDetailsInput {
+  year: number;
+  mileage: number;
+  chasisNumber: string | null;
+  engineNumber: string | null;
+  oilType: WorkshopOilType | null;
   oilSAE: string | null;
   airPressure: string | null;
   fuelType: string | null;

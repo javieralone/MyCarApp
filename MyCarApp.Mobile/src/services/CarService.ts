@@ -13,6 +13,7 @@ interface VehicleResponse {
   photo?: string | null;
   status: string;
   type: string;
+  hasActiveAppointment?: boolean;
   nextAppointment?: string | null;
   pendingTransferId?: string | null;
   activeRepair?: {
@@ -56,6 +57,7 @@ const mapVehicle = (response: VehicleResponse): Car => ({
     : response.status.toLowerCase() === 'unavailable'
       ? 'unavailable'
       : 'available',
+  hasActiveAppointment: response.hasActiveAppointment ?? false,
   nextAppointment: response.nextAppointment ?? undefined,
   pendingTransferId: response.pendingTransferId ?? undefined,
   activeRepair: response.activeRepair ?? undefined,
