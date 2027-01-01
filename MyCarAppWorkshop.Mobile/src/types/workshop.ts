@@ -1,4 +1,63 @@
 export type WorkshopFeature = 'Towing' | 'CreditCards' | 'InvoiceTypeA' | 'MercadoPago';
+export type WorkshopVehicleType = 'Car' | 'Truck' | 'Motorcycle';
+export type WorkshopWeekday =
+  | 'Sunday'
+  | 'Monday'
+  | 'Tuesday'
+  | 'Wednesday'
+  | 'Thursday'
+  | 'Friday'
+  | 'Saturday';
+
+export type OfferedServiceType =
+  | 'GeneralMechanics'
+  | 'OilChange'
+  | 'FrontEndSuspension'
+  | 'Engine'
+  | 'AlignmentAndBalancing'
+  | 'ElectricalWork'
+  | 'BatteryReplacement'
+  | 'RadiatorCleaning'
+  | 'AutomaticTransmissionService'
+  | 'PerformanceTuning'
+  | 'ExhaustSystemReplacement';
+
+export interface WorkshopSchedule {
+  days: WorkshopScheduleDay[];
+  timeZoneId: string | null;
+  slotDurationMinutes: number;
+  appointmentSlotOptions: string[];
+}
+
+export interface WorkshopScheduleDay {
+  dayOfWeek: WorkshopWeekday;
+  isOpen: boolean;
+  openingTime: string;
+  closingTime: string;
+  appointmentSlots: string[];
+}
+
+export interface WorkshopScheduleInput {
+  days: WorkshopScheduleDay[];
+  timeZoneId: string;
+}
+
+export interface WorkshopAppointment {
+  id: string;
+  vehicleName: string;
+  licensePlate: string;
+  customerName: string;
+  appointmentDate: string;
+  timeSlot: string;
+  serviceType: OfferedServiceType;
+  status: string;
+  notes: string | null;
+}
+
+export interface WorkshopServiceOption {
+  key: OfferedServiceType;
+  label: string;
+}
 
 export interface WorkshopProfile {
   id: string;
@@ -9,6 +68,8 @@ export interface WorkshopProfile {
   latitude: number;
   longitude: number;
   features: WorkshopFeature[];
+  vehicleType: WorkshopVehicleType | null;
+  supportedBrands: string[];
 }
 
 export interface WorkshopProfileInput {
@@ -18,6 +79,8 @@ export interface WorkshopProfileInput {
   latitude: number;
   longitude: number;
   features: WorkshopFeature[];
+  vehicleType: WorkshopVehicleType;
+  supportedBrands: string[];
 }
 
 export interface WorkshopVehicle {

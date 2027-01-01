@@ -1,4 +1,5 @@
 using MyCarApp.Domain.Entities.Abstractions;
+using MyCarApp.Domain.Enumerations;
 
 namespace MyCarApp.Domain.Entities;
 
@@ -12,10 +13,13 @@ public class Workshop : EntityBase
     public double Latitude { get; set; }
     public double Longitude { get; set; }
     public string? SupportedBrands { get; set; }
+    public VehicleType? VehicleType { get; set; }
     public string? SupportedServices { get; set; }
     public string? Features { get; set; }
     public TimeSpan? OpeningTime { get; set; }
     public TimeSpan? ClosingTime { get; set; }
+    public string? OpeningDays { get; set; }
+    public string? TimeZoneId { get; set; }
     public double Rating { get; set; }
 
     private Workshop() { }

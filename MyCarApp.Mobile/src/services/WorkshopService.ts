@@ -68,6 +68,7 @@ class WorkshopService {
   ): Promise<WorkshopSearchResult[]> {
     const workshops = await api.post<ApiWorkshopSearchResult[]>('/workshops/search', {
       brand: formData.brand || null,
+      vehicleType: formData.vehicleType,
       serviceType: formData.serviceType || null,
       userLatitude: location.latitude,
       userLongitude: location.longitude,

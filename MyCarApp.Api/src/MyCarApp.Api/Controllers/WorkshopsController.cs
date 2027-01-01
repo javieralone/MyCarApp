@@ -4,12 +4,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyCarApp.Commands.Appointments.Create;
 using MyCarApp.Commands.Workshops.Profile;
+using MyCarApp.Commands.Workshops.Schedule;
+using MyCarApp.Commands.Workshops.Services;
 using MyCarApp.Commands.Workshops.Vehicles;
 using MyCarApp.Domain.Enumerations;
 using MyCarApp.Queries.Workshops.Availability;
+using MyCarApp.Queries.Workshops.Appointments;
 using MyCarApp.Queries.Workshops.Get;
 using MyCarApp.Queries.Workshops.Profile;
 using MyCarApp.Queries.Workshops.Search;
+using MyCarApp.Queries.Workshops.Schedule;
+using MyCarApp.Queries.Workshops.Services;
 using MyCarApp.Queries.Workshops.ServiceTypes;
 using MyCarApp.Queries.Workshops.Vehicles;
 using System.Net;
@@ -111,7 +116,82 @@ public class WorkshopsController : CommonControllerBase
             request.PhoneNumber,
             request.Latitude,
             request.Longitude,
-            request.Features), cancellationToken);
+            request.Features,
+            request.VehicleType,
+            request.SupportedBrands), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("me/schedule")]
+    [Authorize]
+    [ProducesResponseType(typeof(WorkshopScheduleResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    public async Task<IActionResult> GetMySchedule(CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        WorkshopScheduleResponse? result = await _mediator.Send(
+            new GetMyWorkshopScheduleQuery(userId), cancellationToken);
+        return result is null ? NoContent() : Ok(result);
+    }
+
+    [HttpPut("me/schedule")]
+    [Authorize]
+    [ProducesResponseType(typeof(SaveWorkshopScheduleResponse), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    public async Task<IActionResult> SaveMySchedule(
+        [FromBody] SaveMyWorkshopScheduleRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.Days is null || request.Days.Any(day => day is null))
+            return BadRequest("The schedule must include each day of the week.");
+
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        SaveWorkshopScheduleResponse result = await _mediator.Send(new SaveWorkshopScheduleCommand(
+            userId,
+            request.Days.Select(day => new SaveWorkshopScheduleDay(
+                day.DayOfWeek,
+                day.IsOpen,
+                day.OpeningTime,
+                day.ClosingTime,
+                day.AppointmentSlots)).ToArray(),
+            request.TimeZoneId), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("me/appointments")]
+    [Authorize]
+    [ProducesResponseType(typeof(IEnumerable<MyWorkshopAppointmentResponse>), (int)HttpStatusCode.OK)]
+    public async Task<IActionResult> GetMyAppointments(CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        IEnumerable<MyWorkshopAppointmentResponse> result = await _mediator.Send(
+            new GetMyWorkshopAppointmentsQuery(userId), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("me/services")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<ServiceType>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.NoContent)]
+    public async Task<IActionResult> GetMyServices(CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        IReadOnlyList<ServiceType>? result = await _mediator.Send(
+            new GetMyWorkshopServicesQuery(userId), cancellationToken);
+        return result is null ? NoContent() : Ok(result);
+    }
+
+    [HttpPut("me/services")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<ServiceType>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+    public async Task<IActionResult> SaveMyServices(
+        [FromBody] SaveMyWorkshopServicesRequest request,
+        CancellationToken cancellationToken)
+    {
+        Guid userId = User.GetUserLogged().UserIdentifier ?? Guid.Empty;
+        IReadOnlyList<ServiceType> result = await _mediator.Send(
+            new SaveMyWorkshopServicesCommand(userId, request.Services), cancellationToken);
         return Ok(result);
     }
 
@@ -198,9 +278,24 @@ public record SaveMyWorkshopProfileRequest(
     string PhoneNumber,
     double Latitude,
     double Longitude,
-    IReadOnlyList<WorkshopServices>? Features = null);
+    IReadOnlyList<WorkshopServices>? Features = null,
+    VehicleType? VehicleType = null,
+    IReadOnlyList<string>? SupportedBrands = null);
 
 public record IntakeWorkshopVehicleRequest(string LicensePlate);
+
+public record SaveMyWorkshopScheduleRequest(
+    IReadOnlyList<SaveMyWorkshopScheduleDayRequest> Days,
+    string TimeZoneId);
+
+public record SaveMyWorkshopScheduleDayRequest(
+    DayOfWeek DayOfWeek,
+    bool IsOpen,
+    string? OpeningTime,
+    string? ClosingTime,
+    IReadOnlyList<string> AppointmentSlots);
+
+public record SaveMyWorkshopServicesRequest(IReadOnlyList<ServiceType> Services);
 
 public class CreateWorkshopRepairRequest
 {

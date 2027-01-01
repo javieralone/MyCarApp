@@ -33,15 +33,21 @@ public class SaveMyWorkshopProfileCommandHandlerShould
                 "555-0100",
                 10,
                 20,
-                [WorkshopServices.Towing, WorkshopServices.CreditCards]),
+                [WorkshopServices.Towing, WorkshopServices.CreditCards],
+                VehicleType.Car,
+                ["Fiat", "Peugeot"]),
             CancellationToken.None);
 
         Assert.Equal(user.Email, response.Email);
         Assert.Equal(new[] { "Towing", "CreditCards" }, response.Features);
+        Assert.Equal(VehicleType.Car, response.VehicleType);
+        Assert.Equal(new[] { "Fiat", "Peugeot" }, response.SupportedBrands);
         await workshops.Received(1).AddAsync(
             Arg.Is<Workshop>(workshop =>
                 workshop.Email == user.Email
-                && workshop.Features == "Towing,CreditCards"),
+                && workshop.Features == "Towing,CreditCards"
+                && workshop.VehicleType == VehicleType.Car
+                && workshop.SupportedBrands == "Fiat,Peugeot"),
             Arg.Any<CancellationToken>());
     }
 

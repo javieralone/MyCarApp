@@ -863,6 +863,11 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("Name");
 
+                    b.Property<string>("OpeningDays")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("OpeningDays");
+
                     b.Property<TimeSpan?>("OpeningTime")
                         .HasColumnType("time")
                         .HasColumnName("OpeningTime");
@@ -892,6 +897,16 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("SupportedServices");
+
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("TimeZoneId");
+
+                    b.Property<string>("VehicleType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("VehicleType");
 
                     b.HasKey("Id");
 
@@ -1004,6 +1019,67 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                     b.ToTable("WorkshopVehicleEntries", (string)null);
                 });
 
+            modelBuilder.Entity("MyCarApp.Domain.Entities.WorkshopWeeklySchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Id");
+
+                    b.Property<string>("AppointmentSlots")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("AppointmentSlots");
+
+                    b.Property<TimeSpan?>("ClosingTime")
+                        .HasColumnType("time")
+                        .HasColumnName("ClosingTime");
+
+                    b.Property<DateTime?>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DayOfWeek")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("DayOfWeek");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IsDeleted");
+
+                    b.Property<bool>("IsOpen")
+                        .HasColumnType("bit")
+                        .HasColumnName("IsOpen");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LastModificationTime");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<TimeSpan?>("OpeningTime")
+                        .HasColumnType("time")
+                        .HasColumnName("OpeningTime");
+
+                    b.Property<Guid>("WorkshopId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("WorkshopId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkshopId", "DayOfWeek")
+                        .IsUnique();
+
+                    b.ToTable("WorkshopWeeklySchedules", (string)null);
+                });
+
             modelBuilder.Entity("MyCarApp.Domain.Entities.Workshop", b =>
                 {
                     b.HasOne("MyCarApp.Domain.Entities.User", null)
@@ -1029,6 +1105,15 @@ namespace MyCarApp.Infrastructure.Data.Migrations
                     b.Navigation("Vehicle");
 
                     b.Navigation("Workshop");
+                });
+
+            modelBuilder.Entity("MyCarApp.Domain.Entities.WorkshopWeeklySchedule", b =>
+                {
+                    b.HasOne("MyCarApp.Domain.Entities.Workshop", null)
+                        .WithMany()
+                        .HasForeignKey("WorkshopId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

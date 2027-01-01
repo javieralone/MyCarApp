@@ -8,6 +8,11 @@ public class ApplicationDapperConnection : IApplicationDapperConnection
 {
     private readonly string _connectionString;
 
+    static ApplicationDapperConnection()
+    {
+        SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
+    }
+
     public ApplicationDapperConnection(IConfiguration configuration)
     {
         _connectionString = configuration.GetConnectionString("DefaultConnection")!;

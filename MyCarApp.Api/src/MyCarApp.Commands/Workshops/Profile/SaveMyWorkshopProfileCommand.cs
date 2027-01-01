@@ -10,7 +10,9 @@ public record SaveMyWorkshopProfileCommand(
     string PhoneNumber,
     double Latitude,
     double Longitude,
-    IReadOnlyList<WorkshopServices>? Features = null) : IRequest<SaveMyWorkshopProfileCommandResponse>;
+    IReadOnlyList<WorkshopServices>? Features = null,
+    VehicleType? VehicleType = null,
+    IReadOnlyList<string>? SupportedBrands = null) : IRequest<SaveMyWorkshopProfileCommandResponse>;
 
 public record SaveMyWorkshopProfileCommandResponse(
     Guid Id,
@@ -20,4 +22,6 @@ public record SaveMyWorkshopProfileCommandResponse(
     string Email,
     double Latitude,
     double Longitude,
-    IReadOnlyList<string> Features);
+    IReadOnlyList<string> Features,
+    VehicleType? VehicleType,
+    IReadOnlyList<string> SupportedBrands);

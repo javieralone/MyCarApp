@@ -1,3 +1,5 @@
+using MyCarApp.Domain.Enumerations;
+
 namespace MyCarApp.Queries.Workshops.Profile;
 
 public record WorkshopProfileResponse(
@@ -8,4 +10,6 @@ public record WorkshopProfileResponse(
     string Email,
     double Latitude,
     double Longitude,
-    IEnumerable<string> Features);
+    IEnumerable<string> Features,
+    VehicleType? VehicleType,
+    IEnumerable<string> SupportedBrands);

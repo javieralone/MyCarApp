@@ -1,3 +1,5 @@
+import { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { WorkshopVehicle } from './workshop';
 import { Car, FindWorkshopFormData, RepairHistory, WorkshopSearchResult } from './index';
@@ -8,9 +10,16 @@ export type AuthStackParamList = {
   Register: undefined;
 };
 
+export type WorkshopTabParamList = {
+  Dashboard: undefined;
+  Appointments: undefined;
+  Services: undefined;
+  MyWorkshop: undefined;
+};
+
 // Main App Stack
 export type MainStackParamList = {
-  Dashboard: undefined;
+  Tabs: NavigatorScreenParams<WorkshopTabParamList>;
   Profile: undefined;
   AddCar: undefined;
   CarDetail: { car: Car };
@@ -41,6 +50,10 @@ export type RootStackParamList = {
 // Navigation Props
 export type AuthStackNavigationProp = StackNavigationProp<AuthStackParamList>;
 export type MainStackNavigationProp = StackNavigationProp<MainStackParamList>;
+export type WorkshopTabNavigationProp = CompositeNavigationProp<
+  BottomTabNavigationProp<WorkshopTabParamList>,
+  MainStackNavigationProp
+>;
 export type RootStackNavigationProp = StackNavigationProp<RootStackParamList>;
 
 // Route Props

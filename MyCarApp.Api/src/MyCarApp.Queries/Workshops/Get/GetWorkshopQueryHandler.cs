@@ -1,5 +1,7 @@
 using MediatR;
+using MyCarApp.Domain.Services;
 using MyCarApp.Infrastructure.Data.DapperConfiguration;
+using System.Globalization;
 
 namespace MyCarApp.Queries.Workshops.Get;
 
@@ -13,7 +15,7 @@ public class GetWorkshopQueryHandler : IRequestHandler<GetWorkshopQuery, Worksho
     {
         const string sql = @"
             SELECT Id, Name, Address, PhoneNumber, Email, Latitude, Longitude,
-                   Rating, OpeningTime, ClosingTime, SupportedServices, Features
+                   Rating, OpeningTime, ClosingTime, OpeningDays, TimeZoneId, SupportedServices, Features
             FROM Workshops
             WHERE Id = @WorkshopId AND IsDeleted = 0";
 
@@ -25,18 +27,30 @@ public class GetWorkshopQueryHandler : IRequestHandler<GetWorkshopQuery, Worksho
         if (row is null)
             throw new KeyNotFoundException($"Workshop {request.WorkshopId} not found.");
 
-        TimeSpan utcNow = DateTime.UtcNow.TimeOfDay;
-        bool isOpen = row.OpeningTime.HasValue && row.ClosingTime.HasValue
-            ? utcNow >= row.OpeningTime.Value && utcNow <= row.ClosingTime.Value
-            : true;
+        DateTime utcNow = DateTime.UtcNow;
+        DateTime localNow = WorkshopScheduleRules.GetLocalDateTime(utcNow, row.TimeZoneId);
+        const string scheduleSql = @"
+            SELECT DayOfWeek, IsOpen, OpeningTime, ClosingTime
+            FROM WorkshopWeeklySchedules
+            WHERE WorkshopId = @WorkshopId AND IsDeleted = 0";
+        IEnumerable<WeeklyScheduleRow> weeklySchedules = await _db.QueryAsync<WeeklyScheduleRow>(
+            scheduleSql,
+            new { WorkshopId = row.Id },
+            cancellationToken);
+        bool hasWeeklySchedule = weeklySchedules.Any();
+        WeeklyScheduleRow? todaySchedule = weeklySchedules.FirstOrDefault(schedule =>
+            Enum.TryParse(schedule.DayOfWeek, true, out DayOfWeek day)
+            && day == localNow.DayOfWeek);
 
-        string? openingTime = row.OpeningTime.HasValue
-            ? $"{row.OpeningTime.Value.Hours:D2}:{row.OpeningTime.Value.Minutes:D2}"
-            : null;
-
-        string? closingTime = row.ClosingTime.HasValue
-            ? $"{row.ClosingTime.Value.Hours:D2}:{row.ClosingTime.Value.Minutes:D2}"
-            : null;
+        bool isOpen = !hasWeeklySchedule
+            ? WorkshopScheduleRules.IsOpenNow(
+                row.OpeningDays, row.OpeningTime, row.ClosingTime, row.TimeZoneId, utcNow)
+            : todaySchedule is not null && WorkshopScheduleRules.IsOpenAtLocalTime(
+                todaySchedule.IsOpen, todaySchedule.OpeningTime, todaySchedule.ClosingTime, localNow);
+        TimeSpan? openingTimeValue = hasWeeklySchedule ? todaySchedule?.OpeningTime : row.OpeningTime;
+        TimeSpan? closingTimeValue = hasWeeklySchedule ? todaySchedule?.ClosingTime : row.ClosingTime;
+        string? openingTime = openingTimeValue?.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        string? closingTime = closingTimeValue?.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 
         IEnumerable<string> services = string.IsNullOrWhiteSpace(row.SupportedServices)
             ? []
@@ -65,6 +79,12 @@ public class GetWorkshopQueryHandler : IRequestHandler<GetWorkshopQuery, Worksho
     private record WorkshopRow(
         Guid Id, string Name, string Address, string PhoneNumber, string Email,
         double Latitude, double Longitude, double Rating,
-        TimeSpan? OpeningTime, TimeSpan? ClosingTime,
+        TimeSpan? OpeningTime, TimeSpan? ClosingTime, string? OpeningDays, string? TimeZoneId,
         string? SupportedServices, string? Features);
+
+    private record WeeklyScheduleRow(
+        string DayOfWeek,
+        bool IsOpen,
+        TimeSpan? OpeningTime,
+        TimeSpan? ClosingTime);
 }

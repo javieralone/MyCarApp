@@ -32,6 +32,8 @@ public class SaveMyWorkshopProfileCommandHandler
             workshop = Workshop.Create(
                 request.Name, request.Address, request.PhoneNumber, user.Email,
                 request.Latitude, request.Longitude, request.UserId);
+            workshop.VehicleType = request.VehicleType;
+            workshop.SupportedBrands = SerializeBrands(request.SupportedBrands);
             workshop.Features = SerializeFeatures(request.Features);
             await _workshopRepository.AddAsync(workshop, cancellationToken);
         }
@@ -40,6 +42,8 @@ public class SaveMyWorkshopProfileCommandHandler
             workshop.UpdateDetails(
                 request.Name, request.Address, request.PhoneNumber, user.Email,
                 request.Latitude, request.Longitude);
+            workshop.VehicleType = request.VehicleType;
+            workshop.SupportedBrands = SerializeBrands(request.SupportedBrands);
             if (request.Features is not null)
                 workshop.Features = SerializeFeatures(request.Features);
             await _workshopRepository.UpdateAsync(workshop, cancellationToken);
@@ -53,16 +57,30 @@ public class SaveMyWorkshopProfileCommandHandler
             workshop.Email,
             workshop.Latitude,
             workshop.Longitude,
-            ParseFeatures(workshop.Features));
+            ParseFeatures(workshop.Features),
+            workshop.VehicleType,
+            ParseBrands(workshop.SupportedBrands));
     }
 
     private static string? SerializeFeatures(IReadOnlyList<WorkshopServices>? features) =>
         features is null ? null : string.Join(',', features.Distinct());
+
+    private static string? SerializeBrands(IReadOnlyList<string>? brands) =>
+        brands is null
+            ? null
+            : string.Join(',', brands.Select(brand => brand.Trim()).Distinct(StringComparer.OrdinalIgnoreCase));
 
     private static IReadOnlyList<string> ParseFeatures(string? features) =>
         string.IsNullOrWhiteSpace(features)
             ? []
             : features.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct()
+                .ToArray();
+
+    private static IReadOnlyList<string> ParseBrands(string? brands) =>
+        string.IsNullOrWhiteSpace(brands)
+            ? []
+            : brands.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 }

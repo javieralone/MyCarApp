@@ -4,6 +4,11 @@ import {
   WorkshopProfileInput,
   WorkshopRepair,
   WorkshopRepairInput,
+  WorkshopAppointment,
+  WorkshopSchedule,
+  WorkshopScheduleInput,
+  WorkshopServiceOption,
+  OfferedServiceType,
   WorkshopVehicle,
 } from '../types/workshop';
 
@@ -23,6 +28,30 @@ class WorkshopIntakeService {
 
   saveProfile(profile: WorkshopProfileInput): Promise<WorkshopProfile> {
     return api.put<WorkshopProfile>('/workshops/me', profile);
+  }
+
+  getSchedule(): Promise<WorkshopSchedule | null> {
+    return api.getOptional<WorkshopSchedule>('/workshops/me/schedule');
+  }
+
+  saveSchedule(schedule: WorkshopScheduleInput): Promise<WorkshopSchedule> {
+    return api.put<WorkshopSchedule>('/workshops/me/schedule', schedule);
+  }
+
+  getAppointments(): Promise<WorkshopAppointment[]> {
+    return api.get<WorkshopAppointment[]>('/workshops/me/appointments');
+  }
+
+  getServiceTypes(): Promise<WorkshopServiceOption[]> {
+    return api.get<WorkshopServiceOption[]>('/workshops/service-types');
+  }
+
+  getMyServices(): Promise<OfferedServiceType[] | null> {
+    return api.getOptional<OfferedServiceType[]>('/workshops/me/services');
+  }
+
+  saveMyServices(services: OfferedServiceType[]): Promise<OfferedServiceType[]> {
+    return api.put<OfferedServiceType[]>('/workshops/me/services', { services });
   }
 
   getVehicles(): Promise<WorkshopVehicle[]> {

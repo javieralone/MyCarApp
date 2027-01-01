@@ -19,10 +19,16 @@ public class WorkshopConfiguration : IEntityTypeConfiguration<Workshop>
         builder.Property(w => w.Latitude).HasColumnName("Latitude");
         builder.Property(w => w.Longitude).HasColumnName("Longitude");
         builder.Property(w => w.SupportedBrands).HasColumnName("SupportedBrands").HasMaxLength(1000);
+        builder.Property(w => w.VehicleType)
+            .HasColumnName("VehicleType")
+            .HasConversion<string>()
+            .HasMaxLength(20);
         builder.Property(w => w.SupportedServices).HasColumnName("SupportedServices").HasMaxLength(500);
         builder.Property(w => w.Features).HasColumnName("Features").HasMaxLength(500);
         builder.Property(w => w.OpeningTime).HasColumnName("OpeningTime");
         builder.Property(w => w.ClosingTime).HasColumnName("ClosingTime");
+        builder.Property(w => w.OpeningDays).HasColumnName("OpeningDays").HasMaxLength(100);
+        builder.Property(w => w.TimeZoneId).HasColumnName("TimeZoneId").HasMaxLength(100);
         builder.Property(w => w.Rating).HasColumnName("Rating").HasDefaultValue(0.0);
         builder.Property(w => w.CreationTime).HasColumnName("CreationTime");
         builder.Property(w => w.LastModificationTime).HasColumnName("LastModificationTime");

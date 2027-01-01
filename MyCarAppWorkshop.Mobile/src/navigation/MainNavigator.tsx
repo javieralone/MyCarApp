@@ -1,6 +1,6 @@
 import React from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
-import DashboardScreen from '../screens/DashboardScreen';
+import MainTabNavigator from './MainTabNavigator';
 import WorkshopProfileScreen from '../screens/workshop/WorkshopProfileScreen';
 import PlateScanScreen from '../screens/workshop/PlateScanScreen';
 import VehicleDetailScreen from '../screens/workshop/VehicleDetailScreen';
@@ -16,7 +16,7 @@ const MainNavigator: React.FC = () => {
         headerShown: false,
       }}
     >
-      <Stack.Screen name="Dashboard" component={DashboardScreen} />
+      <Stack.Screen name="Tabs" component={MainTabNavigator} />
       <Stack.Screen name="WorkshopProfile" component={WorkshopProfileScreen} />
       <Stack.Screen name="PlateScan" component={PlateScanScreen} />
       <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />

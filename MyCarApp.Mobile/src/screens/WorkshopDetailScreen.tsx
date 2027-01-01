@@ -23,6 +23,15 @@ import ErrorMessage from '../components/ErrorMessage';
 import ActionButton from '../components/ActionButton';
 import WorkshopService from '../services/WorkshopService';
 
+const toLocalDateKey = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const getLastBookableDate = (): string => {
+  const lastDate = new Date();
+  lastDate.setDate(lastDate.getDate() + 27);
+  return toLocalDateKey(lastDate);
+};
+
 type WorkshopDetailScreenNavigationProp = StackNavigationProp<MainStackParamList, 'WorkshopDetail'>;
 type WorkshopDetailScreenRouteProp = RouteProp<MainStackParamList, 'WorkshopDetail'>;
 
@@ -75,7 +84,7 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
     if (!workshopDetail) return;
 
     const marked: any = {};
-    const today = new Date().toISOString().split('T')[0];
+    const today = workshopDetail.availability[0]?.date ?? toLocalDateKey(new Date());
 
     workshopDetail.availability.forEach((day) => {
       const isToday = day.date === today;
@@ -351,8 +360,8 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
               textMonthFontSize: 18,
               textDayHeaderFontSize: 14,
             }}
-            minDate={new Date().toISOString().split('T')[0]}
-            maxDate={new Date(Date.now() + 28 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+            minDate={workshopDetail.availability[0]?.date ?? toLocalDateKey(new Date())}
+            maxDate={workshopDetail.availability[workshopDetail.availability.length - 1]?.date ?? getLastBookableDate()}
             hideExtraDays={true}
             disableMonthChange={false}
             firstDay={1}
@@ -400,7 +409,7 @@ const WorkshopDetailScreen: React.FC<WorkshopDetailScreenProps> = ({
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Select Time</Text>
               <Text style={styles.modalSubtitle}>
-                {new Date(selectedDate).toLocaleDateString('en-US', { 
+                {new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-US', {
                   weekday: 'long', 
                   year: 'numeric', 
                   month: 'long', 

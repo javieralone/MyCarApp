@@ -1,4 +1,5 @@
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Enumerations;
 using MediatR;
 using MyCarApp.Domain.Interfaces;
 
@@ -39,6 +40,10 @@ public class GetMyWorkshopProfileQueryHandler : IRequestHandler<GetMyWorkshopPro
             user.Email,
             workshop.Latitude,
             workshop.Longitude,
-            features);
+            features,
+            workshop.VehicleType,
+            string.IsNullOrWhiteSpace(workshop.SupportedBrands)
+                ? []
+                : workshop.SupportedBrands.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 }

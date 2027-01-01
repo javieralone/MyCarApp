@@ -13,20 +13,22 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { MainStackNavigationProp } from '../types/navigation';
-import { WorkshopProfile, WorkshopVehicle } from '../types/workshop';
+import { WorkshopTabNavigationProp } from '../types/navigation';
+import { WorkshopAppointment, WorkshopProfile, WorkshopVehicle } from '../types/workshop';
 import WorkshopIntakeService from '../services/WorkshopIntakeService';
 import { formatCurrency, screenStyles, workshopColors } from '../constants/workshopTheme';
 import { getErrorMessage } from '../utils/errorMessage';
 
 interface DashboardScreenProps {
-  navigation: MainStackNavigationProp;
+  navigation: WorkshopTabNavigationProp;
 }
 
 const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
   const { user, logout } = useAuth();
   const [profile, setProfile] = useState<WorkshopProfile | null>(null);
   const [vehicles, setVehicles] = useState<WorkshopVehicle[]>([]);
+  const [appointments, setAppointments] = useState<WorkshopAppointment[]>([]);
+  const [activeServiceCount, setActiveServiceCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,14 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
         return;
       }
       setProfile(savedProfile);
-      setVehicles(await WorkshopIntakeService.getVehicles());
+      const [workshopVehicles, workshopAppointments, workshopServices] = await Promise.all([
+        WorkshopIntakeService.getVehicles(),
+        WorkshopIntakeService.getAppointments(),
+        WorkshopIntakeService.getMyServices(),
+      ]);
+      setVehicles(workshopVehicles);
+      setAppointments(workshopAppointments);
+      setActiveServiceCount(workshopServices?.length ?? 0);
     } catch (loadError) {
       setError(getErrorMessage(loadError, 'Could not load workshop details. Check your connection and try again.'));
     } finally {
@@ -78,8 +87,9 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
     );
   }
 
-  const totalToday = vehicles.filter(vehicle =>
-    new Date(vehicle.enteredAt).toDateString() === new Date().toDateString()).length;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const appointmentsToday = appointments.filter(appointment => appointment.appointmentDate === today).length;
 
   return (
     <SafeAreaView style={screenStyles.container}>
@@ -99,13 +109,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
             <MaterialCommunityIcons name="wrench-clock" size={21} color={workshopColors.ink} />
           </View>
           <View style={styles.topActions}>
-            <TouchableOpacity
-              accessibilityLabel="Edit workshop details"
-              style={styles.iconButton}
-              onPress={() => navigation.navigate('WorkshopProfile')}
-            >
-              <MaterialCommunityIcons name="store-edit-outline" size={21} color={workshopColors.ink} />
-            </TouchableOpacity>
             <TouchableOpacity
               accessibilityLabel="Sign out"
               style={styles.iconButton}
@@ -158,8 +161,15 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
             <View style={[styles.metricIcon, { backgroundColor: '#F0F3E4' }]}>
               <MaterialCommunityIcons name="calendar-check-outline" size={19} color="#788A35" />
             </View>
-            <Text style={styles.metricValue}>{totalToday}</Text>
-            <Text style={styles.metricLabel}>Checked in today</Text>
+            <Text style={styles.metricValue}>{appointmentsToday}</Text>
+            <Text style={styles.metricLabel}>Appointments today</Text>
+          </View>
+          <View style={styles.metricCard}>
+            <View style={[styles.metricIcon, { backgroundColor: '#E8F1EE' }]}>
+              <MaterialCommunityIcons name="wrench-outline" size={19} color={workshopColors.teal} />
+            </View>
+            <Text style={styles.metricValue}>{activeServiceCount}</Text>
+            <Text style={styles.metricLabel}>Active services</Text>
           </View>
         </View>
 
@@ -267,14 +277,14 @@ const styles = StyleSheet.create({
   intakeCopy: { flex: 1, marginHorizontal: 13 },
   intakeTitle: { color: workshopColors.ink, fontSize: 16, fontWeight: '800' },
   intakeDescription: { color: '#536345', fontSize: 12, marginTop: 4 },
-  metricsRow: { flexDirection: 'row', gap: 12, marginBottom: 28 },
+  metricsRow: { flexDirection: 'row', gap: 8, marginBottom: 28 },
   metricCard: {
-    flex: 1, borderRadius: 18, padding: 15, backgroundColor: workshopColors.surface,
+    flex: 1, borderRadius: 16, padding: 11, backgroundColor: workshopColors.surface,
     borderWidth: 1, borderColor: workshopColors.border,
   },
-  metricIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  metricValue: { color: workshopColors.ink, fontSize: 24, fontWeight: '800' },
-  metricLabel: { color: workshopColors.muted, fontSize: 12, marginTop: 3 },
+  metricIcon: { width: 31, height: 31, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  metricValue: { color: workshopColors.ink, fontSize: 22, fontWeight: '800' },
+  metricLabel: { color: workshopColors.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 },
   sectionTitle: { color: workshopColors.ink, fontSize: 18, fontWeight: '800' },
   sectionSubtitle: { color: workshopColors.muted, fontSize: 12, marginTop: 3 },

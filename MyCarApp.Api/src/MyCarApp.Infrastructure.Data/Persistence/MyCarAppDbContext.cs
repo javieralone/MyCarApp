@@ -21,6 +21,7 @@ public class MyCarAppDbContext : DbContext
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public DbSet<EmailNotification> EmailNotifications { get; set; }
     public DbSet<WorkshopAvailableSlot> WorkshopAvailableSlots { get; set; }
+    public DbSet<WorkshopWeeklySchedule> WorkshopWeeklySchedules { get; set; }
     public DbSet<WorkshopVehicleEntry> WorkshopVehicleEntries { get; set; }
 
     public MyCarAppDbContext(DbContextOptions<MyCarAppDbContext> options) : base(options)
@@ -44,6 +45,7 @@ public class MyCarAppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new PasswordResetTokenConfiguration());
         modelBuilder.ApplyConfiguration(new EmailNotificationConfiguration());
         modelBuilder.ApplyConfiguration(new WorkshopAvailableSlotConfiguration());
+        modelBuilder.ApplyConfiguration(new WorkshopWeeklyScheduleConfiguration());
         modelBuilder.ApplyConfiguration(new WorkshopVehicleEntryConfiguration());
     }
 }

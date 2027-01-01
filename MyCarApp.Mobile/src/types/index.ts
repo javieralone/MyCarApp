@@ -137,6 +137,7 @@ export interface WorkshopServiceType {
 
 export interface FindWorkshopFormData {
   selectedCarId?: string;
+  vehicleType: 'Car' | 'Truck' | 'Motorcycle';
   brand: string;
   model: string;
   serviceType: string;

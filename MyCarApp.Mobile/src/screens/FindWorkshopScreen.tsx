@@ -21,7 +21,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
 import CarService from '../services/CarService';
 import WorkshopService, { WorkshopSearchValidationError } from '../services/WorkshopService';
-import { getBrands, getModelsByBrand, CarModel } from '../constants/carData';
+import { getVehicleBrands, getVehicleModels, VehicleCategory } from '../constants/vehicleOptions';
 import * as Location from 'expo-location';
 
 interface FindWorkshopScreenProps {
@@ -34,6 +34,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   const darkMode = user?.darkMode ?? false;
   const [formData, setFormData] = useState<FindWorkshopFormData>({
     selectedCarId: undefined,
+    vehicleType: 'Car',
     brand: '',
     model: '',
     serviceType: '',
@@ -44,10 +45,12 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingCars, setIsLoadingCars] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [availableModels, setAvailableModels] = useState<CarModel[]>([]);
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [serviceTypes, setServiceTypes] = useState<WorkshopServiceType[]>([]);
 
-  const brands = getBrands();
+  const vehicleCategory: VehicleCategory =
+    formData.vehicleType === 'Motorcycle' ? 'Motorcycle' : 'Car';
+  const brands = getVehicleBrands(vehicleCategory).map(brand => ({ id: brand, name: brand }));
 
   useEffect(() => {
     loadCars();
@@ -76,9 +79,19 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
   };
 
   const updateFormData = (field: keyof FindWorkshopFormData, value: string) => {
-    if (field === 'brand') {
+    if (field === 'vehicleType') {
+      const vehicleType = value === 'Truck' || value === 'Motorcycle' ? value : 'Car';
+      setFormData(previous => ({
+        ...previous,
+        selectedCarId: undefined,
+        vehicleType,
+        brand: '',
+        model: '',
+      }));
+      setAvailableModels([]);
+    } else if (field === 'brand') {
       setFormData(previous => ({ ...previous, brand: value, model: '' }));
-      setAvailableModels(getModelsByBrand(value));
+      setAvailableModels(getVehicleModels(vehicleCategory, value));
     } else {
       setFormData(previous => ({ ...previous, [field]: value }));
     }
@@ -91,10 +104,15 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
       setFormData(prev => ({
         ...prev,
         selectedCarId: carId,
+        vehicleType: selectedCar.vehicleType === 'Motorcycle'
+          ? 'Motorcycle'
+          : selectedCar.vehicleType === 'Truck' ? 'Truck' : 'Car',
         brand: selectedCar.brand,
         model: selectedCar.model,
       }));
-      setAvailableModels(getModelsByBrand(selectedCar.brand));
+      const selectedCategory: VehicleCategory =
+        selectedCar.vehicleType === 'Motorcycle' ? 'Motorcycle' : 'Car';
+      setAvailableModels(getVehicleModels(selectedCategory, selectedCar.brand));
     }
   };
 
@@ -194,6 +212,22 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
         </View>
       ) : null}
 
+      <View style={styles.fieldContainer}>
+        <SelectorField
+          label={t('findWorkshop.vehicleType')}
+          value={formData.vehicleType}
+          onValueChange={value => updateFormData('vehicleType', value)}
+          options={[
+            { id: 'Car', name: t('findWorkshop.car') },
+            { id: 'Truck', name: t('findWorkshop.truck') },
+            { id: 'Motorcycle', name: t('findWorkshop.motorcycle') },
+          ]}
+          placeholder={t('findWorkshop.selectVehicleType')}
+          disabled={!!formData.selectedCarId}
+          darkMode={darkMode}
+        />
+      </View>
+
       {formData.selectedCarId ? (
         <View style={styles.clearButtonContainer}>
           <TouchableOpacity
@@ -246,7 +280,7 @@ const FindWorkshopScreen: React.FC<FindWorkshopScreenProps> = ({ navigation }) =
           label={t('addCar.model')}
           value={formData.model}
           onValueChange={(value) => updateFormData('model', value)}
-          options={availableModels.map(model => ({ id: model.id, name: model.name }))}
+          options={availableModels.map(model => ({ id: model, name: model }))}
           placeholder={formData.brand ? t('addCar.selectModel') : t('addCar.selectBrandFirst')}
           error={errors.includes('modelRequired') ? t('findWorkshop.modelRequired') : undefined}
           searchable={true}

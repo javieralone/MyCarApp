@@ -1,4 +1,5 @@
 using MyCarApp.Domain.Entities;
+using MyCarApp.Domain.Services;
 using MyCarApp.Domain.Interfaces;
 using MyCarApp.Infrastructure.Data.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +18,51 @@ public class RepairAppointmentRepository : IRepairAppointmentRepository
     public async Task<bool> IsSlotAvailableAsync(
         Guid workshopId, DateOnly appointmentDate, string timeSlot, CancellationToken ct)
     {
-        bool slotExists = await _dbContext.WorkshopAvailableSlots.AnyAsync(
-            slot => slot.WorkshopId == workshopId
-                && slot.Date == appointmentDate
-                && slot.TimeSlot == timeSlot
-                && !slot.IsDeleted,
-            ct);
+        var workshop = await _dbContext.Workshops
+            .AsNoTracking()
+            .Where(workshop => workshop.Id == workshopId && !workshop.IsDeleted)
+            .Select(workshop => new
+            {
+                workshop.TimeZoneId
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (workshop is null)
+            return false;
+
+        List<WorkshopWeeklySchedule> weeklySchedules = await _dbContext.WorkshopWeeklySchedules
+            .AsNoTracking()
+            .Where(schedule => schedule.WorkshopId == workshopId && !schedule.IsDeleted)
+            .ToListAsync(ct);
+
+        bool slotExists;
+        if (weeklySchedules.Count > 0)
+        {
+            WorkshopWeeklySchedule? schedule = weeklySchedules
+                .SingleOrDefault(value => value.DayOfWeek == appointmentDate.DayOfWeek);
+            if (schedule is null || !schedule.IsOpen)
+                return false;
+
+            DateTime localNow = WorkshopScheduleRules.GetLocalDateTime(DateTime.UtcNow, workshop.TimeZoneId);
+            DateOnly localToday = DateOnly.FromDateTime(localNow);
+            if (appointmentDate < localToday || appointmentDate >= localToday.AddDays(28))
+                return false;
+
+            slotExists = WorkshopScheduleRules.ParseSlots(schedule.AppointmentSlots)
+                .Contains(timeSlot, StringComparer.Ordinal)
+                && WorkshopScheduleRules.IsValidAppointmentSlot(
+                    schedule.IsOpen, timeSlot, schedule.OpeningTime, schedule.ClosingTime)
+                && WorkshopScheduleRules.IsSlotInFuture(appointmentDate, timeSlot, localNow);
+        }
+        else
+        {
+            slotExists = await _dbContext.WorkshopAvailableSlots.AnyAsync(
+                slot => slot.WorkshopId == workshopId
+                    && slot.Date == appointmentDate
+                    && slot.TimeSlot == timeSlot
+                    && !slot.IsDeleted,
+                ct);
+        }
 
         if (!slotExists)
             return false;

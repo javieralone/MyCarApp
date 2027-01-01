@@ -1,4 +1,5 @@
 using MediatR;
+using MyCarApp.Domain.Services;
 using MyCarApp.Infrastructure.Data.DapperConfiguration;
 
 namespace MyCarApp.Queries.Workshops.Search;
@@ -12,11 +13,13 @@ public class SearchWorkshopsQueryHandler : IRequestHandler<SearchWorkshopsQuery,
     public async Task<IEnumerable<WorkshopResponse>> Handle(
         SearchWorkshopsQuery request, CancellationToken cancellationToken)
     {
-        string sql = @"
-            SELECT Id, Name, Address, PhoneNumber, Latitude, Longitude, OpeningTime, ClosingTime, Rating
+        const string sql = @"
+            SELECT Id, Name, Address, PhoneNumber, Latitude, Longitude,
+                   OpeningTime, ClosingTime, OpeningDays, TimeZoneId, Rating
             FROM Workshops
             WHERE IsDeleted = 0
-              AND (@Brand IS NULL OR SupportedBrands LIKE '%' + @Brand + '%')
+              AND (@VehicleType IS NULL OR VehicleType = @VehicleType)
+              AND (@Brand IS NULL OR CHARINDEX(',' + @Brand + ',', ',' + ISNULL(SupportedBrands, '') + ',') > 0)
               AND (@ServiceType IS NULL OR SupportedServices LIKE '%' + @ServiceType + '%')";
 
         IEnumerable<WorkshopRow> rows = await _db.QueryAsync<WorkshopRow>(
@@ -24,28 +27,63 @@ public class SearchWorkshopsQueryHandler : IRequestHandler<SearchWorkshopsQuery,
             new
             {
                 Brand = string.IsNullOrWhiteSpace(request.Request.Brand) ? null : request.Request.Brand,
+                VehicleType = request.Request.VehicleType?.ToString(),
                 ServiceType = string.IsNullOrWhiteSpace(request.Request.ServiceType) ? null : request.Request.ServiceType
             },
             cancellationToken);
-
-        TimeSpan utcNow = DateTime.UtcNow.TimeOfDay;
+        const string weeklySchedulesSql = @"
+            SELECT WorkshopId, DayOfWeek, IsOpen, OpeningTime, ClosingTime
+            FROM WorkshopWeeklySchedules
+            WHERE IsDeleted = 0";
+        IEnumerable<WeeklyScheduleRow> weeklyScheduleRows = await _db.QueryAsync<WeeklyScheduleRow>(
+            weeklySchedulesSql, null, cancellationToken);
+        Dictionary<Guid, Dictionary<DayOfWeek, WeeklyScheduleRow>> schedulesByWorkshop =
+            weeklyScheduleRows
+                .Where(row => Enum.TryParse(row.DayOfWeek, true, out DayOfWeek day)
+                    && Enum.IsDefined(typeof(DayOfWeek), day))
+                .GroupBy(row => row.WorkshopId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.ToDictionary(row => Enum.Parse<DayOfWeek>(row.DayOfWeek, true)));
+        DateTime utcNow = DateTime.UtcNow;
 
         const int maxResults = 50;
         double radiusKm = request.Request.RadiusKm > 0 ? request.Request.RadiusKm : 20;
 
         return rows
-            .Select(row => new WorkshopResponse(
-                Id: row.Id,
-                Name: row.Name,
-                Address: row.Address,
-                Phone: row.PhoneNumber,
-                Rating: row.Rating,
-                DistanceKm: Math.Round(CalculateDistanceKm(
-                    request.Request.UserLatitude, request.Request.UserLongitude,
-                    row.Latitude, row.Longitude), 1),
-                IsOpen: CalculateIsOpen(row.OpeningTime, row.ClosingTime, utcNow),
-                Latitude: row.Latitude,
-                Longitude: row.Longitude))
+            .Select(row =>
+            {
+                DateTime localNow = WorkshopScheduleRules.GetLocalDateTime(utcNow, row.TimeZoneId);
+                bool isOpen;
+                if (schedulesByWorkshop.TryGetValue(
+                    row.Id, out Dictionary<DayOfWeek, WeeklyScheduleRow>? workshopSchedules))
+                {
+                    isOpen = workshopSchedules.TryGetValue(localNow.DayOfWeek, out WeeklyScheduleRow? todaySchedule)
+                        && WorkshopScheduleRules.IsOpenAtLocalTime(
+                            todaySchedule.IsOpen,
+                            todaySchedule.OpeningTime,
+                            todaySchedule.ClosingTime,
+                            localNow);
+                }
+                else
+                {
+                    isOpen = WorkshopScheduleRules.IsOpenNow(
+                        row.OpeningDays, row.OpeningTime, row.ClosingTime, row.TimeZoneId, utcNow);
+                }
+
+                return new WorkshopResponse(
+                    Id: row.Id,
+                    Name: row.Name,
+                    Address: row.Address,
+                    Phone: row.PhoneNumber,
+                    Rating: row.Rating,
+                    DistanceKm: Math.Round(CalculateDistanceKm(
+                        request.Request.UserLatitude, request.Request.UserLongitude,
+                        row.Latitude, row.Longitude), 1),
+                    IsOpen: isOpen,
+                    Latitude: row.Latitude,
+                    Longitude: row.Longitude);
+            })
             .Where(w => w.DistanceKm <= radiusKm)
             .OrderByDescending(w => w.Rating)
             .Take(maxResults)
@@ -66,15 +104,15 @@ public class SearchWorkshopsQueryHandler : IRequestHandler<SearchWorkshopsQuery,
 
     private static double ToRad(double deg) => deg * Math.PI / 180;
 
-    private static bool CalculateIsOpen(TimeSpan? opening, TimeSpan? closing, TimeSpan utcNow)
-    {
-        if (opening is null || closing is null)
-            return true;
-        return utcNow >= opening && utcNow <= closing;
-    }
-
     private record WorkshopRow(
         Guid Id, string Name, string Address, string PhoneNumber,
         double Latitude, double Longitude,
-        TimeSpan? OpeningTime, TimeSpan? ClosingTime, double Rating);
+        TimeSpan? OpeningTime, TimeSpan? ClosingTime, string? OpeningDays, string? TimeZoneId, double Rating);
+
+    private record WeeklyScheduleRow(
+        Guid WorkshopId,
+        string DayOfWeek,
+        bool IsOpen,
+        TimeSpan? OpeningTime,
+        TimeSpan? ClosingTime);
 }

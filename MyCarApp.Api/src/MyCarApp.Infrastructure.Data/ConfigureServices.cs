@@ -18,6 +18,7 @@ public static class ConfigureServices
         services.AddScoped<IRepairRepository, RepairRepository>();
         services.AddScoped<IRepairAppointmentRepository, RepairAppointmentRepository>();
         services.AddScoped<IWorkshopRepository, WorkshopRepository>();
+        services.AddScoped<IWorkshopWeeklyScheduleRepository, WorkshopWeeklyScheduleRepository>();
         services.AddScoped<IWorkshopVehicleEntryRepository, WorkshopVehicleEntryRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<ITransferRepository, TransferRepository>();

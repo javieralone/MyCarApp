@@ -17,9 +17,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { RouteProp } from '@react-navigation/native';
 import { MainStackNavigationProp, MainStackParamList } from '../../types/navigation';
-import { WorkshopFeature, WorkshopProfile } from '../../types/workshop';
+import { WorkshopFeature, WorkshopProfile, WorkshopVehicleType } from '../../types/workshop';
 import WorkshopIntakeService from '../../services/WorkshopIntakeService';
 import { WORKSHOP_FEATURES } from '../../constants/workshopFeatures';
+import { WORKSHOP_VEHICLE_BRANDS } from '../../constants/vehicleBrands';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { screenStyles, workshopColors } from '../../constants/workshopTheme';
 import { useAuth } from '../../context/AuthContext';
@@ -36,12 +37,19 @@ const WorkshopProfileScreen: React.FC<WorkshopProfileScreenProps> = ({ navigatio
   const [address, setAddress] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [features, setFeatures] = useState<WorkshopFeature[]>([]);
+  const [vehicleType, setVehicleType] = useState<WorkshopVehicleType | null>(null);
+  const [supportedBrands, setSupportedBrands] = useState<string[]>([]);
+  const [brandSearch, setBrandSearch] = useState('');
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isOnboarding = route.params?.onboarding === true;
+  const brandOptions = vehicleType ? WORKSHOP_VEHICLE_BRANDS[vehicleType] : [];
+  const filteredBrandOptions = brandOptions.filter(brand =>
+    brand.toLowerCase().includes(brandSearch.trim().toLowerCase()),
+  );
 
   useEffect(() => {
     const loadProfile = async (): Promise<void> => {
@@ -53,6 +61,8 @@ const WorkshopProfileScreen: React.FC<WorkshopProfileScreenProps> = ({ navigatio
           setAddress(savedProfile.address);
           setPhoneNumber(savedProfile.phoneNumber);
           setFeatures(savedProfile.features ?? []);
+          setVehicleType(savedProfile.vehicleType ?? null);
+          setSupportedBrands(savedProfile.supportedBrands ?? []);
           if (savedProfile.latitude !== 0 || savedProfile.longitude !== 0) {
             setLatitude(savedProfile.latitude);
             setLongitude(savedProfile.longitude);
@@ -95,6 +105,21 @@ const WorkshopProfileScreen: React.FC<WorkshopProfileScreenProps> = ({ navigatio
     );
   };
 
+  const toggleBrand = (brand: string): void => {
+    setSupportedBrands(current =>
+      current.includes(brand)
+        ? current.filter(selected => selected !== brand)
+        : [...current, brand],
+    );
+  };
+
+  const selectVehicleType = (nextType: WorkshopVehicleType): void => {
+    if (nextType === vehicleType) return;
+    setVehicleType(nextType);
+    setSupportedBrands([]);
+    setBrandSearch('');
+  };
+
   const saveProfile = async (): Promise<void> => {
     if (!name.trim() || !address.trim() || !phoneNumber.trim()) {
       setError('Enter the workshop name, address, and phone number.');
@@ -102,6 +127,14 @@ const WorkshopProfileScreen: React.FC<WorkshopProfileScreenProps> = ({ navigatio
     }
     if (!user?.email) {
       setError('Could not load your registration email. Sign in again and retry.');
+      return;
+    }
+    if (!vehicleType) {
+      setError('Select the type of vehicles your workshop services.');
+      return;
+    }
+    if (supportedBrands.length === 0) {
+      setError('Select at least one vehicle brand your workshop services.');
       return;
     }
     if (latitude === null || longitude === null) {
@@ -118,9 +151,11 @@ const WorkshopProfileScreen: React.FC<WorkshopProfileScreenProps> = ({ navigatio
         latitude,
         longitude,
         features,
+        vehicleType,
+        supportedBrands,
       });
       if (isOnboarding) {
-        navigation.replace('Dashboard');
+        navigation.replace('Tabs', { screen: 'Dashboard' });
       } else {
         navigation.goBack();
       }
@@ -190,6 +225,76 @@ const WorkshopProfileScreen: React.FC<WorkshopProfileScreenProps> = ({ navigatio
               editable={false}
             />
           </View>
+
+          <View style={styles.vehicleTypeCard}>
+            <Text style={styles.selectionTitle}>Vehicle type</Text>
+            <Text style={styles.selectionSubtitle}>Choose the type of vehicles your workshop services.</Text>
+            <View style={styles.vehicleTypeOptions}>
+              {(['Car', 'Truck', 'Motorcycle'] as const).map(type => {
+                const selected = vehicleType === type;
+                return (
+                  <TouchableOpacity
+                    key={type}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    style={[styles.vehicleTypeOption, selected && styles.vehicleTypeOptionSelected]}
+                    onPress={() => selectVehicleType(type)}
+                  >
+                    <Text style={[styles.vehicleTypeOptionText, selected && styles.vehicleTypeOptionTextSelected]}>
+                      {type}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {vehicleType ? (
+            <View style={styles.brandsCard}>
+              <View style={styles.brandsHeading}>
+                <View style={styles.brandsCopy}>
+                  <Text style={styles.selectionTitle}>Brands serviced</Text>
+                  <Text style={styles.selectionSubtitle}>Select all brands your workshop accepts.</Text>
+                </View>
+                <Text style={styles.brandCount}>{supportedBrands.length} selected</Text>
+              </View>
+              <TextInput
+                value={brandSearch}
+                onChangeText={setBrandSearch}
+                placeholder="Search brands"
+                placeholderTextColor="#9AA5AD"
+                style={styles.brandSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <View style={styles.brandOptions}>
+                {filteredBrandOptions.map(brand => {
+                  const selected = supportedBrands.includes(brand);
+                  return (
+                    <TouchableOpacity
+                      key={brand}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: selected }}
+                      style={[styles.brandOption, selected && styles.brandOptionSelected]}
+                      onPress={() => toggleBrand(brand)}
+                    >
+                      <MaterialCommunityIcons
+                        name={selected ? 'check-circle' : 'checkbox-blank-circle-outline'}
+                        size={18}
+                        color={selected ? workshopColors.teal : workshopColors.muted}
+                      />
+                      <Text style={[styles.brandOptionText, selected && styles.brandOptionTextSelected]}>
+                        {brand}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                {filteredBrandOptions.length === 0 ? (
+                  <Text style={styles.noBrandsText}>No brands match your search.</Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
 
           <View style={styles.locationCard}>
             <View style={styles.locationIcon}>
@@ -299,6 +404,42 @@ const styles = StyleSheet.create({
   form: { backgroundColor: workshopColors.surface, borderRadius: 20, borderWidth: 1, borderColor: workshopColors.border, padding: 17 },
   field: { marginBottom: 16 },
   readonlyInput: { backgroundColor: '#F0F3F2', color: workshopColors.muted },
+  vehicleTypeCard: {
+    backgroundColor: workshopColors.surface, borderColor: workshopColors.border, borderWidth: 1,
+    borderRadius: 16, padding: 16, marginTop: 14,
+  },
+  selectionTitle: { color: workshopColors.ink, fontSize: 15, fontWeight: '800' },
+  selectionSubtitle: { color: workshopColors.muted, fontSize: 12, lineHeight: 18, marginTop: 4 },
+  vehicleTypeOptions: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  vehicleTypeOption: {
+    flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 12, borderWidth: 1, borderColor: workshopColors.border, backgroundColor: '#FFFFFF',
+  },
+  vehicleTypeOptionSelected: { borderColor: workshopColors.teal, backgroundColor: '#E8F1EE' },
+  vehicleTypeOptionText: { color: workshopColors.muted, fontSize: 13, fontWeight: '700' },
+  vehicleTypeOptionTextSelected: { color: workshopColors.teal },
+  brandsCard: {
+    backgroundColor: workshopColors.surface, borderColor: workshopColors.border, borderWidth: 1,
+    borderRadius: 16, padding: 16, marginTop: 14,
+  },
+  brandsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  brandsCopy: { flex: 1 },
+  brandCount: { color: workshopColors.teal, fontSize: 12, fontWeight: '800' },
+  brandSearch: {
+    backgroundColor: '#FFFFFF', borderColor: workshopColors.border, borderRadius: 12,
+    borderWidth: 1, color: workshopColors.ink, fontSize: 14, minHeight: 46,
+    paddingHorizontal: 13, marginTop: 14,
+  },
+  brandOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  brandOption: {
+    minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 7,
+    paddingHorizontal: 11, borderRadius: 12, borderWidth: 1,
+    borderColor: workshopColors.border, backgroundColor: '#FFFFFF',
+  },
+  brandOptionSelected: { borderColor: workshopColors.teal, backgroundColor: '#E8F1EE' },
+  brandOptionText: { color: workshopColors.muted, fontSize: 12, fontWeight: '600' },
+  brandOptionTextSelected: { color: workshopColors.teal },
+  noBrandsText: { color: workshopColors.muted, fontSize: 13, paddingVertical: 8 },
   locationCard: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: workshopColors.surface,
     borderColor: workshopColors.border, borderWidth: 1, borderRadius: 16, padding: 14, marginTop: 14,
