@@ -40,7 +40,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
   const [profile, setProfile] = useState<WorkshopProfile | null>(null);
   const [vehicles, setVehicles] = useState<WorkshopVehicle[]>([]);
   const [appointments, setAppointments] = useState<WorkshopAppointment[]>([]);
-  const [activeServiceCount, setActiveServiceCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,14 +59,12 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
         return;
       }
       setProfile(savedProfile);
-      const [workshopVehicles, workshopAppointments, workshopServices] = await Promise.all([
+      const [workshopVehicles, workshopAppointments] = await Promise.all([
         WorkshopIntakeService.getVehicles(),
         WorkshopIntakeService.getAppointments(),
-        WorkshopIntakeService.getMyServices(),
       ]);
       setVehicles(workshopVehicles);
       setAppointments(workshopAppointments);
-      setActiveServiceCount(workshopServices?.length ?? 0);
     } catch (loadError) {
       setError(getErrorMessage(loadError, 'Could not load workshop details. Check your connection and try again.'));
     } finally {
@@ -175,13 +172,6 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
             </View>
             <Text style={styles.metricValue}>{appointmentsToday}</Text>
             <Text style={styles.metricLabel}>Appointments today</Text>
-          </View>
-          <View style={styles.metricCard}>
-            <View style={[styles.metricIcon, { backgroundColor: '#E8F1EE' }]}>
-              <MaterialCommunityIcons name="wrench-outline" size={19} color={workshopColors.teal} />
-            </View>
-            <Text style={styles.metricValue}>{activeServiceCount}</Text>
-            <Text style={styles.metricLabel}>Active services</Text>
           </View>
         </View>
 

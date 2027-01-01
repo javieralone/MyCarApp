@@ -1,124 +1,159 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
   ActivityIndicator,
   Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MainStackNavigationProp } from '../types/navigation';
 import { RouteProp } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
+import { MainStackNavigationProp, MainStackParamList } from '../types/navigation';
 import { RepairHistory } from '../types';
 import HeaderBar from '../components/HeaderBar';
 import CarService from '../services/CarService';
 
 interface RepairDetailScreenProps {
   navigation: MainStackNavigationProp;
-  route: RouteProp<{ RepairDetail: { repair: RepairHistory; vehicleId: string } }, 'RepairDetail'>;
+  route: RouteProp<MainStackParamList, 'RepairDetail'>;
 }
 
 const RepairDetailScreen: React.FC<RepairDetailScreenProps> = ({ navigation, route }) => {
   const { repair: summary, vehicleId } = route.params;
-  const [repair, setRepair] = useState(summary);
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const darkMode = user?.darkMode ?? false;
+  const locale = i18n.language.startsWith('es') ? 'es-AR' : 'en-US';
+  const [repair, setRepair] = useState<RepairHistory>(summary);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const loadRepair = async () => {
+    const loadRepair = async (): Promise<void> => {
       try {
         setRepair(await CarService.getRepair(vehicleId, summary.id));
       } catch (error) {
-        Alert.alert('Error', error instanceof Error ? error.message : 'Failed to load repair details');
+        Alert.alert(
+          t('common.error'),
+          error instanceof Error ? error.message : t('repairDetail.loadError'),
+        );
       } finally {
         setIsLoading(false);
       }
     };
-    loadRepair();
-  }, [summary.id, vehicleId]);
+    void loadRepair();
+  }, [summary.id, vehicleId, t]);
 
-  const handleBackPress = () => {
-    navigation.goBack();
-  };
+  const formatDate = (dateString: string): string =>
+    new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
+      .format(new Date(dateString));
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('es-AR', {
+  const formatCurrency = (amount: number): string =>
+    new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'ARS',
       currencyDisplay: 'symbol',
     }).format(amount);
-  };
+
+  const formatMileage = (mileage?: number | null): string =>
+    mileage === null || mileage === undefined
+      ? t('repairDetail.mileageNotRecorded')
+      : `${new Intl.NumberFormat(locale).format(mileage)} ${t('carDetail.kilometers')}`;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, darkMode && styles.darkContainer]}>
       <HeaderBar
-        title="Repair Details"
-        onBackPress={handleBackPress}
-        showBackButton={true}
+        title={t('repairDetail.title')}
+        onBackPress={() => navigation.goBack()}
+        backLabel={t('common.back')}
+        darkMode={darkMode}
       />
       {isLoading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color="#0f766e" />
         </View>
       ) : (
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
-          <Text style={styles.title}>Repair Details</Text>
-          <Text style={styles.subtitle}>
-            Detailed information about this service.
-          </Text>
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+          <View style={[styles.card, darkMode && styles.darkCard]}>
+            <Text style={[styles.title, darkMode && styles.darkPrimaryText]}>
+              {repair.workshopName}
+            </Text>
 
-          <View style={styles.detailsCard}>
-            <View style={styles.detailSection}>
-              <Text style={styles.sectionTitle}>Workshop Information</Text>
-              <View style={styles.detailItem}>
-                <Text style={styles.detailLabel}>Workshop Name</Text>
-                <Text style={styles.detailValue}>{repair.workshopName}</Text>
-              </View>
-            </View>
+            <Text style={[styles.sectionTitle, darkMode && styles.darkPrimaryText]}>
+              {t('repairDetail.workshopInformation')}
+            </Text>
+            <DetailRow
+              label={t('repairDetail.phone')}
+              value={repair.workshopPhone || t('repairDetail.notAvailable')}
+              darkMode={darkMode}
+            />
+            <DetailRow
+              label={t('repairDetail.address')}
+              value={repair.workshopAddress || t('repairDetail.notAvailable')}
+              darkMode={darkMode}
+            />
 
-            <View style={styles.detailSection}>
-              <Text style={styles.sectionTitle}>Service Information</Text>
-              <View style={styles.detailItem}>
-                <Text style={styles.detailLabel}>Service Date</Text>
-                <Text style={styles.detailValue}>{formatDate(repair.date)}</Text>
-              </View>
-              
-              <View style={styles.detailItem}>
-                <Text style={styles.detailLabel}>Service Summary</Text>
-                <Text style={styles.detailValue}>{repair.summary}</Text>
-              </View>
-              
-              <View style={styles.detailItem}>
-                <Text style={styles.detailLabel}>Service Cost</Text>
-                <Text style={styles.detailValue}>{formatCurrency(repair.cost || 0)}</Text>
-              </View>
-            </View>
+            <Text style={[styles.sectionTitle, styles.serviceSectionTitle, darkMode && styles.darkPrimaryText]}>
+              {t('repairDetail.serviceInformation')}
+            </Text>
+            <DetailRow
+              label={t('repairDetail.date')}
+              value={formatDate(repair.date)}
+              darkMode={darkMode}
+            />
+            <DetailRow
+              label={t('repairDetail.summary')}
+              value={repair.summary}
+              darkMode={darkMode}
+            />
+            <DetailRow
+              label={t('repairDetail.mileage')}
+              value={formatMileage(repair.mileage)}
+              darkMode={darkMode}
+            />
+            <DetailRow
+              label={t('repairDetail.cost')}
+              value={formatCurrency(repair.cost ?? 0)}
+              darkMode={darkMode}
+            />
 
-            {repair.notes && (
-              <View style={styles.detailSection}>
-                <Text style={styles.sectionTitle}>Additional Notes</Text>
-                <View style={styles.detailItem}>
-                  <Text style={styles.detailValue}>{repair.notes}</Text>
-                </View>
-              </View>
-            )}
+            {repair.notes ? (
+              <>
+                <Text style={[styles.sectionTitle, styles.serviceSectionTitle, darkMode && styles.darkPrimaryText]}>
+                  {t('repairDetail.additionalNotes')}
+                </Text>
+                <Text style={[styles.value, darkMode && styles.darkPrimaryText]}>{repair.notes}</Text>
+              </>
+            ) : null}
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
       )}
     </SafeAreaView>
   );
 };
 
+interface DetailRowProps {
+  label: string;
+  value: string;
+  darkMode: boolean;
+}
+
+const DetailRow: React.FC<DetailRowProps> = ({ label, value, darkMode }) => (
+  <View style={styles.detailItem}>
+    <Text style={[styles.label, darkMode && styles.darkSecondaryText]}>{label}</Text>
+    <Text style={[styles.value, darkMode && styles.darkPrimaryText]}>{value}</Text>
+  </View>
+);
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f7fa',
+  },
+  darkContainer: {
+    backgroundColor: '#111827',
   },
   scrollView: {
     flex: 1,
@@ -131,60 +166,59 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1a1a1a',
-    marginBottom: 8,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#64748b',
-    marginBottom: 32,
-    lineHeight: 24,
-  },
-  detailsCard: {
+  card: {
     backgroundColor: '#fff',
     borderRadius: 12,
     padding: 24,
     shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },
-  detailSection: {
-    marginBottom: 32,
+  darkCard: {
+    backgroundColor: '#1f2937',
+  },
+  title: {
+    color: '#1e293b',
+    fontSize: 23,
+    fontWeight: '700',
+    marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1a1a1a',
+    color: '#1e293b',
+    fontSize: 17,
+    fontWeight: '700',
     marginBottom: 16,
-    letterSpacing: -0.3,
+  },
+  serviceSectionTitle: {
+    borderTopColor: '#e5e7eb',
+    borderTopWidth: 1,
+    marginTop: 8,
+    paddingTop: 20,
   },
   detailItem: {
-    marginBottom: 20,
+    marginBottom: 18,
   },
-  detailLabel: {
-    fontSize: 14,
+  label: {
     color: '#64748b',
-    fontWeight: '500',
-    letterSpacing: -0.2,
-    marginBottom: 6,
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 5,
     textTransform: 'uppercase',
   },
-  detailValue: {
-    fontSize: 16,
+  value: {
     color: '#1e293b',
-    fontWeight: '600',
-    letterSpacing: -0.2,
+    fontSize: 16,
+    fontWeight: '500',
     lineHeight: 24,
+  },
+  darkPrimaryText: {
+    color: '#f3f4f6',
+  },
+  darkSecondaryText: {
+    color: '#cbd5e1',
   },
 });
 
-export default RepairDetailScreen; 
+export default RepairDetailScreen;

@@ -25,9 +25,13 @@ public class GetRepairQueryHandler : IRequestHandler<GetRepairQuery, RepairRespo
             throw new KeyNotFoundException($"Vehicle {request.VehicleId} not found.");
 
         const string repairSql = @"
-            SELECT Id, VehicleId, WorkshopId, WorkshopName, Title, RepairDate, Description, Cost, Notes
-            FROM Repairs
-            WHERE Id = @RepairId AND VehicleId = @VehicleId AND IsDeleted = 0 AND IsDraft = 0";
+            SELECT r.Id, r.VehicleId, r.WorkshopId, r.WorkshopName,
+                   COALESCE(w.PhoneNumber, '') AS WorkshopPhone,
+                   COALESCE(w.Address, '') AS WorkshopAddress,
+                   r.Title, r.RepairDate, r.Description, r.Mileage, r.Cost, r.Notes
+            FROM Repairs r
+            LEFT JOIN Workshops w ON w.Id = r.WorkshopId AND w.IsDeleted = 0
+            WHERE r.Id = @RepairId AND r.VehicleId = @VehicleId AND r.IsDeleted = 0 AND r.IsDraft = 0";
 
         RepairResponse? repair = await _db.QueryFirstOrDefaultAsync<RepairResponse>(
             repairSql,

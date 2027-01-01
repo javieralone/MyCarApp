@@ -4,5 +4,6 @@ public record RepairSummaryResponse(
     Guid Id,
     string Title,
     string WorkshopName,
-    DateTime RepairDate
+    DateTime RepairDate,
+    int? Mileage
 );

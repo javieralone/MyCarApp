@@ -98,8 +98,11 @@ export interface PhotoOption {
 export interface RepairHistory {
   id: string;
   workshopName: string;
+  workshopPhone?: string;
+  workshopAddress?: string;
   summary: string;
   date: string;
+  mileage?: number | null;
   cost?: number;
   notes?: string;
   description?: string;

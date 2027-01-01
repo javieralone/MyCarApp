@@ -498,14 +498,16 @@ const CarDetailScreen: React.FC<CarDetailScreenProps> = ({ navigation, route }) 
                  >
                    <View style={styles.repairHeader}>
                      <Text style={[styles.workshopName, darkMode && styles.darkPrimaryText]}>
-                       {repair.workshopName}
+                       {repair.summary}
                      </Text>
                      <Text style={[styles.repairDate, darkMode && styles.darkSecondaryText]}>
                        {formatDate(repair.date)}
                      </Text>
                    </View>
                    <Text style={[styles.repairSummary, darkMode && styles.darkSecondaryText]}>
-                     {repair.summary}
+                     {repair.mileage === null || repair.mileage === undefined
+                       ? t('carDetail.mileageNotRecorded')
+                       : `${t('carDetail.mileage')}: ${new Intl.NumberFormat(locale).format(repair.mileage)} ${t('carDetail.kilometers')}`}
                    </Text>
                  </TouchableOpacity>
                ))}

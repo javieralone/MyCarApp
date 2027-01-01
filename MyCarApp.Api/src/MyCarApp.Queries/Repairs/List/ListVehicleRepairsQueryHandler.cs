@@ -25,7 +25,7 @@ public class ListVehicleRepairsQueryHandler : IRequestHandler<ListVehicleRepairs
             throw new KeyNotFoundException($"Vehicle {request.VehicleId} not found.");
 
         const string repairsSql = @"
-            SELECT Id, Title, WorkshopName, RepairDate
+            SELECT Id, Title, WorkshopName, RepairDate, Mileage
             FROM Repairs
             WHERE VehicleId = @VehicleId AND IsDeleted = 0 AND IsDraft = 0
             ORDER BY RepairDate DESC";

@@ -30,9 +30,12 @@ interface RepairSummaryResponse {
   title: string;
   workshopName: string;
   repairDate: string;
+  mileage?: number | null;
 }
 
 interface RepairResponse extends RepairSummaryResponse {
+  workshopPhone: string;
+  workshopAddress: string;
   description: string;
   cost: number;
   notes?: string | null;
@@ -69,6 +72,7 @@ const mapRepairSummary = (repair: RepairSummaryResponse): RepairHistory => ({
   workshopName: repair.workshopName,
   summary: repair.title,
   date: repair.repairDate,
+  mileage: repair.mileage,
 });
 
 class CarService {
@@ -135,6 +139,8 @@ class CarService {
     return {
       ...mapRepairSummary(repair),
       summary: repair.title || repair.description,
+      workshopPhone: repair.workshopPhone,
+      workshopAddress: repair.workshopAddress,
       cost: repair.cost,
       notes: repair.notes ?? undefined,
       description: repair.description,
